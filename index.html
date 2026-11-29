@@ -551,6 +551,7 @@
           <button class="btn btn-outline btn-sm" onclick="showMore('pick')">موجودی طرح‌های انتخابی</button>
           <button class="btn btn-outline btn-sm" onclick="showMore('sizeref')">مشخصات سایزها</button>
           <button class="btn btn-outline btn-sm" onclick="showMore('monthly')">گزارش ماهانه</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('whmap')">نقشه انبار</button>
           <button class="btn btn-outline btn-sm" onclick="showMore('returns')">برگشتی مشتری</button>
           <button class="btn btn-outline btn-sm" onclick="printBreakage()">گزارش شکستگی ماه</button>
         </div>
@@ -577,6 +578,18 @@
           <div style="display:flex;gap:6px;margin:6px 0"><button class="btn btn-outline btn-sm" onclick="pickAll(true)">انتخاب همه</button><button class="btn btn-outline btn-sm" onclick="pickAll(false)">پاک کردن انتخاب</button></div>
           <div id="pickList" style="max-height:320px;overflow:auto"></div>
           <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="pickPrint()">نمایش / چاپ / PDF موجودی انتخابی</button>
+        </div>
+      </div>
+
+      <div id="more-whmap" class="more-part" style="display:none">
+        <div class="card">
+          <h3>🗺️ نقشه انبار (۷۰ × ۳۰ متر)</h3>
+          <div style="font-size:11px;color:#666;margin-bottom:6px">شش ردیف A، BR، BL، CR، CL و D؛ هر ردیف ۱۰ قسمت. جایگاه کالا را در «ویرایش کالا» یا همین‌جا به شکل A1 یا BR10 بنویسید؛ نقشه خودکار به‌روز می‌شود.</div>
+          <div style="display:flex;gap:6px"><input id="whSearch" placeholder="جستجوی کالا روی نقشه" oninput="whOnSearch()" style="flex:1"><button class="btn btn-outline" onclick="whClearHl()">پاک</button></div>
+          <div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-outline" style="flex:1" onclick="whToggleOrient()">چرخش نقشه ⟳</button><button class="btn btn-outline" style="flex:1" onclick="whToggleMirror()">برعکس چپ و راست ⇄</button></div>
+          <div id="whPanel" style="margin-top:8px"></div>
+          <div id="whMapBox" style="margin-top:8px"></div>
+          <div id="whUnplaced" style="margin-top:8px"></div>
         </div>
       </div>
 
@@ -1610,7 +1623,7 @@
       updateWbTotals();
       renderAll();
       toast('حواله ثبت شد');
-      openSigModal(wb.id);
+      toast('حواله ثبت شد؛ امضا را در مرحله بارگیری بگیرید');
     }
 
     function getWaybillTotals(wb) {
@@ -2765,6 +2778,32 @@
         '<div style="height:60px;display:flex;align-items:center;justify-content:center">' + (src ? '<img src="' + src + '" style="max-height:60px;max-width:100%" />' : '') + '</div>' +
         '<div style="border-top:1px solid #6b7280;margin-top:4px;padding-top:3px;font-size:10px;color:#444">امضا و تاریخ</div></div>';
     }
+    // ===== v2.6: بارگیری‌ها (هر ماشین با راننده، پلاک، اقلام و امضای خودش) در برگه‌ی چاپی و PDF =====
+    function tripsPrintHtml_(wb) {
+      const trips = wb.trips || [];
+      if (!trips.length) return '';
+      const td = 'border:1px solid #cbd5e1;padding:4px;text-align:center;font-size:11px';
+      const rows = trips.map((t, i) => {
+        const items = (t.lines || []).map(l => {
+          const it = (state.items || []).find(x => x.id === l.itemId) || {};
+          return esc(it.name || '') + ' (' + esc(it.size || '') + ') × ' + faNum(l.cartons, 0) + ' کارتن';
+        }).join('<br>');
+        const total = (t.lines || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
+        return '<tr><td style="' + td + '">' + faNum(i + 1, 0) + '</td>' +
+          '<td style="' + td + '">' + esc(t.date || '') + ' ' + esc(t.time || '') + '</td>' +
+          '<td style="' + td + '">' + esc(t.driver || '—') + '<br><span style="font-size:10px">' + esc(t.phone || '') + '</span></td>' +
+          '<td style="' + td + '">' + esc(t.vehicle || '—') + '</td>' +
+          '<td style="' + td + ';text-align:right">' + items + '</td>' +
+          '<td style="' + td + '">' + faNum(total, 0) + '</td>' +
+          '<td style="' + td + '">' + (t.sig ? '<img src="' + t.sig + '" style="height:44px;max-width:120px">' : '—') + '</td></tr>';
+      }).join('');
+      const totalCartons = (wb.items || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
+      const loaded = (wb.items || []).reduce((s, l) => s + (Number(l.loaded) || 0), 0);
+      const th = 'border:1px solid #7d2519;padding:5px;background:#9b3a2c;color:#fff;font-size:11px';
+      return '<div style="margin-top:12px"><div style="font-weight:700;font-size:12px;margin-bottom:4px">بارگیری‌ها: ' + faNum(trips.length, 0) + ' ماشین · بارگیری‌شده ' + faNum(loaded, 0) + ' از ' + faNum(totalCartons, 0) + ' کارتن</div>' +
+        '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">ردیف</th><th style="' + th + '">تاریخ و ساعت</th><th style="' + th + '">راننده</th><th style="' + th + '">ماشین / پلاک</th><th style="' + th + '">اقلام بارگیری‌شده</th><th style="' + th + '">کارتن</th><th style="' + th + '">امضا</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+
     function buildReceiptHtml(wb, isLoading = false) {
       let c = 0, m = 0, kg = 0, vsum = 0;
       const cols = RCOLS.filter(col => isOn('rCols', col));
@@ -2805,6 +2844,7 @@
           cols.slice(labelSpan).map((col, idx) => '<td style="border:1px solid #cbd5e1;padding:5px;text-align:center">' + foot[labelSpan + idx] + '</td>').join('') +
           (isLoading ? '<td colspan="2"></td>' : '') + '</tr></tfoot></table>' +
         '<div style="margin-top:10px;font-size:12px">راننده: <b>' + esc(wb.driverName || '-') + '</b> · تلفن: ' + esc(wb.driverPhone || '-') + ' · ماشین: ' + esc(wb.driverInfo || '-').replace(/\n/g, ' · ') + '</div>' +
+        tripsPrintHtml_(wb) +
         '<div style="display:flex;gap:20px;margin-top:22px">' +
           sigBlock('مسئول انبار', state.settings.stockSig || '', state.settings.manager || '') +
           sigBlock('تحویل‌گیرنده (مشتری)', (wb.signatures && wb.signatures.customer) || wb.signCustomer || state.settings.custSig || '') +
@@ -3054,7 +3094,8 @@
         parts.forEach(p => hl.add(p));
         return '<div style="padding:8px 10px;border-radius:10px;background:#fff7ed;margin-bottom:6px;font-size:13px">🔎 <b>' + esc(i.name) + '</b> (' + esc(i.size) + ') ➜ ' + (parts.length ? '<b style="color:#b45309">' + esc(parts.join(' و ')) + '</b>' : 'جایگاه ثبت نشده') + '</div>';
       }).join('');
-      out.innerHTML = lines + '<div style="margin-top:8px">' + locationMapHl_(hl) + '</div>';
+      window.__guideIds = found.map(i => i.id);
+      out.innerHTML = lines + '<div style="margin-top:8px">' + locationMapHl_(hl) + '</div><button class="btn btn-outline btn-block" style="margin-top:8px" onclick="whShowFromGuide()">📍 نمایش روی نقشه انبار</button>';
     }
     function toneFriendly_() { return localStorage.getItem('toneFriendly') !== '0'; }
     function toggleTone() {
@@ -3208,14 +3249,334 @@
       } catch (e) { toast('ساخت PDF ناموفق: ' + (e.message || e)); }
     }
 
+
+    // ===== نقشه انبار: ۷۰ متر طول × ۳۰ متر عرض، شش ردیف موازی، هر ردیف ۱۰ قسمت ۷ متری =====
+    // عرض (۳۰ متر) = A(3) + راهرو(4) + BR(3) + BL(3) + راهرو(4) + CR(3) + CL(3) + راهرو(4) + D(3)
+    const WH_ROWS = [
+      { k: 'A', v0: 0, v1: 3 }, { k: 'BR', v0: 7, v1: 10 }, { k: 'BL', v0: 10, v1: 13 },
+      { k: 'CR', v0: 17, v1: 20 }, { k: 'CL', v0: 20, v1: 23 }, { k: 'D', v0: 27, v1: 30 }
+    ];
+    const WH_AISLES = [[3, 7], [13, 17], [23, 27]];
+    const WH_LEN = 70, WH_WID = 30, WH_U = 10, WH_PARTS = 10;
+    const WH_CODE = /^(BR|BL|CR|CL|A|D)(10|[1-9])$/;
+    let whSel = null, whQuery = '', whHlIds = new Set();
+    function whPref() { try { return Object.assign({ orient: 'v', mirror: false }, JSON.parse(localStorage.getItem('whMapPref') || '{}')); } catch (e) { return { orient: 'v', mirror: false }; } }
+    function whSetPref(p) { localStorage.setItem('whMapPref', JSON.stringify(Object.assign(whPref(), p))); }
+    function whPt(u, v) {
+      const p = whPref();
+      if (p.orient === 'v') return [(p.mirror ? v : (WH_WID - v)) * WH_U, (WH_LEN - u) * WH_U];
+      return [(WH_LEN - u) * WH_U, (p.mirror ? (WH_WID - v) : v) * WH_U];
+    }
+    function whRect(u0, u1, v0, v1) {
+      const a = whPt(u0, v0), b = whPt(u1, v1);
+      return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) };
+    }
+    function whTokens_(loc) {
+      const raw = String(loc || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toUpperCase().split(/[\s+,،\/;|]+/).filter(Boolean);
+      const out = [];
+      for (let i = 0; i < raw.length; i++) {
+        const t = raw[i].replace(/[-_]/g, '');
+        if (/^(BR|BL|CR|CL|A|D)$/.test(t) && i + 1 < raw.length && /^(10|[1-9])$/.test(raw[i + 1])) { out.push(t + raw[i + 1]); i++; }
+        else out.push(t);
+      }
+      return out;
+    }
+    function whCellsOf_(it) { return Array.from(new Set(whTokens_(it.location).filter(t => WH_CODE.test(t)))); }
+    function whIndex_() {
+      const map = {}, unplaced = [];
+      (state.items || []).forEach(it => {
+        const cells = whCellsOf_(it);
+        if (!cells.length) unplaced.push(it);
+        cells.forEach(c => { (map[c] = map[c] || []).push({ it: it, n: cells.length }); });
+      });
+      return { map: map, unplaced: unplaced };
+    }
+    function whMatch_(q, it) {
+      if (window.smartScore) return window.smartScore(q, it) > 0;
+      const n = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+      return n([it.name, it.code, it.size].join(' ')).includes(n(q));
+    }
+    function whHlCodes_() {
+      const set = new Set(); let matched = 0, noCell = 0;
+      (state.items || []).forEach(it => {
+        if (whHlIds.has(it.id) || (whQuery && whMatch_(whQuery, it))) {
+          matched++; const c = whCellsOf_(it); if (!c.length) noCell++; c.forEach(x => set.add(x));
+        }
+      });
+      return { set: set, matched: matched, noCell: noCell };
+    }
+    function whFill_(m2, n) { if (!n) return ['#eef2f7', '#334155']; if (m2 > 600) return ['#b45309', '#ffffff']; if (m2 > 300) return ['#f59e0b', '#1f2937']; if (m2 > 100) return ['#fbbf24', '#1f2937']; return ['#fde68a', '#1f2937']; }
+    function whArrow_(E, e) {
+      const B = [E[0] - e[0] * 12, E[1] - e[1] * 12], pr = [-e[1], e[0]];
+      return '<polygon points="' + E[0] + ',' + E[1] + ' ' + (B[0] + pr[0] * 6) + ',' + (B[1] + pr[1] * 6) + ' ' + (B[0] - pr[0] * 6) + ',' + (B[1] - pr[1] * 6) + '" fill="#64748b"/>';
+    }
+    function whSvg_(idx, hl) {
+      const p = whPref(), vert = p.orient === 'v';
+      const W = vert ? WH_WID * WH_U : WH_LEN * WH_U, H = vert ? WH_LEN * WH_U : WH_WID * WH_U;
+      const PX = vert ? 14 : 46, PY = vert ? 46 : 46;
+      let s = '<svg viewBox="' + (-PX) + ' ' + (-PY) + ' ' + (W + 2 * PX) + ' ' + (H + 2 * PY) + '" style="' + (vert ? 'width:100%' : 'width:980px') + ';height:auto;direction:ltr;background:#fff;border-radius:12px;display:block" font-family="inherit">';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#f8fafc" stroke="#334155" stroke-width="2"/>';
+      WH_AISLES.forEach(a => {
+        const r = whRect(0, WH_LEN, a[0], a[1]); const vm = (a[0] + a[1]) / 2;
+        s += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="#e2e8f0"/>';
+        const P0 = whPt(1.5, vm), P1 = whPt(WH_LEN - 1.5, vm), L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]), d = [(P1[0] - P0[0]) / L, (P1[1] - P0[1]) / L];
+        s += '<line x1="' + P0[0] + '" y1="' + P0[1] + '" x2="' + P1[0] + '" y2="' + P1[1] + '" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 6"/>';
+        s += whArrow_(P0, [-d[0], -d[1]]) + whArrow_(P1, d);
+        const C = whPt(WH_LEN / 2, vm);
+        s += '<text x="' + C[0] + '" y="' + C[1] + '" font-size="9" fill="#475569" text-anchor="middle" dy=".35em"' + (vert ? ' transform="rotate(-90 ' + C[0] + ' ' + C[1] + ')"' : '') + '>راهرو ماشین · ' + faNum(a[1] - a[0], 0) + ' متر</text>';
+      });
+      WH_ROWS.forEach(row => {
+        const mid = (row.v0 + row.v1) / 2, lp = whPt(WH_LEN + 3, mid);
+        s += '<text x="' + lp[0] + '" y="' + lp[1] + '" font-size="14" font-weight="700" fill="#7d2519" text-anchor="middle" dy=".35em">' + row.k + '</text>';
+        for (let k = 1; k <= WH_PARTS; k++) {
+          const code = row.k + k, r = whRect((k - 1) * (WH_LEN / WH_PARTS), k * (WH_LEN / WH_PARTS), row.v0, row.v1);
+          const arr = idx.map[code] || [], m2 = arr.reduce((t, x) => t + (Number(x.it.stockM2) || 0) / x.n, 0);
+          const col = whFill_(m2, arr.length), isHl = hl.set.has(code), isSel = whSel === code;
+          const stroke = isSel ? '#1d4ed8' : (isHl ? '#dc2626' : '#64748b'), sw = isSel ? 3 : (isHl ? 3 : 1);
+          const fill = isHl ? '#fef08a' : col[0];
+          const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+          s += '<g data-cell="' + code + '" data-n="' + arr.length + '" data-hl="' + (isHl ? 1 : 0) + '" onclick="whSelect(\'' + code + '\')" style="cursor:pointer">' +
+            '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" rx="2"/>' +
+            '<text x="' + cx + '" y="' + (arr.length ? cy - 4 : cy) + '" font-size="10" font-weight="700" fill="' + (isHl ? '#1f2937' : col[1]) + '" text-anchor="middle" dy=".35em">' + code + '</text>' +
+            (arr.length ? '<text x="' + cx + '" y="' + (cy + 8) + '" font-size="7.5" fill="' + (isHl ? '#1f2937' : col[1]) + '" text-anchor="middle" dy=".35em">' + faNum(arr.length, 0) + ' کالا</text>' : '') + '</g>';
+        }
+      });
+      const ep = whPt(-2, WH_WID / 2);
+      s += '<text x="' + ep[0] + '" y="' + ep[1] + '" font-size="9" fill="#475569" text-anchor="middle" dy=".35em"' + (vert ? '' : ' transform="rotate(-90 ' + ep[0] + ' ' + ep[1] + ')"') + '>ورود و خروج ماشین (ابتدای راهروها)</text>';
+      s += '<text x="' + (W / 2) + '" y="' + (H + (vert ? 40 : 38)) + '" font-size="9" fill="#475569" text-anchor="middle">ابعاد زمین: ' + faNum(WH_LEN, 0) + ' × ' + faNum(WH_WID, 0) + ' متر · هر قسمت ' + faNum(WH_LEN / WH_PARTS, 0) + ' × ۳ متر</text>';
+      return s + '</svg>';
+    }
+    function renderWhMap() {
+      const box = document.getElementById('whMapBox'); if (!box) return;
+      const idx = whIndex_(), hl = whHlCodes_();
+      const full = Object.keys(idx.map).length;
+      const msg = (whQuery || whHlIds.size) ? ('<div style="font-size:12px;margin:6px 0;color:#b45309">' + faNum(hl.matched, 0) + ' کالا پیدا شد، در ' + faNum(hl.set.size, 0) + ' جایگاه' + (hl.noCell ? ' (' + faNum(hl.noCell, 0) + ' کالا هنوز جایگاه معتبر ندارد)' : '') + '</div>') : '';
+      box.innerHTML = msg + '<div style="overflow-x:auto">' + whSvg_(idx, hl) + '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:8px;align-items:center">' +
+        [['#eef2f7', 'خالی'], ['#fde68a', 'تا ۱۰۰ متر'], ['#fbbf24', '۱۰۰ تا ۳۰۰'], ['#f59e0b', '۳۰۰ تا ۶۰۰'], ['#b45309', 'بیش از ۶۰۰'], ['#fef08a', 'نتیجه جستجو']].map(x => '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:' + x[0] + ';border:1px solid #94a3b8;display:inline-block"></i>' + x[1] + '</span>').join('') + '</div>' +
+        '<div style="font-size:12px;margin-top:6px;color:#475569">جایگاه‌های پر: ' + faNum(full, 0) + ' از ' + faNum(WH_ROWS.length * WH_PARTS, 0) + ' · کالای بدون جایگاه معتبر: ' + faNum(idx.unplaced.length, 0) + '</div>';
+      renderWhPanel(idx); renderWhUnplaced(idx);
+    }
+    function renderWhPanel(idx) {
+      const el = document.getElementById('whPanel'); if (!el) return;
+      if (!whSel) { el.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px;background:#f8fafc;border-radius:10px">یک قسمت از نقشه را لمس کنید تا کالاهای آن را ببینید و کالا اضافه کنید.</div>'; return; }
+      const key = whSel.replace(/\d+$/, ''), num = Number(whSel.match(/\d+$/)[0]);
+      const items = idx.map[whSel] || [], seg = WH_LEN / WH_PARTS;
+      const dl = (state.items || []).map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
+      el.innerHTML = '<div style="border:2px solid #1d4ed8;border-radius:12px;padding:10px;background:#eff6ff">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:16px;color:#1d4ed8">جایگاه ' + whSel + '</div><button class="btn btn-outline btn-sm" onclick="whSelect(null)">بستن ✕</button></div>' +
+        '<div style="font-size:12px;color:#475569;margin:2px 0 8px">ردیف ' + key + ' · قسمت ' + faNum(num, 0) + ' · ' + faNum(seg, 0) + ' متر × ۳ متر · از متر ' + faNum((num - 1) * seg, 0) + ' تا ' + faNum(num * seg, 0) + ' از ورودی</div>' +
+        (items.length ? items.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #dbeafe"><div style="flex:1;font-size:13px"><b>' + esc(x.it.name) + '</b> <span style="color:#7d2519">' + esc(x.it.size || '') + '</span> · گرید ' + esc(gradeShow(x.it.grade)) + '<div style="font-size:11px;color:#64748b">کد ' + esc(x.it.code || '') + ' · موجودی کل ' + faNum(Math.round((x.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (x.n > 1 ? ' · در ' + faNum(x.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + whSel + '\',\'' + x.it.id + '\')">حذف</button></div>').join('') : '<div style="font-size:12px;color:#64748b;margin-bottom:6px">این جایگاه خالی است.</div>') +
+        '<div style="display:flex;gap:6px;margin-top:8px"><input id="whAddIn" list="whItems" placeholder="نام یا کد کالا" style="flex:1"><button class="btn btn-primary" onclick="whAddItem()">افزودن</button></div><datalist id="whItems">' + dl + '</datalist></div>';
+    }
+    function renderWhUnplaced(idx) {
+      const el = document.getElementById('whUnplaced'); if (!el) return;
+      if (!idx.unplaced.length) { el.innerHTML = '<div style="font-size:12px;color:#15803d">✔ همه کالاها جایگاه معتبر دارند.</div>'; return; }
+      const list = idx.unplaced.slice(0, 80);
+      el.innerHTML = '<details style="background:#f8fafc;border-radius:10px;padding:8px"><summary style="cursor:pointer;font-weight:700;font-size:13px">کالاهای بدون جایگاه روی نقشه (' + faNum(idx.unplaced.length, 0) + ')</summary>' +
+        '<div style="font-size:11px;color:#64748b;margin:6px 0">جایگاه را با قالب A1 تا A10، BR، BL، CR، CL و D بنویسید؛ مثلاً «BR3 + BR4».</div>' +
+        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #e5e7eb"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:#64748b">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + it.id + '\')">تعیین جایگاه</button></div>').join('') +
+        (idx.unplaced.length > list.length ? '<div style="font-size:11px;color:#64748b;margin-top:6px">و ' + faNum(idx.unplaced.length - list.length, 0) + ' کالای دیگر؛ برای پیدا کردنشان از جستجوی بالا استفاده کنید.</div>' : '') + '</details>';
+    }
+    function whSelect(code) {
+      whSel = code; renderWhMap();
+      if (code) { const p = document.getElementById('whPanel'); if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    }
+    function whAfterChange_() { saveState(); renderAll(); renderWhMap(); }
+    function whAddItem() {
+      if (!whSel) return;
+      const v = (document.getElementById('whAddIn').value || '').trim(); if (!v) { toast('نام یا کد کالا را بنویسید'); return; }
+      let it = (state.items || []).find(i => i.id === itemIdFromLabel(v));
+      if (!it) {
+        let best = null, bs = 0;
+        (state.items || []).forEach(i => { const sc = window.smartScore ? window.smartScore(v, i) : (whMatch_(v, i) ? 1 : 0); if (sc > bs) { bs = sc; best = i; } });
+        it = best;
+      }
+      if (!it) { toast('کالایی با این نام پیدا نشد'); return; }
+      if (whCellsOf_(it).indexOf(whSel) >= 0) { toast('این کالا از قبل در جایگاه ' + whSel + ' است'); return; }
+      const cur = String(it.location || '').trim();
+      it.location = cur ? cur + ' + ' + whSel : whSel;
+      whAfterChange_(); toast(it.name + ' به جایگاه ' + whSel + ' اضافه شد');
+    }
+    function whRemove(code, id) {
+      const it = (state.items || []).find(i => i.id === id); if (!it) return;
+      it.location = whTokens_(it.location).filter(t => t !== code).join(' + ');
+      whAfterChange_(); toast('از جایگاه ' + code + ' حذف شد');
+    }
+    function whFixItem(id) {
+      const it = (state.items || []).find(i => i.id === id); if (!it) return;
+      const ans = prompt('جایگاه «' + it.name + '» را بنویسید (مثلاً A3 + A4):', String(it.location || ''));
+      if (ans === null) return;
+      const toks = whTokens_(ans), ok = Array.from(new Set(toks.filter(t => WH_CODE.test(t)))), bad = toks.filter(t => !WH_CODE.test(t));
+      if (!ok.length && toks.length) { toast('جایگاه معتبر نوشته نشد؛ قالب درست مثل A3 یا BR10 است'); return; }
+      it.location = ok.join(' + ');
+      whAfterChange_();
+      toast(bad.length ? 'ذخیره شد؛ این موارد معتبر نبودند: ' + bad.join(' ، ') : 'جایگاه ذخیره شد');
+    }
+    function whOnSearch() { whQuery = (document.getElementById('whSearch').value || '').trim(); renderWhMap(); }
+    function whClearHl() { whQuery = ''; whHlIds = new Set(); const i = document.getElementById('whSearch'); if (i) i.value = ''; renderWhMap(); }
+    function whToggleOrient() { whSetPref({ orient: whPref().orient === 'v' ? 'h' : 'v' }); renderWhMap(); }
+    function whToggleMirror() { whSetPref({ mirror: !whPref().mirror }); renderWhMap(); }
+    function whShowFromGuide() {
+      whQuery = ''; whHlIds = new Set(window.__guideIds || []); whSel = null;
+      switchTab('more'); showMore('whmap');
+    }
+
+
+    // ===== v2.5: موجودی هر جایگاه، و بارگیری چندمرحله‌ای با امضا =====
+    const WH_EPS = 0.0001;
+    function cellsSum_(it) { return Object.values(it.cellStock || {}).reduce((s, v) => s + (Number(v) || 0), 0); }
+    function syncCells() {
+      (state.items || []).forEach(it => {
+        const cells = whCellsOf_(it);
+        if (!it.cellStock || typeof it.cellStock !== 'object') it.cellStock = {};
+        Object.keys(it.cellStock).forEach(c => { if (cells.indexOf(c) < 0) delete it.cellStock[c]; });
+        if (!cells.length) { it._lastTotal = Number(it.stockM2) || 0; return; }
+        if (!Object.keys(it.cellStock).length) { const each = (Number(it.stockM2) || 0) / cells.length; cells.forEach(c => { it.cellStock[c] = each; }); }
+        cells.forEach(c => { if (!(c in it.cellStock)) it.cellStock[c] = 0; });
+        // تغییر موجودی کل از حواله/برگشتی/ویرایش فرم را روی جایگاه‌ها پخش کن
+        const total = Number(it.stockM2) || 0;
+        const base = (it._lastTotal === undefined || it._lastTotal === null) ? cellsSum_(it) : Number(it._lastTotal);
+        const delta = total - base;
+        if (Math.abs(delta) > WH_EPS) {
+          if (delta < 0) {
+            let need = -delta;
+            Object.keys(it.cellStock).sort((a, b) => it.cellStock[b] - it.cellStock[a]).forEach(c => {
+              if (need <= WH_EPS) return; const take = Math.min(need, Math.max(0, it.cellStock[c] || 0));
+              it.cellStock[c] = (it.cellStock[c] || 0) - take; need -= take;
+            });
+          } else { it.cellStock[cells[0]] = (it.cellStock[cells[0]] || 0) + delta; }
+        }
+        it.stockM2 = +cellsSum_(it).toFixed(4);
+        it._lastTotal = it.stockM2;
+      });
+    }
+    (function () {
+      const orig = saveState;
+      saveState = function () { try { syncCells(); } catch (e) {} orig(); };
+    })();
+    function setCellM2(id, code, val) {
+      const it = (state.items || []).find(i => i.id === id); if (!it) return;
+      syncCells();
+      it.cellStock = it.cellStock || {};
+      it.cellStock[code] = Math.max(0, Number(val) || 0);
+      it.stockM2 = +cellsSum_(it).toFixed(4); it._lastTotal = it.stockM2;
+      saveState(); renderAll(); renderWhMap(); toast('مقدار جایگاه ' + code + ' ذخیره شد');
+    }
+    function whMoveCellOut_(it, code) {
+      const m2 = (it.cellStock && it.cellStock[code]) || 0;
+      const rest = whTokens_(it.location).filter(t => t !== code && WH_CODE.test(t));
+      if (rest.length && m2 > 0) { it.cellStock = it.cellStock || {}; it.cellStock[rest[0]] = (it.cellStock[rest[0]] || 0) + m2; }
+      if (it.cellStock) delete it.cellStock[code];
+    }
+    // بخش نقشه: مقدار هر جایگاه را جداگانه نشان بده و قابل ویرایش کن
+    const __renderWhPanelOrig = renderWhPanel;
+    renderWhPanel = function (idx) {
+      __renderWhPanelOrig(idx);
+      const el = document.getElementById('whPanel'); if (!el || !whSel) return;
+      const items = idx.map[whSel] || [];
+      if (!items.length) return;
+      const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + x.it.id + '\',\'' + whSel + '\',this.parentElement.querySelector(\'input\').value)">ذخیره</button></div>').join('');
+      el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed #93c5fd;padding-top:8px"><div style="font-size:12px;font-weight:700;color:#1d4ed8">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
+    };
+    // حذف جایگاه: متراژش به جایگاه بعدی منتقل شود (موجودی کل تغییر نکند)
+    whRemove = function (code, id) {
+      const it = (state.items || []).find(i => i.id === id); if (!it) return;
+      syncCells(); whMoveCellOut_(it, code);
+      it.location = whTokens_(it.location).filter(t => t !== code).join(' + ');
+      it.stockM2 = +cellsSum_(it).toFixed(4); it._lastTotal = it.stockM2;
+      if (!whTokens_(it.location).length) { /* بدون جایگاه: موجودی کل حفظ می‌شود */ it.stockM2 = +(it.stockM2 || 0).toFixed(4); }
+      whAfterChange_(); toast('از جایگاه ' + code + ' حذف شد');
+    };
+
+    // ---------- بارگیری (چند ماشین، هر کدام با امضای خودش) ----------
+    function tripRemaining_(wb, lineIdx) { const l = wb.items[lineIdx]; return Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)); }
+    function openSigPad_(onOk) {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
+      ov.innerHTML = '<div style="font-weight:700;color:#7d2519;margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
+      document.body.appendChild(ov);
+      const c = ov.querySelector('#spCanvas'); const r = c.getBoundingClientRect();
+      c.width = Math.max(300, Math.round(r.width * 2)); c.height = Math.max(200, Math.round(r.height * 2));
+      const g = c.getContext('2d'); g.lineWidth = 4; g.lineCap = 'round'; g.strokeStyle = '#111'; let drawing = false, drew = false;
+      const pos = e => { const b = c.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return [(p.clientX - b.left) * c.width / b.width, (p.clientY - b.top) * c.height / b.height]; };
+      c.addEventListener('pointerdown', e => { drawing = true; const [x, y] = pos(e); g.beginPath(); g.moveTo(x, y); e.preventDefault(); });
+      c.addEventListener('pointermove', e => { if (!drawing) return; const [x, y] = pos(e); g.lineTo(x, y); g.stroke(); drew = true; e.preventDefault(); });
+      ['pointerup', 'pointerleave'].forEach(ev => c.addEventListener(ev, () => { drawing = false; }));
+      ov.querySelector('#spClr').onclick = () => { g.clearRect(0, 0, c.width, c.height); drew = false; };
+      ov.querySelector('#spNo').onclick = () => ov.remove();
+      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); ov.remove(); onOk(data); };
+    }
+    function openTripModal(wbId) {
+      const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
+      const lines = (wb.items || []).map((l, idx) => ({ l, idx, rem: tripRemaining_(wb, idx) })).filter(x => x.rem > 0);
+      if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
+      const viewOv = document.body.lastElementChild;
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:#7d2519;font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
+        '<div style="font-size:12px;color:#555;margin:4px 0 8px">فقط تعداد همین ماشین را بنویسید؛ باقی‌مانده برای ماشین بعدی می‌ماند.</div>' +
+        '<div class="row"><input id="tpDriver" placeholder="نام راننده" value="' + esc(wb.driverName || '') + '"><input id="tpPhone" placeholder="تلفن راننده" value="' + esc(wb.driverPhone || '') + '"></div>' +
+        '<input id="tpVehicle" placeholder="ماشین / پلاک" value="' + esc(wb.driverInfo || '') + '" style="margin-top:6px">' +
+        lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join('') +
+        '<div style="display:flex;gap:8px;margin-top:12px"><button id="tpSave" class="btn btn-primary" style="flex:1">امضا و ثبت بارگیری</button><button id="tpCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#tpCancel').onclick = () => ov.remove();
+      ov.querySelector('#tpSave').onclick = () => {
+        const picks = []; let bad = false;
+        ov.querySelectorAll('input[data-li]').forEach(inp => {
+          const idx = Number(inp.dataset.li), n = Math.floor(Number(inp.value) || 0);
+          if (n > 0) { if (n > tripRemaining_(wb, idx)) bad = true; picks.push({ idx: idx, n: n }); }
+        });
+        if (bad) { toast('تعداد بیشتر از باقی‌مانده است'); return; }
+        if (!picks.length) { toast('تعداد بارگیری این ماشین را وارد کنید'); return; }
+        const driver = ov.querySelector('#tpDriver').value.trim(), phone = ov.querySelector('#tpPhone').value.trim(), vehicle = ov.querySelector('#tpVehicle').value.trim();
+        ov.remove();
+        openSigPad_(sig => {
+          wb.trips = wb.trips || [];
+          const trip = { id: uid(), at: new Date().toISOString(), date: todayISO(), time: nowTime(), driver: driver, phone: phone, vehicle: vehicle, lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId })), sig: sig };
+          picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
+          wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
+          if (viewOv && viewOv.parentNode) viewOv.remove();
+          openWaybillView(wb.id);
+        });
+      };
+    }
+    function deleteTrip_(wbId, tripId) {
+      const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
+      const t = (wb.trips || []).find(x => x.id === tripId); if (!t) return;
+      if (!confirm('این بارگیری حذف شود؟ (تعداد به باقی‌مانده برمی‌گردد)')) return;
+      t.lines.forEach(l => { const line = wb.items[l.idx]; if (line) line.loaded = Math.max(0, (Number(line.loaded) || 0) - l.cartons); });
+      wb.trips = wb.trips.filter(x => x.id !== tripId); saveState(); renderAll(); openWaybillView(wb.id);
+    }
+    function tripBlockHtml_(wb) {
+      const trips = wb.trips || [];
+      const rem = (wb.items || []).reduce((s, l) => s + Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)), 0);
+      return '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px;margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#92400e">بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + wb.id + '\')">+ ثبت بارگیری ماشین</button></div>' +
+        '<div style="font-size:12px;margin-top:4px">باقی‌مانده برای بارگیری: <b>' + faNum(rem, 0) + '</b> کارتن</div>' +
+        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:#fff;border-radius:10px;border:1px solid #fde68a"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:#444">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<img src="' + t.sig + '" style="height:50px;margin-top:4px;background:#fff;border:1px solid #eee;border-radius:6px">' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:#64748b;margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
+        '</div>';
+    }
+    (function () {
+      const orig = openWaybillView;
+      openWaybillView = function (id) {
+        orig(id);
+        const ov = document.body.lastElementChild; const wb = state.waybills.find(w => w.id === id); if (!ov || !wb) return;
+        const box = ov.firstElementChild; if (!box) return;
+        box.insertAdjacentHTML('afterbegin', tripBlockHtml_(wb));
+      };
+    })();
+
     function showMore(which) {
-      ['recon','cash','shift','book','import','pick','sizeref','returns','monthly'].forEach(k => { const el = document.getElementById('more-' + k); if (el) el.style.display = k === which ? 'block' : 'none'; });
+      ['recon','cash','shift','book','import','pick','sizeref','returns','monthly','whmap'].forEach(k => { const el = document.getElementById('more-' + k); if (el) el.style.display = k === which ? 'block' : 'none'; });
       if (which === 'cash') renderCash();
       if (which === 'shift') renderShifts();
       if (which === 'pick') renderPick();
       if (which === 'sizeref') sizeRefRender();
       if (which === 'returns') renderReturns();
       if (which === 'monthly') renderMonthly();
+      if (which === 'whmap') renderWhMap();
     }
     function saveBookEntry() {
       const type = document.getElementById('bookType').value;
@@ -4379,6 +4740,7 @@
     }
     return score;
   }
+  window.smartScore = scoreItem;
   let sugBox = null, sugTarget = null;
   function showSug(input) {
     const q = input.value.trim();
