@@ -5064,7 +5064,7 @@
   function recEntries_() {
     const q = ($('recSearch') ? $('recSearch').value : '').trim().toLowerCase();
     const arr = recView === 'out'
-      ? (state.waybills || []).filter(w => w.kind !== 'return').map(w => ({ id: w.id, date: w.date, no: w.no, who: w.customer || '', sub: w.kind === 'breakage' ? 'شکستگی' : 'خروجی', kind: 'out' }))
+      ? (state.waybills || []).filter(w => w.kind !== 'return' && w.archived).map(w => ({ id: w.id, date: w.date, no: w.no, who: w.customer || '', sub: w.kind === 'breakage' ? 'شکستگی' : 'خروجی', kind: 'out' }))
       : (state.incomings || []).map(r => ({ id: r.id, date: r.date, no: r.no, who: r.supplier || '', sub: 'ورودی', kind: 'in' }));
     return arr.filter(e => !q || [e.no, e.who, e.date].join(' ').toLowerCase().includes(q));
   }
@@ -5087,8 +5087,8 @@
   function mountArchive_() {
     const tab = $('tab-waybills'); if (!tab || $('recArchive')) return;
     const box = document.createElement('div'); box.id = 'recArchive'; box.style.marginBottom = '10px';
-    tab.insertBefore(box, tab.firstChild);
-    ['waybillsList', 'incomingsList'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+    tab.appendChild(box);
+    const incL = $('incomingsList'); if (incL) incL.style.display = 'none';
     const inc = document.createElement('div'); inc.id = 'incEditList'; tab.appendChild(inc);
     renderArchive();
   }
@@ -5180,6 +5180,64 @@
     const box = document.getElementById('recArchive'); if (!box) return;
     new MutationObserver(decorateArchive).observe(box, { childList: true, subtree: true });
     decorateArchive();
+  });
+})();
+</script>
+
+<script>
+/* ===== v3.0: حواله‌ی خروجی مثل قبل (فهرست کامل با ویرایش/ارسال/امضا) + انتقال دستی به آرشیو ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  window.archiveWaybill = function (id) {
+    const wb = (state.waybills || []).find(w => w.id === id); if (!wb) return;
+    wb.archived = true; saveState(); renderAll(); toast('حواله به آرشیو منتقل شد');
+  };
+  window.restoreWaybill = function (id) {
+    const wb = (state.waybills || []).find(w => w.id === id); if (!wb) return;
+    wb.archived = false; saveState(); renderAll(); toast('حواله به فهرست برگشت');
+  };
+  // فهرست خروجی فقط حواله‌های غیرآرشیوی را نشان بدهد؛ بقیه‌ی منطق همان قبلی است
+  const __rw = window.renderWaybills;
+  window.renderWaybills = function () {
+    const all = state.waybills;
+    state.waybills = all.filter(w => !w.archived);
+    try { __rw(); } finally { state.waybills = all; }
+    const box = $('waybillsList'); if (!box) return;
+    box.querySelectorAll('button').forEach(b => {
+      const oc = b.getAttribute('onclick') || '';
+      const m = oc.match(/deleteWaybill\('([^']+)'\)/);
+      if (!m || b.previousElementSibling && b.previousElementSibling.dataset && b.previousElementSibling.dataset.arch) return;
+      const a = document.createElement('button'); a.className = 'btn btn-outline btn-sm'; a.dataset.arch = '1'; a.textContent = '📁 به آرشیو';
+      a.onclick = () => archiveWaybill(m[1]);
+      b.parentElement.insertBefore(a, b);
+    });
+  };
+  // آرشیو: فقط حواله‌های منتقل‌شده را نشان بدهد (منبع داده در متن نسخه‌ی ۲٫۸ اصلاح شده)
+  // و کنار هر آرشیوی دکمه‌ی برگرداندن به فهرست
+  function decorateArchive() {
+    document.querySelectorAll('#recArchive button').forEach(b => {
+      const m = (b.getAttribute('onclick') || '').match(/recOpen\('out','([^']+)'\)/);
+      if (!m || b.dataset.backDone) return;
+      b.dataset.backDone = '1';
+      const r = document.createElement('button'); r.className = 'btn btn-outline btn-sm'; r.dataset.back = '1'; r.style.marginRight = '4px'; r.textContent = 'به فهرست';
+      r.onclick = () => restoreWaybill(m[1]);
+      b.parentElement.insertBefore(r, b.nextSibling);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    // آرشیو زیر فهرست و بسته؛ با یک دکمه باز می‌شود
+    const tab = $('tab-waybills'), box = $('recArchive');
+    if (tab && box && !$('arcToggle')) {
+      box.style.display = 'none';
+      const t = document.createElement('button'); t.id = 'arcToggle'; t.className = 'btn btn-outline btn-block'; t.style.margin = '10px 0';
+      t.textContent = '📁 باز کردن آرشیو ماهانه';
+      t.onclick = () => { const open = box.style.display === 'none'; box.style.display = open ? 'block' : 'none'; t.textContent = open ? '📁 بستن آرشیو ماهانه' : '📁 باز کردن آرشیو ماهانه'; };
+      tab.appendChild(t); tab.appendChild(box);
+    }
+    if (box) new MutationObserver(decorateArchive).observe(box, { childList: true, subtree: true });
+    const inc = $('incomingsList'); if (inc) inc.style.display = 'none';
+    const wl = $('waybillsList'); if (wl) wl.style.display = '';
+    if (window.renderAll) window.renderAll();
   });
 })();
 </script>
