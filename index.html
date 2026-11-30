@@ -5136,5 +5136,53 @@
 })();
 </script>
 
+<script>
+/* ===== v2.9: حذف کامل حواله (از نمایش حواله و از آرشیو)، متراژ به موجودی برمی‌گردد ===== */
+(function () {
+  function removeWaybillCompletely(id, after) {
+    const wb = (state.waybills || []).find(w => w.id === id); if (!wb) return;
+    const msg = 'این حواله کاملاً حذف شود؟\n' + (wb.kind === 'return' ? '' : 'متراژ به موجودی برمی‌گردد و بارگیری‌ها هم حذف می‌شوند.\n') + 'این کار قابل برگشت نیست.';
+    if (!confirm(msg)) return;
+    (wb.items || []).forEach(l => {
+      const it = (state.items || []).find(i => i.id === l.itemId);
+      if (it && wb.kind !== 'return') it.stockM2 = +((it.stockM2 || 0) + (Number(l.cartons) || 0) * (Number(it.m2PerCarton) || 0)).toFixed(4);
+    });
+    state.waybills = state.waybills.filter(w => w.id !== id);
+    saveState(); renderAll();
+    if (after) after();
+    toast('حواله حذف شد و موجودی برگشت');
+  }
+  window.removeWaybillCompletely = removeWaybillCompletely;
+
+  // در نمایش حواله (هم از بایگانی هم از فهرست) دکمه‌ی حذف کامل
+  const __open = window.openWaybillView;
+  window.openWaybillView = function (id) {
+    __open(id);
+    const ov = document.body.lastElementChild; if (!ov || ov.querySelector('#wvDelete')) return;
+    const close = ov.querySelector('#wvClose'); if (!close) return;
+    const del = document.createElement('button'); del.id = 'wvDelete'; del.className = 'btn btn-outline'; del.style.cssText = 'flex:1;color:#b91c1c;border-color:#fca5a5'; del.textContent = '🗑️ حذف حواله';
+    del.onclick = () => removeWaybillCompletely(id, () => ov.remove());
+    close.parentElement.insertBefore(del, close);
+  };
+
+  // در بایگانی: کنار هر حواله‌ی خروجی، دکمه‌ی حذف
+  function decorateArchive() {
+    document.querySelectorAll('#recArchive button').forEach(b => {
+      const oc = b.getAttribute('onclick') || '';
+      const m = oc.match(/recOpen\('out','([^']+)'\)/);
+      if (!m || b.nextElementSibling && b.nextElementSibling.dataset && b.nextElementSibling.dataset.del) return;
+      const d = document.createElement('button'); d.className = 'btn btn-outline btn-sm'; d.dataset.del = '1'; d.style.cssText = 'color:#b91c1c;border-color:#fca5a5;margin-right:4px'; d.textContent = 'حذف';
+      d.onclick = () => removeWaybillCompletely(m[1], () => { if (window.renderArchive) window.renderArchive(); });
+      b.parentElement.insertBefore(d, b.nextSibling);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('recArchive'); if (!box) return;
+    new MutationObserver(decorateArchive).observe(box, { childList: true, subtree: true });
+    decorateArchive();
+  });
+})();
+</script>
+
 </body>
 </html>
