@@ -1,4 +1,4 @@
-const CACHE = 'setareh-anbar-v2.7';
+const CACHE = 'setareh-anbar-v2.8';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 // کتابخانه‌های بیرونی: یک بار (با اینترنت) ذخیره می‌شوند تا برنامه آفلاین هم اکسل/PDF/سینک را داشته باشد
 const LIBS = [

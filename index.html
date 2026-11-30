@@ -4912,5 +4912,229 @@
 })();
 </script>
 
+<script>
+/* ===== v2.8: مرحله‌های ۲ تا ۴ — دفترچه‌ی رانندگان با فیلتر، ورودی با پالت/وزن/ارزش و ویرایش، رسیدها با آرشیو ماهانه، نقشه‌ی تمام‌صفحه ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const VEH = [{ k: 'وانت بار', i: '🛻' }, { k: 'نیسان', i: '🚐' }, { k: 'تک محور', i: '🚚' }, { k: 'دو محور', i: '🚛' }, { k: 'تریلی', i: '🚚' }, { k: 'نیمه‌تریلی', i: '🚛' }];
+  const vIcon = n => (VEH.find(v => v.k === n) || { i: '🚚' }).i;
+  const vOpts = (sel, all) => (all ? '<option value="">همه</option>' : '<option value="">نوع ماشین</option>') + VEH.map(v => '<option value="' + v.k + '"' + (sel === v.k ? ' selected' : '') + '>' + v.i + ' ' + v.k + '</option>').join('');
+  const cityOpts = (sel, all) => (all ? '<option value="">همه شهرها</option>' : '<option value="">شهر</option>') + uniqCities_().map(c => '<option value="' + esc(c) + '"' + (sel === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  function uniqCities_() { const s = new Set(); (state.drivers || []).forEach(d => d.city && s.add(d.city)); (state.waybills || []).forEach(w => w.city && s.add(w.city)); return Array.from(s).sort((a, b) => a.localeCompare(b, 'fa')); }
+  function drivers_() { return state.drivers || (state.drivers = []); }
+
+  /* ---------- ۲) دفترچه‌ی رانندگان با فیلتر شهر و نوع ماشین ---------- */
+  function renderDriverRegistry() {
+    const box = $('drvRegBox'); if (!box) return;
+    const q = ($('drvQ') ? $('drvQ').value : '').trim().toLowerCase();
+    const fc = $('drvCity') ? $('drvCity').value : '', fv = $('drvVt') ? $('drvVt').value : '';
+    const list = drivers_().filter(d => (!fc || d.city === fc) && (!fv || d.vt === fv) && (!q || [d.name, d.phone, d.plate, d.city].join(' ').toLowerCase().includes(q)));
+    box.innerHTML = '<div class="row"><input id="drvQ" placeholder="جستجوی راننده، تلفن یا پلاک" value="' + esc(q) + '"></div>' +
+      '<div class="row" style="margin-top:6px"><select id="drvCity">' + cityOpts(fc, true) + '</select><select id="drvVt">' + vOpts(fv, true) + '</select></div>' +
+      '<div style="font-size:12px;color:#64748b;margin:6px 0">' + faNum(list.length, 0) + ' راننده' + (fc || fv ? ' (با فیلتر)' : '') + '</div>' +
+      (list.length ? list.map(d => '<div style="display:flex;gap:6px;align-items:center;padding:8px;margin-bottom:6px;background:#fff;border-radius:10px;border:1px solid #e5e7eb"><div style="flex:1"><b>' + esc(d.name) + '</b> <span style="color:#64748b;font-size:12px">' + esc(d.phone || '') + '</span><div style="font-size:12px">' + vIcon(d.vt) + ' ' + esc(d.vt || '—') + ' · پلاک ' + esc(d.plate || '—') + ' · ' + esc(d.city || '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="drvEdit(\'' + d.id + '\')">ویرایش</button><button class="btn btn-outline btn-sm" onclick="drvDelete(\'' + d.id + '\')">حذف</button></div>').join('') : '<div class="empty">راننده‌ای با این فیلتر پیدا نشد</div>');
+    ['drvQ', 'drvCity', 'drvVt'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', renderDriverRegistry); });
+  }
+  function drvForm(d) {
+    d = d || {};
+    return '<div style="font-weight:700;margin-bottom:6px">' + (d.id ? 'ویرایش راننده' : 'راننده جدید') + '</div>' +
+      '<input id="dfName" placeholder="نام کامل راننده" value="' + esc(d.name || '') + '">' +
+      '<div class="row" style="margin-top:6px"><input id="dfPhone" placeholder="تلفن" value="' + esc(d.phone || '') + '"><input id="dfCity" placeholder="شهر" list="dfCityList" value="' + esc(d.city || '') + '"></div>' +
+      '<datalist id="dfCityList">' + uniqCities_().map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+      '<div class="row" style="margin-top:6px"><select id="dfVt">' + vOpts(d.vt, false) + '</select><input id="dfPlate" placeholder="پلاک" value="' + esc(d.plate || '') + '"></div>';
+  }
+  window.drvNew = function () { openModal_(drvForm({}), 'ثبت راننده', (ov) => { const d = readDrvForm_(); if (!d) return; drivers_().push(Object.assign({ id: uid() }, d)); saveState(); renderAll(); renderDriverRegistry(); toast('راننده ثبت شد'); return true; }); };
+  window.drvEdit = function (id) { const d = drivers_().find(x => x.id === id); if (!d) return; openModal_(drvForm(d), 'ذخیره', () => { const v = readDrvForm_(); if (!v) return; Object.assign(d, v); saveState(); renderAll(); renderDriverRegistry(); toast('ذخیره شد'); return true; }); };
+  window.drvDelete = function (id) { if (!confirm('این راننده از دفترچه حذف شود؟ (بارگیری‌های قبلی دست‌نخورده می‌مانند)')) return; state.drivers = drivers_().filter(d => d.id !== id); saveState(); renderAll(); renderDriverRegistry(); toast('حذف شد'); };
+  function readDrvForm_() {
+    const name = ($('dfName').value || '').trim(); if (!name) { toast('نام راننده را بنویسید'); return null; }
+    return { name: name, phone: ($('dfPhone').value || '').trim(), city: ($('dfCity').value || '').trim(), vt: $('dfVt').value, plate: ($('dfPlate').value || '').trim() };
+  }
+  function openModal_(html, okLabel, onOk) {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100006;display:flex;align-items:flex-end;justify-content:center';
+    ov.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl">' + html + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" id="mOk" style="flex:1">' + okLabel + '</button><button class="btn btn-outline" id="mNo" style="flex:1">انصراف</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#mNo').onclick = () => ov.remove();
+    ov.querySelector('#mOk').onclick = () => { if (onOk(ov) !== false) ov.remove(); };
+    return ov;
+  }
+  function addRegistryCard_() {
+    const sec = $('more-book'); if (!sec || $('drvRegCard')) return;
+    const c = document.createElement('div'); c.className = 'card'; c.id = 'drvRegCard';
+    c.innerHTML = '<h3>🚚 رانندگان (فیلتر شهر و نوع ماشین)</h3><div id="drvRegBox"></div><button class="btn btn-primary btn-block" style="margin-top:8px" onclick="drvNew()">+ ثبت راننده جدید</button>';
+    sec.insertBefore(c, sec.firstChild);
+    renderDriverRegistry();
+  }
+
+  /* فرم بارگیری: انتخاب راننده‌ی ثبت‌شده یا ثبت راننده‌ی جدید از همان فرم */
+  window.openTripModal = function (wbId) {
+    const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
+    const lines = (wb.items || []).map((l, idx) => ({ l, idx, rem: tripRemaining_(wb, idx) })).filter(x => x.rem > 0);
+    if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
+    const viewOv = document.body.lastElementChild;
+    const dOpts = '<option value="">— انتخاب راننده —</option>' + drivers_().map(d => '<option value="' + d.id + '">' + esc(d.name) + ' · ' + esc(d.plate || '') + ' · ' + esc(d.city || '') + '</option>').join('') + '<option value="__new">+ راننده جدید</option>';
+    const ov = openModal_('<div style="font-weight:700;color:#7d2519;font-size:16px">بارگیری ماشین — حواله ' + esc(wb.no) + '</div>' +
+      '<select id="tpPick" style="margin-top:8px">' + dOpts + '</select>' +
+      '<div id="tpNewBox" style="display:none;margin-top:8px;padding:8px;border:1px dashed #cbd5e1;border-radius:10px">' + drvForm({}) + '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="tpSaveDrv" checked style="width:auto"> در دفترچه هم ذخیره شود</label></div>' +
+      '<div id="tpInfo" style="font-size:12px;color:#475569;margin-top:6px"></div>' +
+      '<div style="margin-top:8px;font-size:12px;color:#555">تعداد بارگیری این ماشین را برای هر کالا بنویسید:</div>' +
+      lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join(''), 'امضا و ثبت بارگیری', (ovx) => {
+      const picks = []; let bad = false;
+      ovx.querySelectorAll('input[data-li]').forEach(inp => { const idx = Number(inp.dataset.li), n = Math.floor(Number(inp.value) || 0); if (n > 0) { if (n > tripRemaining_(wb, idx)) bad = true; picks.push({ idx: idx, n: n }); } });
+      if (bad) { toast('تعداد بیشتر از باقی‌مانده است'); return false; }
+      if (!picks.length) { toast('تعداد بارگیری این ماشین را وارد کنید'); return false; }
+      let d; const sel = ovx.querySelector('#tpPick').value;
+      if (sel === '__new' || !sel) { d = readDrvForm_(); if (!d) return false; if (ovx.querySelector('#tpSaveDrv').checked) drivers_().push(Object.assign({ id: uid() }, d)); }
+      else { d = drivers_().find(x => x.id === sel); if (!d) { toast('راننده را انتخاب کنید'); return false; } }
+      const probe = { plate: d.plate, driver: d.name, date: todayISO(), time: nowTime() };
+      if ((wb.trips || []).some(t => t.plate && t.plate === probe.plate && t.driver === probe.driver && t.date === probe.date && t.time === probe.time)) { toast('این بارگیری همین الان ثبت شده است'); return false; }
+      const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId })), sig: '' };
+      ovx.remove();
+      openSigPad_(sig => {
+        trip.sig = sig; const recv = (window.__recvName || '');
+        wb.trips = wb.trips || [];
+        picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
+        wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
+        if (viewOv && viewOv.parentNode) viewOv.remove(); openWaybillView(wb.id);
+      });
+      return false;
+    });
+    const pick = ov.querySelector('#tpPick');
+    pick.addEventListener('change', () => {
+      const v = pick.value; ov.querySelector('#tpNewBox').style.display = v === '__new' ? 'block' : 'none';
+      const d = drivers_().find(x => x.id === v); ov.querySelector('#tpInfo').textContent = d ? ('ماشین: ' + vIcon(d.vt) + ' ' + (d.vt || '—') + ' · پلاک ' + (d.plate || '—') + ' · شهر ' + (d.city || '—')) : '';
+    });
+  };
+
+  /* ---------- ۳) حواله‌ی ورودی: پالت، وزن، ارزش و قیمت + ویرایش همان رسید ---------- */
+  function addIncomingFields_() {
+    const notes = $('inNotes'); if (!notes || $('inExtra')) return;
+    const wrap = document.createElement('div'); wrap.id = 'inExtra';
+    wrap.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0';
+    wrap.innerHTML = '<div><label>تعداد پالت</label><input id="inPallets" type="number" min="0" step="1" placeholder="۰"></div>' +
+      '<div><label>وزن کل (کیلوگرم)</label><input id="inWeight" type="number" min="0" step="0.1" placeholder="۰"></div>' +
+      '<div><label>قیمت هر متر مربع (تومان)</label><input id="inPrice" type="number" min="0" step="1000" placeholder="۰"></div>' +
+      '<div><label>ارزش کل خرید (تومان)</label><input id="inValue" type="number" min="0" step="1000" placeholder="محاسبه خودکار اگر خالی باشد"></div>';
+    notes.parentElement.insertBefore(wrap, notes);
+  }
+  let editingIncId = null;
+  function fillIncomingForm_(rec) {
+    $('inNo').value = rec.no || ''; $('inDate').value = rec.date || todayISO(); $('inSupplier').value = rec.supplier || ''; $('inNotes').value = rec.notes || ''; $('inDriver').value = rec.driver || '';
+    $('inPallets').value = rec.pallets || ''; $('inWeight').value = rec.weight || ''; $('inPrice').value = rec.price || ''; $('inValue').value = rec.value || '';
+    $('inItems').innerHTML = ''; (rec.items || []).forEach(l => { addIncomingItemRow(); const row = $('inItems').lastElementChild; const sel = row.querySelector('.in-item-select'); if (sel) sel.value = l.itemId; row.querySelector('.in-cartons').value = l.cartons; const g = row.querySelector('.in-grade'); if (g) g.value = l.grade || ''; });
+  }
+  window.incEdit = function (id) {
+    const rec = (state.incomings || []).find(r => r.id === id); if (!rec) return;
+    editingIncId = id; fillIncomingForm_(rec); switchTab('loading'); toast('ویرایش رسید #' + rec.no + ' — بعد از تغییر دوباره «ثبت» را بزنید');
+  };
+  const __saveIncOrig = window.saveIncoming;
+  window.saveIncoming = function () {
+    const extra = { pallets: Number($('inPallets')?.value) || 0, weight: Number($('inWeight')?.value) || 0, price: Number($('inPrice')?.value) || 0, value: Number($('inValue')?.value) || 0 };
+    if (editingIncId) {
+      const old = (state.incomings || []).find(r => r.id === editingIncId);
+      if (!old) { editingIncId = null; return __saveIncOrig(); }
+      // برگرداندن اثر رسید قبلی روی موجودی، سپس ثبت دوباره همان رسید با همان شناسه (بدون تکرار)
+      (old.items || []).forEach(l => { const it = (state.items || []).find(x => x.id === l.itemId); if (it) it.stockM2 = Math.max(0, +((it.stockM2 || 0) - (Number(l.m2) || 0)).toFixed(4)); });
+      state.incomings = state.incomings.filter(r => r.id !== editingIncId);
+      const before = state.incomings.length, createdAt = old.createdAt;
+      const ok = __saveIncOrig();
+      if (state.incomings.length === before) { state.incomings.push(old); (old.items || []).forEach(l => { const it = (state.items || []).find(x => x.id === l.itemId); if (it) it.stockM2 = +((it.stockM2 || 0) + (Number(l.m2) || 0)).toFixed(4); }); toast('ثبت ویرایش ناموفق؛ رسید قبلی حفظ شد'); return ok; }
+      const rec = state.incomings[0];
+      rec.id = old.id; rec.createdAt = createdAt; Object.assign(rec, extra);
+      editingIncId = null; saveState(); renderAll(); toast('رسید ورودی ویرایش شد (بدون تکرار)');
+      return ok;
+    }
+    const ok = __saveIncOrig();
+    const rec = state.incomings && state.incomings[0];
+    if (rec && rec.id) Object.assign(rec, extra);
+    saveState(); return ok;
+  };
+  function incomingRowsHtml_() {
+    return (state.incomings || []).slice(0, 40).map(r => {
+      const c = r.items.reduce((s, i) => s + (i.cartons || 0), 0), m = r.items.reduce((s, i) => s + (i.m2 || 0), 0);
+      return '<div style="padding:8px;background:#f0fdf4;border-radius:10px;margin-bottom:6px;border:1px solid #bbf7d0;font-size:12px"><b>#' + esc(r.no) + '</b> · ' + faDate(r.date) + (r.supplier ? ' · ' + esc(r.supplier) : '') + '<div>کارتن ' + faNum(c, 0) + ' · متراژ ' + faNum(m, 2) + (r.pallets ? ' · پالت ' + faNum(r.pallets, 0) : '') + (r.weight ? ' · وزن ' + faNum(r.weight, 0) + ' کیلو' : '') + (r.value ? ' · ارزش ' + faNum(r.value, 0) + ' ت' : '') + '</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn btn-outline btn-sm" onclick="incView(\'' + r.id + '\')">مشاهده/چاپ</button><button class="btn btn-outline btn-sm" onclick="incEdit(\'' + r.id + '\')">ویرایش</button></div></div>';
+    }).join('');
+  }
+  window.incView = function (id) { const r = (state.incomings || []).find(x => x.id === id); if (r) printIncoming(r); };
+
+  /* ---------- ۴) رسیدها: دو تب خروجی/ورودی + آرشیو ماهانه (پوشه‌ی هر ماه) ---------- */
+  let recView = 'out';
+  const MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  function recEntries_() {
+    const q = ($('recSearch') ? $('recSearch').value : '').trim().toLowerCase();
+    const arr = recView === 'out'
+      ? (state.waybills || []).filter(w => w.kind !== 'return').map(w => ({ id: w.id, date: w.date, no: w.no, who: w.customer || '', sub: w.kind === 'breakage' ? 'شکستگی' : 'خروجی', kind: 'out' }))
+      : (state.incomings || []).map(r => ({ id: r.id, date: r.date, no: r.no, who: r.supplier || '', sub: 'ورودی', kind: 'in' }));
+    return arr.filter(e => !q || [e.no, e.who, e.date].join(' ').toLowerCase().includes(q));
+  }
+  function renderArchive() {
+    const box = $('recArchive'); if (!box) return;
+    const list = recEntries_(); const groups = {};
+    list.forEach(e => { const k = jalaliYM(e.date); const key = k.y + '-' + String(k.m).padStart(2, '0'); (groups[key] = groups[key] || { y: k.y, m: k.m, items: [] }).items.push(e); });
+    const keys = Object.keys(groups).sort().reverse();
+    const tabs = '<div class="row" style="margin-bottom:8px"><button class="btn ' + (recView === 'out' ? 'btn-primary' : 'btn-outline') + '" onclick="recSwitch(\'out\')">📦 خروجی</button><button class="btn ' + (recView === 'in' ? 'btn-primary' : 'btn-outline') + '" onclick="recSwitch(\'in\')">📥 ورودی</button></div>' +
+      '<input id="recSearch" placeholder="جستجوی شماره، مشتری یا شرکت" value="' + esc($('recSearch') ? $('recSearch').value : '') + '" style="margin-bottom:8px">';
+    box.innerHTML = tabs + (keys.length ? keys.map((k, i) => {
+      const g = groups[k];
+      return '<details' + (i === 0 ? ' open' : '') + ' style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:8px;padding:8px"><summary style="cursor:pointer;font-weight:700;color:#1e3a5f">📁 ' + MONTHS[g.m - 1] + ' ' + faNum(g.y, 0) + ' <span style="font-weight:400;color:#64748b;font-size:12px">(' + faNum(g.items.length, 0) + ' رسید)</span></summary>' +
+        g.items.map(e => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13px"><div style="flex:1"><b>#' + esc(e.no) + '</b> · ' + esc(e.who) + '<div style="font-size:11px;color:#64748b">' + faDate(e.date) + ' · ' + e.sub + '</div></div><button class="btn btn-outline btn-sm" onclick="recOpen(\'' + e.kind + '\',\'' + e.id + '\')">باز کردن</button></div>').join('') + '</details>';
+    }).join('') : '<div class="empty">رسیدی پیدا نشد</div>');
+    const s = $('recSearch'); if (s) s.addEventListener('input', renderArchive);
+  }
+  window.recSwitch = function (v) { recView = v; renderArchive(); };
+  window.recOpen = function (kind, id) { if (kind === 'out') openWaybillView(id); else incView(id); };
+  function mountArchive_() {
+    const tab = $('tab-waybills'); if (!tab || $('recArchive')) return;
+    const box = document.createElement('div'); box.id = 'recArchive'; box.style.marginBottom = '10px';
+    tab.insertBefore(box, tab.firstChild);
+    ['waybillsList', 'incomingsList'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+    const inc = document.createElement('div'); inc.id = 'incEditList'; tab.appendChild(inc);
+    renderArchive();
+  }
+
+  /* ---------- ۴) نقشه‌ی تمام‌صفحه ---------- */
+  window.whFullToggle = function () {
+    const on = !document.body.classList.contains('whFullMode');
+    document.body.classList.toggle('whFullMode', on);
+    const bar = $('whFullBar'); if (bar) bar.style.display = on ? 'flex' : 'none';
+    const host = document.getElementById('whMapBox');
+    if (on) { if (document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} } }
+    else if (document.fullscreenElement && document.exitFullscreen) { try { document.exitFullscreen().catch(() => {}); } catch (e) {} }
+    if (host) host.scrollIntoView && host.scrollIntoView({ block: 'start' });
+  };
+  function mountFull_() {
+    const sec = $('more-whmap'); if (!sec || $('whFullBtn')) return;
+    const b = document.createElement('button'); b.id = 'whFullBtn'; b.className = 'btn btn-primary btn-block'; b.style.marginTop = '8px'; b.textContent = '⛶ نمایش تمام‌صفحه نقشه';
+    b.onclick = window.whFullToggle; sec.querySelector('.card').appendChild(b);
+    const bar = document.createElement('div'); bar.id = 'whFullBar';
+    bar.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;z-index:100020;background:#1e3a5f;color:#fff;padding:8px 12px;justify-content:space-between;align-items:center';
+    bar.innerHTML = '<b>نقشه انبار</b><button class="btn btn-outline btn-sm" style="background:#fff" onclick="whFullToggle()">خروج از تمام‌صفحه ✕</button>';
+    document.body.appendChild(bar);
+    const st = document.createElement('style');
+    st.textContent = 'body.whFullMode header,body.whFullMode nav,body.whFullMode .bottom-nav,body.whFullMode #cloudPanel,body.whFullMode .tabs,body.whFullMode #toast-wrap{display:none!important}' +
+      'body.whFullMode #tab-more{display:block!important}' +
+      'body.whFullMode #more-whmap{display:block!important;position:fixed;inset:0;z-index:100015;background:#fff;overflow:auto;padding:52px 6px 10px}' +
+      'body.whFullMode #more-whmap .card{box-shadow:none;border:0}' +
+      'body.whFullMode #more-whmap .card > h3,body.whFullMode #more-whmap .card > div:not(#whMapBox){display:none}' +
+      'body.whFullMode #whMapBox{display:block}' +
+      'body.whFullMode #whMapBox svg{width:100%!important;max-height:calc(100vh - 70px)}';
+    document.head.appendChild(st);
+  }
+
+  window.renderDriverRegistry = renderDriverRegistry; window.renderArchive = renderArchive;
+  document.addEventListener('DOMContentLoaded', () => {
+    addRegistryCard_(); addIncomingFields_(); mountArchive_(); mountFull_();
+    const oldLoad = window.renderAll;
+    window.renderAll = function () { oldLoad(); try { renderDriverRegistry(); if ($('recArchive')) renderArchive(); } catch (e) {} };
+    const tabs = document.querySelectorAll('[onclick*="switchTab"]');
+    tabs.forEach(t => t.addEventListener('click', () => setTimeout(() => { mountArchive_(); addIncomingFields_(); }, 0)));
+  });
+  // نمایش رسیدهای ورودی قابل ویرایش در تب رسیدها
+  const __renderIncOrig = window.renderIncomings;
+  window.renderIncomings = function () { try { __renderIncOrig(); } catch (e) {} const box = $('incEditList'); if (box) box.innerHTML = '<h4 style="margin:8px 0;font-size:13px;color:#1e3a5f">رسیدهای ورودی (مشاهده و ویرایش)</h4>' + (incomingRowsHtml_() || '<div class="empty">رسید ورودی نیست</div>'); };
+})();
+</script>
+
 </body>
 </html>
