@@ -402,11 +402,12 @@
       const picks = []; let bad = false; let badInteger = false; let missingReason = false; const partial = [];
       rows.forEach(row => {
         const idx = Number(row.dataset.li), raw = Number(row.querySelector('.tp-qty').value);
-        if (!Number.isFinite(raw) || raw < 0 || !Number.isInteger(raw)) { badInteger = true; return; }
-        const n = raw;
-        const remain = tripRemaining_(wb, idx);
-        if (n > remain) { bad = true; return; }
+        if (!Number.isFinite(raw) || raw < 0) { badInteger = true; return; }
         const item = (state.items || []).find(i => i.id === wb.items[idx].itemId) || {};
+        const unit = (row.querySelector('.tp-unit') || {}).value || 'carton';
+        const n = unitToCartons_(item, raw, unit);
+        const remain = tripRemaining_(wb, idx);
+        if (n > remain + 0.0005) { bad = true; return; }
         const reason = (row.querySelector('.tp-reason').value || '').trim();
         if (n < remain) {
           partial.push((item.name || item.code || 'کالا') + ': ' + n + ' از ' + remain + ' کارتن — ' + reason);
@@ -2457,9 +2458,10 @@ document.addEventListener('click', function (e) {
     const strip = document.createElement('tr'); strip.className = 'swipe-strip';
     const td = document.createElement('td'); td.colSpan = tr.children.length;
     td.style.cssText = 'background:#fff7e0;padding:8px;text-align:center';
-    td.innerHTML = '<button class="btn btn-primary btn-sm" style="margin:0 4px">✏️ ویرایش</button><button class="btn btn-outline btn-sm" style="margin:0 4px">📒 کارتکس</button><button class="btn btn-outline btn-sm" style="margin:0 4px">بستن</button>';
+    td.innerHTML = '<button class="btn btn-primary btn-sm" style="margin:0 4px">✏️ ویرایش</button><button class="btn btn-outline btn-sm" style="margin:0 4px">📒 کارتکس</button><button class="btn btn-danger btn-sm" style="margin:0 4px">🗑️ حذف</button><button class="btn btn-outline btn-sm" style="margin:0 4px">بستن</button>';
     strip.appendChild(td); tr.parentNode.insertBefore(strip, tr.nextSibling);
-    const [bE, bK, bX] = td.querySelectorAll('button');
+    const [bE, bK, bD, bX] = td.querySelectorAll('button');
+    bD.onclick = () => { strip.remove(); deleteItem(m[1]); };
     bE.onclick = () => { strip.remove(); editItem(m[1]); };
     bK.onclick = () => { strip.remove(); itemKardex(m[1]); };
     bX.onclick = () => strip.remove();
@@ -2514,7 +2516,9 @@ document.addEventListener('click', function (e) {
     const entryPanel = makePanel('inventoryEntryPanel', 'فرم‌های ورود کالا', [incoming, manual]);
     const locationPanel = makePanel('inventoryLocationPanel', 'ابزارهای جایگاه', [locationGuide, locationMap]);
     const anchor = [locationGuide, locationMap, incoming, manual].find(Boolean);
-    if (anchor) tab.insertBefore(toolbar, anchor);
+    // نشانه‌ی درج باید فرزند همین تب باشد؛ وگرنه کارت‌های ورود گم می‌شدند
+    const ref = anchor && anchor.parentNode === tab ? anchor : tab.firstChild;
+    tab.insertBefore(toolbar, ref);
     if (incoming || manual) tab.insertBefore(entryPanel, toolbar.nextSibling);
     if (locationGuide || locationMap) tab.insertBefore(locationPanel, (entryPanel.parentNode === tab ? entryPanel : toolbar).nextSibling);
 
@@ -2536,4 +2540,168 @@ document.addEventListener('click', function (e) {
   window.setupInventoryQuickPanels_ = setupInventoryQuickPanels_;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setupInventoryQuickPanels_, 0));
   else setTimeout(setupInventoryQuickPanels_, 0);
+})();
+
+/* v4.x-incoming: فرم حواله‌ی ورودی شرکت کم‌حجم‌تر شد؛ فیلدهای اصلی بالا، بقیه زیر «جزئیات بیشتر» (همه‌ی فیلدها حفظ می‌شوند) */
+(function () {
+  const ROW_MORE = ['کارتن در پالت', 'تعداد پالت', 'وزن هر کارتن', 'ارزش هر متر', 'جایگاه', 'توضیحات', 'ارزش'];
+  const HEAD_MORE = ['inPallets', 'inWeight', 'inPrice', 'inValue', 'inNotes'];
+  function tidy() {
+    document.querySelectorAll('#inItems .incoming-item-row').forEach(row => {
+      if (row.dataset.tidy) return; row.dataset.tidy = '1';
+      const det = document.createElement('details'); det.className = 'in-more';
+      det.style.cssText = 'margin-top:6px;grid-column:1/-1';
+      det.innerHTML = '<summary style="cursor:pointer;font-size:12px;color:#7d2519">جزئیات بیشتر (اختیاری)</summary>';
+      const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px';
+      det.appendChild(grid);
+      Array.from(row.children).forEach(ch => {
+        const lab = ((ch.querySelector('label') || {}).textContent || '').trim();
+        if (lab && ROW_MORE.some(s => lab.indexOf(s) >= 0)) grid.appendChild(ch);
+      });
+      if (grid.children.length) row.appendChild(det);
+    });
+    const first = document.getElementById('inPallets');
+    if (first && !first.dataset.tidy) {
+      first.dataset.tidy = '1';
+      const box = document.createElement('details'); box.className = 'in-more'; box.style.cssText = 'margin:8px 0';
+      box.innerHTML = '<summary style="cursor:pointer;font-size:12px;color:#7d2519">جزئیات رسید: پالت، وزن، قیمت و ارزش (اختیاری)</summary>';
+      const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px';
+      box.appendChild(grid);
+      HEAD_MORE.forEach(id => { const el = document.getElementById(id); if (!el) return; const holder = el.parentElement; if (holder && holder.parentElement && holder !== grid) grid.appendChild(holder); });
+      const anchor = document.querySelector('#inItems') || null;
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor);
+    }
+  }
+  let scheduled = false;
+  const run = () => { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; try { tidy(); } catch (e) {} }); };
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', run);
+  run();
+})();
+
+/* v4.8: ورود کالا (حواله‌ی ورودی شرکت و کالای دستی) با یک ایکون در صفحه‌ی جدا باز می‌شود؛ صفحه‌ی موجودی خلوت می‌ماند */
+(function () {
+  let done = false;
+  function build() {
+    if (done) return true;
+    const tb = document.getElementById('inventoryQuickTools');
+    const panel = document.getElementById('inventoryEntryPanel');
+    if (!tb || !panel) return false;
+    const old = tb.querySelector('[data-panel="entry"]'); if (!old) return false;
+    const btn = old.cloneNode(true); old.parentNode.replaceChild(btn, old);
+    const sheet = document.createElement('div'); sheet.id = 'entrySheet';
+    sheet.style.cssText = 'display:none;position:fixed;inset:0;z-index:100040;background:#f5f7fa;overflow:auto;direction:rtl;padding:12px 12px 90px';
+    sheet.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:17px;color:#1e3a5f">📦 ورود کالا</b><button type="button" id="entryClose" class="btn btn-outline">✕ بستن</button></div><div id="entryBody"></div>';
+    document.body.appendChild(sheet);
+    const body = sheet.querySelector('#entryBody');
+    const openSheet = () => { Array.from(panel.children).forEach(c => body.appendChild(c)); panel.hidden = true; sheet.style.display = 'block'; sheet.scrollTop = 0; };
+    const closeSheet = () => { Array.from(body.children).forEach(c => panel.appendChild(c)); sheet.style.display = 'none'; };
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openSheet(); });
+    sheet.querySelector('#entryClose').addEventListener('click', closeSheet);
+    panel.hidden = true; done = true; return true;
+  }
+  const tryBuild = () => { try { build(); } catch (e) {} };
+  new MutationObserver(() => { if (!done) tryBuild(); }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', tryBuild);
+  tryBuild();
+})();
+
+/* v4.9b: دکمه‌های عملیات ردیف موجودی به آیکون تبدیل شوند تا ستون‌ها داخل صفحه جا شوند؛ عنوان هر دکمه نام کامل را نشان می‌دهد */
+(function () {
+  const MAP = { 'ویرایش': '✏️', 'کارتکس': '📒', 'حذف': '🗑️' };
+  function iconize() {
+    document.querySelectorAll('#tab-inventory table button').forEach(b => {
+      const t = (b.textContent || '').trim();
+      if (MAP[t]) { b.title = t; b.textContent = MAP[t]; b.style.padding = '2px 3px'; b.style.minWidth = '0'; }
+    });
+  }
+  let sch = false;
+  new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; iconize(); }); })
+    .observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', iconize);
+  iconize();
+})();
+
+/* v5.1: تیک تأیید بزرگ بعد از هر ثبت/ذخیره؛ صدای کوتاه اختیاری (از تنظیمات روشن یا خاموش می‌شود) */
+(function () {
+  const OK = /ثبت شد|ذخیره شد|منتشر شد|تأیید شد|فرستاده شد|حذف شد|منتقل شد|برگشت به فهرست|بارگیری ثبت/;
+  const sfxOn = () => localStorage.getItem('sfxOn') === '1';
+  let host = null, timer = null;
+  function ensureHost() {
+    if (host) return host;
+    host = document.createElement('div'); host.id = 'okTick';
+    host.innerHTML = '<div class="ok-disc"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 31 L25 42 L46 19"/></svg></div>';
+    document.body.appendChild(host); return host;
+  }
+  function tick() {
+    const el = ensureHost(); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(timer); timer = setTimeout(() => el.classList.remove('show'), 1250);
+  }
+  function beep() {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const ctx = window.__sfxCtx || (window.__sfxCtx = new C());
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine'; o.frequency.setValueAtTime(660, ctx.currentTime); o.frequency.setValueAtTime(990, ctx.currentTime + .09);
+      g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.12, ctx.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .26);
+      o.start(); o.stop(ctx.currentTime + .28);
+    } catch (e) {}
+  }
+  const prev = window.toast;
+  if (typeof prev === 'function') {
+    window.toast = function (m) {
+      try { if (OK.test(String(m))) { tick(); if (sfxOn()) beep(); } } catch (e) {}
+      return prev.apply(this, arguments);
+    };
+  }
+  // دکمه‌ی صدا در تنظیمات
+  function sfxCard() {
+    const t = document.getElementById('tab-settings'); if (!t || document.getElementById('sfxCard')) return;
+    const c = document.createElement('div'); c.className = 'card'; c.id = 'sfxCard';
+    c.innerHTML = '<h3>🔔 تأیید با صدا</h3><div style="font-size:12px;color:var(--ink-2);margin-bottom:8px">بعد از هر ثبت یا ذخیره، تیک سبز می‌آید. صدای کوتاه هم اگر روشن باشد پخش می‌شود.</div><button type="button" class="btn btn-outline btn-block" id="sfxBtn"></button>';
+    t.insertBefore(c, t.firstChild);
+    const b = c.querySelector('#sfxBtn');
+    const label = () => { b.textContent = sfxOn() ? '🔊 صدا روشن است (برای خاموش لمس کنید)' : '🔈 صدا خاموش است (برای روشن کردن لمس کنید)'; };
+    b.onclick = () => { localStorage.setItem('sfxOn', sfxOn() ? '0' : '1'); label(); if (sfxOn()) beep(); };
+    label();
+  }
+  let sch = false;
+  new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; sfxCard(); }); }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', sfxCard); sfxCard();
+})();
+
+/* v5.2: بارگیری با کارتن، متراژ یا برگ؛ همه به کارتن تبدیل می‌شوند (همان قاعده‌ی حواله) */
+function unitToCartons_(item, v, unit) {
+  const m = Number(item && item.m2PerCarton) || 0; if (!(m > 0)) return +(+v).toFixed(4);
+  if (unit === 'm2') return +((+v) / m).toFixed(4);
+  if (unit === 'sheet') return +(((+v) * sheetM2(item.size)) / m).toFixed(4);
+  return +(+v).toFixed(4);
+}
+window.unitToCartons_ = unitToCartons_;
+
+/* v5.2: کارتن، متراژ یا برگ در فرم بارگیری — ورودی اعشاری است و یکای مناسب را انتخاب می‌کنید */
+(function () {
+  const addUnits = () => {
+    document.querySelectorAll('.tp-qty').forEach(inp => {
+      if (inp.dataset.unitAdded) return;
+      inp.dataset.unitAdded = '1';
+      inp.removeAttribute('max'); inp.setAttribute('step', 'any'); inp.style.width = '78px';
+      if (!(inp.nextElementSibling && inp.nextElementSibling.classList.contains('tp-unit'))) {
+        const s = document.createElement('select'); s.className = 'tp-unit'; s.style.cssText = 'width:auto;padding:8px 6px;margin-right:4px';
+        s.innerHTML = '<option value="carton">کارتن</option><option value="m2">متراژ</option><option value="sheet">برگ</option>';
+        inp.insertAdjacentElement('afterend', s);
+      }
+    });
+  };
+  const base = window.openTripModal;
+  if (typeof base === 'function') {
+    window.openTripModal = function () {
+      const r = base.apply(this, arguments);
+      setTimeout(addUnits, 0);
+      return r;
+    };
+  }
+  let sch = false;
+  new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; addUnits(); }); })
+    .observe(document.body, { childList: true, subtree: true });
 })();

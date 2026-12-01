@@ -2026,3 +2026,123 @@ body.theme-dark .low-stat .val { color: #f8fbff !important; opacity: 1 !importan
 body.theme-dark #invStats .lbl,
 body.theme-dark #wbTotals .lbl,
 body.theme-dark #dailyStats .lbl { color: #c0ccdb !important; opacity: 1 !important; }
+
+/* v4.9: جدول‌های موجودی و گزارش داخل عرض صفحه جا می‌شوند؛ همه‌ی ستون‌ها از جمله دکمه‌ی حذف دیده می‌شوند */
+.tab-content table, .more-part table { min-width: 0 !important; width: 100% !important; table-layout: fixed !important; }
+.tab-content table td, .tab-content table th, .more-part table td, .more-part table th { font-size: 11px; padding: 4px 2px; word-break: break-word; overflow-wrap: anywhere; white-space: normal !important; }
+.tab-content div:has(> table), .more-part div:has(> table) { overflow-x: hidden !important; }
+.tab-content table td .btn, .more-part table td .btn { display: block !important; width: 100% !important; max-width: 100%; white-space: normal; margin: 2px 0; font-size: 10px; padding: 3px 2px; }
+.tab-content table td:last-child, .more-part table td:last-child { width: 64px; }
+
+/* ===== v5.0 — بازطراحی بصری: کاشی و سفال، نه قالب‌های آماده =====
+   تصمیم‌ها: پس‌زمینه‌ی سرد و خنک (نه کرم/قهوه‌ای قالبی)، رنگ برند هر شرکت (عنابی ستاره، سورمه‌ای امین)
+   فقط برای وضعیت‌های مثبت و هشدار رنگ کمکی به کار می‌رود، یک «الگوی کاشی» کم‌رنگ در بالای داشبورد
+   تنها عنصر یادماندنی است. شعاع‌ها سلسله‌مراتبی‌اند، سایه‌ها نرم و کم‌رنگ. انیمیشن فقط برای باز شدن بخش‌ها و
+   تغییر تب، و با «کاهش حرکت» خاموش می‌شود. */
+:root {
+  --paper: #f3f5f8;
+  --surface: #ffffff;
+  --line: #e1e6ee;
+  --ink: #17212f;
+  --ink-2: #4d5a6b;
+  --glaze: #137a72;
+  --brand-tint: rgba(125, 37, 25, .08);
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 10px;
+  --sh: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 16px rgba(16, 24, 40, .05);
+  --focus: 0 0 0 3px rgba(201, 162, 39, .45);
+}
+body { background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; line-height: 1.7; }
+h3 { color: var(--brand); font-weight: 800; letter-spacing: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; margin-bottom: 14px; box-shadow: var(--sh); }
+.card h3 { font-size: 15px; }
+.btn { border-radius: var(--r-md); padding: 11px 16px; font-weight: 700; font-size: 13.5px; transition: transform .12s ease, box-shadow .2s ease, background-color .2s ease; }
+.btn:active { transform: scale(.975); }
+.btn-primary { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.btn-outline { background: var(--surface); color: var(--brand); border: 1.5px solid var(--brand); }
+.btn-danger { background: #fff; color: #b42318; border: 1.5px solid #f3b3ad; }
+.btn-sm { border-radius: 9px; padding: 6px 10px; font-size: 12px; }
+input, select, textarea { border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 10px 12px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: var(--focus); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dash-hero {
+  background-color: var(--brand);
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 14px),
+                    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 14px);
+  color: #fff; border: 0; border-radius: var(--r-lg); box-shadow: var(--sh);
+}
+.dash-hero * { color: inherit; }
+.dash-kpi .v, .dash-kpi .n { font-weight: 800; }
+table { border-radius: var(--r-md); overflow: hidden; }
+th { background: var(--brand); color: #fff; font-weight: 700; }
+td { border-color: var(--line); }
+.bottom-nav { background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(16, 24, 40, .06); }
+.nav-btn { color: var(--ink-2); border-radius: var(--r-md); }
+.nav-btn.active { color: var(--brand); font-weight: 800; }
+.nav-btn.active .nav-ico, .nav-btn.active svg { filter: none; }
+.tab-content.active { animation: v5Rise .22s ease both; }
+@keyframes v5Rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+#seasonBanner { background: var(--brand-tint) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; border-radius: var(--r-md) !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: no-preference) { .btn-primary:hover { filter: brightness(1.06); } }
+
+/* ===== v5.1 — حالت شب واقعی: پس‌زمینه‌ی تیره، متن روشن، و همه‌ی سطح‌های روشن (حتی آن‌هایی که با رنگ خطی نوشته شده‌اند) تیره می‌شوند */
+body.theme-dark {
+  --paper: #0d141d; --surface: #162130; --line: #263345; --ink: #e8eef6; --ink-2: #bcc8d6;
+  --brand-text: #f2b8a6; --brand-tint: rgba(255, 255, 255, .06);
+  background: var(--paper); color: var(--ink); color-scheme: dark;
+}
+body.theme-dark h3, body.theme-dark .card h3 { color: var(--brand-text); }
+body.theme-dark .card, body.theme-dark .stat, body.theme-dark .msg, body.theme-dark .ds-cell, body.theme-dark .dash-kpi, body.theme-dark .quick-tool-btn, body.theme-dark .inventory-collapsible-panel, body.theme-dark .table-wrap, body.theme-dark .empty { background-color: var(--surface) !important; color: var(--ink); border-color: var(--line) !important; box-shadow: none; }
+body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background: #0f1822 !important; color: var(--ink) !important; border-color: var(--line) !important; }
+body.theme-dark input::placeholder, body.theme-dark textarea::placeholder { color: #7f8c9e; }
+body.theme-dark .btn-outline { background: var(--surface) !important; color: var(--brand-text) !important; border-color: var(--brand-text) !important; }
+body.theme-dark .btn-danger { background: #2a1717 !important; color: #ffb4a8 !important; border-color: #6b2b25 !important; }
+body.theme-dark th { background: #0f1822; color: var(--brand-text); }
+body.theme-dark td, body.theme-dark tr { color: var(--ink); border-color: var(--line) !important; }
+body.theme-dark td small, body.theme-dark .muted, body.theme-dark small { color: var(--ink-2) !important; }
+body.theme-dark .bottom-nav { background: #101a26 !important; border-top-color: var(--line) !important; }
+body.theme-dark .nav-btn { color: var(--ink-2); }
+body.theme-dark .nav-btn.active { color: var(--brand-text); }
+body.theme-dark #seasonBanner, body.theme-dark #cloudPanel, body.theme-dark .dash-hero { color: var(--ink) !important; }
+body.theme-dark #seasonBanner { background: #1d2a3a !important; border-color: var(--line) !important; }
+body.theme-dark .inventory-quick-tools .quick-tool-btn b { color: var(--ink); }
+body.theme-dark .inventory-quick-tools .quick-tool-btn small { color: var(--ink-2); }
+/* سطح‌های با رنگ نوشته‌شده‌ی مستقیم در کد */
+body.theme-dark [style*="background:#fff"], body.theme-dark [style*="background: #fff"], body.theme-dark [style*="background:#ffffff"],
+body.theme-dark [style*="background:#f8fafc"], body.theme-dark [style*="background:#f9fafb"], body.theme-dark [style*="background:#f5f7fa"],
+body.theme-dark [style*="background:#f3f4f6"], body.theme-dark [style*="background:#eef2f8"], body.theme-dark [style*="background:#f0f7ff"],
+body.theme-dark [style*="background:#eff6ff"], body.theme-dark [style*="background:#fff7ed"], body.theme-dark [style*="background:#fff7e0"],
+body.theme-dark [style*="background:#fff7e6"], body.theme-dark [style*="background:#fbf6ea"], body.theme-dark [style*="background:#f7eeee"],
+body.theme-dark [style*="background:#fffbeb"], body.theme-dark [style*="background:#f0fdf4"], body.theme-dark [style*="background:#fde2e2"],
+body.theme-dark [style*="background:#f3dcd6"], body.theme-dark [style*="background:#f5d98a"] { background-color: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+body.theme-dark [style*="color:#111"], body.theme-dark [style*="color:#555"], body.theme-dark [style*="color:#444"], body.theme-dark [style*="color:#666"],
+body.theme-dark [style*="color:#64748b"], body.theme-dark [style*="color:#475569"], body.theme-dark [style*="color:#6b7280"], body.theme-dark [style*="color:#888"], body.theme-dark [style*="color:#999"] { color: var(--ink-2) !important; }
+body.theme-dark [style*="color:#5c1a10"], body.theme-dark [style*="color:#92400e"] { color: #f5c98b !important; }
+body.theme-dark [style*="color:#15803d"] { color: #6fd39a !important; }
+body.theme-dark [style*="color:#b91c1c"], body.theme-dark [style*="color:#b42318"] { color: #ff9b8f !important; }
+body.theme-dark [style*="color:#1d4ed8"] { color: #9fb8ff !important; }
+body.theme-dark [style*="color:#7d2519"], body.theme-dark [style*="color:#1b2a4a"], body.theme-dark [style*="color:#1e3a5f"] { color: var(--brand-text) !important; }
+body.theme-dark #entrySheet, body.theme-dark #entryBody { background: var(--paper) !important; color: var(--ink); }
+body.theme-dark #kardex, body.theme-dark [id^="kardex"] { background: var(--surface) !important; }
+body.theme-dark .swipe-strip td { background: #1d2a3a !important; color: var(--ink); }
+body.theme-dark .empty { color: var(--ink-2); }
+body.theme-dark .dash-hero, body.theme-dark .dash-hero * { color: #fff !important; }
+body.theme-dark select option { background: #0f1822; color: var(--ink); }
+/* صدا و تیک تأیید (در هر دو حالت) */
+#okTick { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 100080; }
+#okTick.show { display: flex; animation: okFade 1.2s ease both; }
+#okTick .ok-disc { width: 96px; height: 96px; border-radius: 50%; background: rgba(19, 122, 114, .94); box-shadow: 0 12px 34px rgba(0, 0, 0, .25); display: grid; place-items: center; }
+#okTick svg { width: 54px; height: 54px; }
+#okTick path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 56; stroke-dashoffset: 56; }
+#okTick.show path { animation: okDraw .42s .08s ease-out forwards; }
+@keyframes okFade { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes okDraw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { #okTick.show, #okTick.show path { animation: none; } #okTick.show path { stroke-dashoffset: 0; } }
+
+body.theme-dark .ds-cell .v, body.theme-dark .dash-kpi .v, body.theme-dark .dash-kpi .n, body.theme-dark .ds-cell .n, body.theme-dark .kpi-num, body.theme-dark [class*='num'] { color: var(--brand-text) !important; }
+body.theme-dark .ds-cell .l, body.theme-dark .dash-kpi .l, body.theme-dark .dash-kpi .k, body.theme-dark .ds-cell .s, body.theme-dark .dash-kpi .s { color: var(--ink-2) !important; }
