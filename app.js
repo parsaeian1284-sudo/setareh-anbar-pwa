@@ -452,7 +452,7 @@
           '<td>' + faNum(cartons, 0) + '</td>' +
           '<td>' + palletStr + '</td>' +
           '<td>' + esc(i.location) + '</td>' +
-          '<td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="itemKardex(\'' + i.id + '\')">کارتکس</button> ' +
+          '<td class="inventory-actions" style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="itemKardex(\'' + i.id + '\')">کارتکس</button> ' +
           '<button class="btn btn-outline btn-sm" onclick="editItem(\'' + i.id + '\')">ویرایش</button> ' +
           '<button class="btn btn-danger btn-sm" onclick="deleteItem(\'' + i.id + '\')">حذف</button></td>' +
           '</tr>';
@@ -598,18 +598,25 @@
       const div = document.getElementById('inItems');
       if (!div) return;
       const row = document.createElement('div');
-      row.className = 'item-row';
+      row.className = 'item-row incoming-item-row';
       const opts = state.items.map(i =>
         '<option value="' + i.id + '">' + esc(i.code) + ' | ' + esc(i.name) + ' | ' + esc(i.size) + '</option>'
       ).join('');
       row.innerHTML =
-        '<div style="flex:2"><label>کالای موجود</label><select class="in-item-select"><option value="">کالای جدید / انتخاب</option>' + opts + '</select></div>' +
-        '<div style="flex:1"><label>کد (جدید)</label><input class="in-new-code" placeholder="اگر جدید" /></div>' +
-        '<div style="flex:1"><label>نام</label><input class="in-new-name" placeholder="نام طرح" /></div>' +
-        '<div style="flex:1"><label>سایز</label><input class="in-new-size" placeholder="60×60" /></div>' +
-        '<div style="flex:1"><label>کارتن</label><input type="number" class="in-cartons" min="1" value="1" /></div>' +
-        '<div style="flex:1"><label>متراژ هر کارتن</label><input type="number" step="0.01" class="in-m2c" placeholder="اگر جدید" /></div>' + '<div style="flex:1"><label>درجه</label><input class="in-grade" placeholder="مثلاً 2 یا A" /></div>' +
-        '<button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>';
+        '<div class="in-existing-field"><label>کالای موجود (اختیاری)</label><select class="in-item-select"><option value="">کالای جدید را وارد می‌کنم</option>' + opts + '</select><small>اگر کالا قبلاً ثبت نشده، همین گزینه را خالی بگذارید.</small></div>' +
+        '<div><label>کد کالا *</label><input class="in-new-code" placeholder="مثلاً 1201" /></div>' +
+        '<div><label>نام طرح *</label><input class="in-new-name" placeholder="نام کامل کالا" /></div>' +
+        '<div><label>سایز</label><input class="in-new-size" placeholder="مثلاً 60×60" /></div>' +
+        '<div><label>درجه / گرید</label><input class="in-grade" placeholder="مثلاً 1 یا A" /></div>' +
+        '<div><label>تعداد کارتن *</label><input type="number" class="in-cartons" min="1" value="1" /></div>' +
+        '<div><label>متراژ هر کارتن *</label><input type="number" step="0.01" class="in-m2c" placeholder="مثلاً 1.44" /></div>' +
+        '<div><label>کارتن در پالت</label><input type="number" class="in-cpp" min="0" placeholder="اختیاری" /></div>' +
+        '<div><label>تعداد پالت</label><input type="number" step="0.01" class="in-pallets" min="0" placeholder="اختیاری" /></div>' +
+        '<div><label>وزن هر کارتن</label><input type="number" step="0.01" class="in-weight" min="0" placeholder="کیلو" /></div>' +
+        '<div><label>ارزش هر متر</label><input type="number" step="1" class="in-value" min="0" placeholder="اختیاری" /></div>' +
+        '<div><label>جایگاه</label><input class="in-location" placeholder="مثلاً A-12" /></div>' +
+        '<div><label>توضیحات / برند</label><input class="in-description" placeholder="اختیاری" /></div>' +
+        '<button class="btn btn-danger btn-sm in-remove" title="حذف ردیف" onclick="this.parentElement.remove()">×</button>';
       div.appendChild(row);
     }
 
@@ -653,6 +660,13 @@
           const name = (row.querySelector('.in-new-name')?.value || '').trim();
           const size = (row.querySelector('.in-new-size')?.value || '').trim().replace(/\*/g, '×');
           const m2c = parseFloat(row.querySelector('.in-m2c')?.value) || 0;
+          const grade = (row.querySelector('.in-grade')?.value || '').trim();
+          const cpp = parseFloat(row.querySelector('.in-cpp')?.value) || 0;
+          const pallets = parseFloat(row.querySelector('.in-pallets')?.value) || 0;
+          const weight = parseFloat(row.querySelector('.in-weight')?.value) || 0;
+          const valuePerM2 = parseFloat(row.querySelector('.in-value')?.value) || 0;
+          const location = (row.querySelector('.in-location')?.value || '').trim();
+          const description = (row.querySelector('.in-description')?.value || '').trim();
           if (!code || !name) {
             toast('برای کالای جدید کد و نام الزامی است');
             hasError = true;
@@ -665,9 +679,11 @@
           }
           const m2 = cartons * m2c;
           const newItem = {
-            id: uid(), code, name, size, grade: '',
-            stockM2: m2, m2PerCarton: m2c, cartonsPerPallet: 0, weightPerCarton: 0,
-            location: '', description: supplier || notes, brand: getBrand(supplier || notes)
+            id: uid(), code, name, size, grade,
+            stockM2: m2, m2PerCarton: m2c, cartonsPerPallet: cpp,
+            pallets, weightPerCarton: weight, valuePerM2,
+            location, description: description || supplier || notes,
+            brand: getBrand(description || supplier || notes)
           };
           state.items.push(newItem);
           lines.push({ itemId: newItem.id, code, name, size, grade: newItem.grade || '', cartons, m2 });
@@ -3658,7 +3674,7 @@
     let cloudUser = null;
     function cloudStatus(msg, bad=false){
       const el=document.getElementById('cloudStatus');
-      if(el){el.textContent=msg;el.style.color=bad?'#b42318':'#555';}
+      if(el){el.textContent=msg;el.dataset.state=bad?'bad':(/در حال|بررسی|آماده/.test(String(msg))?'pending':'ok');el.style.color=bad?'#b42318':'#555';}
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};

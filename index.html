@@ -90,7 +90,7 @@
 
       <div class="card">
         <h3>حواله ورودی (خرید از شرکت)</h3>
-        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">ثبت ورود کالا به انبار — موجودی افزایش می‌یابد و تاریخ ورود ذخیره می‌شود.</p>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">ثبت ورود کالا به انبار — برای کالای جدید، گزینهٔ کالای موجود را خالی بگذارید و فیلدهای ستاره‌دار را کامل کنید.</p>
         <div class="row">
           <div><label>شماره رسید / فاکتور</label><input id="inNo" placeholder="شماره" /></div>
           <div><label>تاریخ ورود</label><input id="inDate" type="date" onchange="updateInDateLabel()" /><div id="inDateLabel" style="font-size:12px;color:var(--navy);font-weight:600"></div></div>
@@ -141,7 +141,7 @@
           <div class="filter-chips" id="brandFilters"></div>
         </div>
         <div class="stats" id="invStats"></div>
-        <div class="table-wrap">
+        <div class="table-wrap inventory-table-wrap">
           <table id="invTable">
             <thead>
               <tr>
@@ -266,7 +266,7 @@
         <div class="card" style="margin:8px 0"><label>توضیحات دستی این روز (در گزارش موجودی روزانه چاپ می‌شود)</label><textarea id="dayNote" rows="3" placeholder="مثلاً: امروز بارگیری کند بود، ماشین نرسید..." oninput="saveDayNote()"></textarea></div>
         <div style="margin:6px 0"><button class="btn btn-outline btn-block" onclick="sendStockReport()">ارسال گزارش موجودی به کانال تلگرام</button></div>
         <div class="stats" id="dailyStats"></div>
-        <div class="table-wrap" id="dailyTableWrap"></div>
+        <div class="table-wrap daily-table-wrap" id="dailyTableWrap"></div>
         <div class="row" style="margin-top:10px">
           <button class="btn btn-primary btn-sm" onclick="printDaily()">چاپ / ذخیره PDF</button>
           <button class="btn btn-outline btn-sm" onclick="shareDailyPDF()">چاپ / PDF</button>

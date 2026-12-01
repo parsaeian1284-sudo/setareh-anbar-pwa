@@ -135,11 +135,51 @@
     document.addEventListener('focusout', e => { if (e.target && e.target.classList && e.target.classList.contains('wb-item-select')) setTimeout(() => { if (sugBox) sugBox.style.display = 'none'; }, 150); });
   }
 
+
+  // انتقال پنل اتصال به تنظیمات بعد از ورود؛ صفحهٔ اصلی کاملاً خلوت می‌ماند
+  function relocateCloudPanel() {
+    const panel = $('cloudPanel');
+    const settings = $('tab-settings');
+    if (!panel || !settings) return;
+    const authenticated = document.body.classList.contains('manager-authenticated') || document.body.classList.contains('inventory-viewer-mode');
+    let card = $('cloudSettingsCloudCard');
+    if (authenticated) {
+      if (!card) {
+        card = document.createElement('div');
+        card.id = 'cloudSettingsCloudCard';
+        card.className = 'card cloud-settings-card';
+        const title = document.createElement('h3');
+        title.textContent = 'اتصال آنلاین و پشتیبان‌گیری';
+        card.appendChild(title);
+        settings.appendChild(card);
+      }
+      if (panel.parentElement !== card) card.appendChild(panel);
+    } else {
+      if (panel.parentElement !== document.body) document.body.insertBefore(panel, document.body.firstElementChild);
+      if (card) card.remove();
+    }
+  }
+  function watchCloudPanelLocation() {
+    relocateCloudPanel();
+    const observer = new MutationObserver(relocateCloudPanel);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+
+  function wireCloudNetworkIndicator() {
+    window.addEventListener('offline', () => {
+      if (typeof cloudStatus === 'function') cloudStatus('اینترنت قطع است؛ برنامه همچنان با اطلاعات محلی کار می‌کند.', true);
+    });
+    window.addEventListener('online', () => {
+      if (typeof cloudStatus === 'function') cloudStatus('اینترنت برقرار شد؛ وضعیت اتصال آنلاین در حال بررسی است.');
+    });
+  }
+
   // 6) لوگوی سربرگ ذخیره‌شده را هنگام شروع بارگذاری کن
   function loadMainLogo() { if (state && state.settings && state.settings.logoData) LOGO_DATA = state.settings.logoData; }
 
   document.addEventListener('DOMContentLoaded', () => {
-    compactCloud(); loadMainLogo(); addFonts(); foldSettings(); buildLetterheadCard(); wireSmartSearch();
+    compactCloud(); loadMainLogo(); addFonts(); foldSettings(); buildLetterheadCard(); wireSmartSearch(); watchCloudPanelLocation(); wireCloudNetworkIndicator();
     const tabBtn = document.querySelector('[onclick*="settings"]');
     if (tabBtn) tabBtn.addEventListener('click', () => { setTimeout(() => { foldSettings(); buildLetterheadCard(); addFonts(); }, 0); });
   });
@@ -1706,7 +1746,7 @@
     el.id = 'brandSplash';
     el.className = 'brand-splash';
     el.innerHTML =
-      '<div class="bs-logo">' + (logo ? '<img alt="logo" src="' + logo + '">' : '<span style="font-size:42px">★</span>') + '</div>' +
+      '<div class="bs-logo"><img alt="لوگوی انبار ستاره" src="' + (logo || '') + '"></div>' +
       '<div class="bs-title">' + b.name + '</div>' +
       '<div class="bs-sub">' + b.sub + '</div>' +
       '<div class="bs-line"></div>' +
@@ -2439,4 +2479,61 @@ document.addEventListener('click', function (e) {
   const obs = new MutationObserver(() => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; pruneDashboard(document.body); }); });
   document.addEventListener('DOMContentLoaded', () => { pruneDashboard(document.body); obs.observe(document.body, { childList: true, subtree: true }); });
   if (document.readyState !== 'loading') { pruneDashboard(document.body); obs.observe(document.body, { childList: true, subtree: true }); }
+})();
+
+
+/* ===== Compact inventory tools: keep the mobile inventory tab calm ===== */
+(function () {
+  function setupInventoryQuickPanels_() {
+    const tab = document.getElementById('tab-inventory');
+    if (!tab || document.getElementById('inventoryQuickTools')) return;
+    const cards = Array.from(tab.children).filter(el => el.classList && el.classList.contains('card'));
+    const findCard = text => cards.find(el => (el.querySelector('h3')?.textContent || '').includes(text));
+    const locationGuide = findCard('راهنمای جایگاه');
+    const locationMap = findCard('نقشه جایگاه');
+    const incoming = findCard('حواله ورودی');
+    const manual = findCard('افزودن کالای دستی');
+    if (!locationGuide && !locationMap && !incoming && !manual) return;
+
+    const toolbar = document.createElement('div');
+    toolbar.id = 'inventoryQuickTools';
+    toolbar.className = 'inventory-quick-tools';
+    toolbar.innerHTML =
+      '<button type="button" class="quick-tool-btn" data-panel="entry" aria-expanded="false"><span class="quick-tool-icon">📦</span><span><b>ورود کالا</b><small>حواله شرکت و کالای دستی</small></span><span class="quick-tool-chevron">⌄</span></button>' +
+      '<button type="button" class="quick-tool-btn" data-panel="location" aria-expanded="false"><span class="quick-tool-icon">📍</span><span><b>جایگاه</b><small>راهنما و نقشه انبار</small></span><span class="quick-tool-chevron">⌄</span></button>';
+
+    const makePanel = (id, title, children) => {
+      const panel = document.createElement('section');
+      panel.id = id;
+      panel.className = 'inventory-collapsible-panel';
+      panel.hidden = true;
+      panel.setAttribute('aria-label', title);
+      children.filter(Boolean).forEach(child => panel.appendChild(child));
+      return panel;
+    };
+    const entryPanel = makePanel('inventoryEntryPanel', 'فرم‌های ورود کالا', [incoming, manual]);
+    const locationPanel = makePanel('inventoryLocationPanel', 'ابزارهای جایگاه', [locationGuide, locationMap]);
+    const anchor = [locationGuide, locationMap, incoming, manual].find(Boolean);
+    if (anchor) tab.insertBefore(toolbar, anchor);
+    if (incoming || manual) tab.insertBefore(entryPanel, toolbar.nextSibling);
+    if (locationGuide || locationMap) tab.insertBefore(locationPanel, (entryPanel.parentNode === tab ? entryPanel : toolbar).nextSibling);
+
+    toolbar.querySelectorAll('.quick-tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.panel === 'entry' ? 'inventoryEntryPanel' : 'inventoryLocationPanel';
+        const panel = document.getElementById(id);
+        const willOpen = !!panel && panel.hidden;
+        document.querySelectorAll('.inventory-collapsible-panel').forEach(p => { p.hidden = true; });
+        toolbar.querySelectorAll('.quick-tool-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+        if (panel && willOpen) {
+          panel.hidden = false;
+          btn.setAttribute('aria-expanded', 'true');
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  }
+  window.setupInventoryQuickPanels_ = setupInventoryQuickPanels_;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(setupInventoryQuickPanels_, 0));
+  else setTimeout(setupInventoryQuickPanels_, 0);
 })();
