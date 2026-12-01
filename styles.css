@@ -1085,3 +1085,167 @@ body.theme-dark .drv-card .drv-plate { background: #1e293b; }
 
 /* v4.3: بدون کارت کار روزانه و بدون چیپ کمبودها */
 #todayQueue, #lowStockChip { display: none !important; }
+
+
+/* ===== Elegant visual refresh v4.6 — preserves each warehouse brand palette ===== */
+:root {
+  --ui-radius: 18px;
+  --ui-radius-sm: 13px;
+  --ui-line: #e9e4de;
+  --ui-surface-soft: #fbfaf8;
+  --ui-shadow: 0 5px 18px rgba(31, 41, 55, .055);
+  --ui-shadow-hover: 0 10px 26px rgba(31, 41, 55, .10);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(820px 340px at 100% 0, rgba(201,162,39,.075), transparent 62%),
+    linear-gradient(180deg, #f7f6f3 0%, var(--bg, #f3f0ec) 45%, #f5f4f1 100%) !important;
+  letter-spacing: -.08px;
+}
+
+/* A compact, more intentional brand header */
+.header {
+  position: relative;
+  z-index: 30;
+  background: linear-gradient(132deg, var(--navy, #1b2a4a) 0%, var(--navy-2, #33466b) 100%) !important;
+  box-shadow: 0 7px 22px rgba(15, 23, 42, .19) !important;
+  padding-top: max(11px, env(safe-area-inset-top, 0px)) !important;
+}
+.header::after {
+  height: 2px !important;
+  opacity: .88;
+  background: linear-gradient(90deg, transparent, var(--gold, #c9a227) 22%, #f5e6a6 50%, var(--gold, #c9a227) 78%, transparent) !important;
+}
+.header-inner { min-height: 48px; }
+.header-title h1 { font-size: 16px !important; font-weight: 850 !important; }
+.header-title .subtitle-fa { letter-spacing: 0; }
+.logo-area { transition: transform .22s ease, filter .22s ease; }
+.logo-area:hover { transform: translateY(-1px); filter: drop-shadow(0 3px 5px rgba(0,0,0,.16)); }
+
+/* Clearer page rhythm and soft, elevated cards */
+.main {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+}
+.tab-content { padding: 13px 14px 20px; }
+.card {
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+  background: rgba(255,255,255,.96) !important;
+  box-shadow: var(--ui-shadow) !important;
+  padding: 16px !important;
+  margin-bottom: 13px !important;
+  transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease !important;
+}
+.card h3 {
+  font-weight: 850 !important;
+  line-height: 1.45;
+  margin-bottom: 12px !important;
+}
+.card h3::before { width: 7px !important; height: 7px !important; }
+.card:focus-within { border-color: rgba(201,162,39,.52) !important; }
+
+/* More deliberate metrics, controls and keyboard focus */
+.stat, .dash-kpi, .ds-cell {
+  border-radius: 15px !important;
+  box-shadow: 0 3px 12px rgba(31,41,55,.045) !important;
+}
+input, select, textarea {
+  min-height: 44px;
+  border-radius: var(--ui-radius-sm) !important;
+  border-color: #e4dfd8 !important;
+}
+textarea { line-height: 1.7; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--gold, #c9a227) !important;
+  box-shadow: 0 0 0 3px rgba(201,162,39,.17) !important;
+}
+.btn {
+  min-height: 40px;
+  border-radius: 12px !important;
+  font-weight: 750 !important;
+  transition: transform .14s ease, box-shadow .14s ease, filter .14s ease !important;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--navy-2, #33466b), var(--navy, #1b2a4a)) !important;
+  box-shadow: 0 4px 12px rgba(27,42,74,.18) !important;
+}
+.btn-outline { border-color: #e3ded7 !important; }
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid rgba(201,162,39,.52) !important;
+  outline-offset: 2px;
+}
+
+/* Tables read more cleanly while keeping their existing horizontal scroll */
+.table-wrap {
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(31,41,55,.035);
+}
+.table-wrap table { margin: 0; }
+.table-wrap th { position: sticky; top: 0; z-index: 2; }
+.table-wrap td, .table-wrap th { padding: 9px 8px; }
+.table-wrap tbody tr:nth-child(even) { background: #faf9f7; }
+.table-wrap tbody tr:hover { background: #f5f2eb; }
+
+/* Docked navigation feels lighter and remains safe-area aware */
+.bottom-nav {
+  padding: 7px 5px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+  background: rgba(255,255,255,.94) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(226,221,214,.9) !important;
+  box-shadow: 0 -7px 24px rgba(31,41,55,.075) !important;
+}
+.nav-btn { min-height: 50px; }
+.nav-btn.active .nav-ico { border-radius: 11px; }
+
+/* Dialogs and transient feedback */
+.modal-overlay { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.modal {
+  border: 1px solid rgba(255,255,255,.72);
+  box-shadow: 0 18px 48px rgba(15,23,42,.22) !important;
+}
+.toast { box-shadow: 0 8px 24px rgba(15,23,42,.24) !important; }
+
+/* Dark mode: use the same calm surfaces without whitening branded controls */
+body.theme-dark {
+  background: radial-gradient(850px 360px at 100% 0, rgba(201,162,39,.06), transparent 62%), #111827 !important;
+}
+body.theme-dark .card {
+  background: rgba(21,32,51,.97) !important;
+  border-color: #2b3a50 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.16) !important;
+}
+body.theme-dark .table-wrap { background: #152033; border-color: #2b3a50; }
+body.theme-dark .table-wrap tbody tr:nth-child(even) { background: #18263a; }
+body.theme-dark .table-wrap tbody tr:hover { background: #203047; }
+body.theme-dark input, body.theme-dark select, body.theme-dark textarea {
+  border-color: #3a4b63 !important;
+}
+body.theme-dark .bottom-nav { border-top-color: #2b3a50 !important; }
+
+@media (min-width: 760px) {
+  .tab-content { padding: 20px 24px 28px; }
+  .card { padding: 20px !important; margin-bottom: 16px !important; }
+  .card:hover { box-shadow: var(--ui-shadow-hover) !important; transform: translateY(-1px); }
+  .modal-overlay { align-items: center; padding: 18px; }
+  .modal { border-radius: 20px !important; max-height: min(88vh, 860px); }
+}
+@media (max-width: 380px) {
+  .tab-content { padding-inline: 10px; }
+  .card { padding: 13px !important; border-radius: 15px !important; }
+  .nav-btn { font-size: 9px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media print {
+  html, body { background: #fff !important; }
+  .card { box-shadow: none !important; }
+}
