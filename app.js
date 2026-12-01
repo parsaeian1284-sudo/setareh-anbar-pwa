@@ -17,6 +17,7 @@
       address: 'یزد، انبار نماینده انحصاری استان یزد',
       preparer: 'Parsaeian',
       phone: '',
+      auditActor: '',
       receiptFooter: 'بار پس از خروج از انبار به عهده خریدار است.',
       smsTemplate: 'جناب {customer}\nحواله بارتون (شماره {no}) *برای تحویل آماده هست، اقدام نمایید*\n\nآدرس انبار: {address}\nلوکیشن: {map}',
       minStock: {} // size -> number
@@ -26,8 +27,41 @@
       items: [],
       waybills: [],
       incomings: [],
+      stockMovements: [],
       settings: { ...DEFAULT_SETTINGS }
     };
+
+    let stockAuditBaseline_ = null;
+    let stockAuditContext_ = null;
+
+    function stockSnapshot_() {
+      const snap = new Map();
+      (state.items || []).forEach(item => {
+        const key = String(item.id || ('code:' + String(item.code || '')));
+        snap.set(key, {
+          id: key,
+          code: String(item.code || ''),
+          name: String(item.name || ''),
+          size: String(item.size || ''),
+          stockM2: Number(item.stockM2) || 0
+        });
+      });
+      return snap;
+    }
+
+    function stockMovementActor_() {
+      const configured = String((state.settings && state.settings.auditActor) || '').trim();
+      if (configured) return configured;
+      const email = typeof cloudUser !== 'undefined' && cloudUser && cloudUser.email;
+      return email || 'کاربر این دستگاه';
+    }
+
+    function saveStateWithAudit_(context) {
+      const previous = stockAuditContext_;
+      stockAuditContext_ = context || null;
+      try { saveState(); }
+      finally { stockAuditContext_ = previous; }
+    }
 
     let currentSigWaybillId = null;
     let currentLoadWaybillId = null;
@@ -46,6 +80,8 @@
     if (state.settings.sizeRowBg === '#dbeafe') delete state.settings.sizeRowBg;
     if (state.settings.sizeRowTx === '#7d2519') delete state.settings.sizeRowTx;
             if (!Array.isArray(state.incomings)) state.incomings = [];
+            if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
+            stockAuditBaseline_ = stockSnapshot_();
             return true;
           }
         }
@@ -53,6 +89,8 @@
         console.error('load error', e);
         toast('خطا در خواندن داده ذخیره‌شده');
       }
+      if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
+      stockAuditBaseline_ = stockSnapshot_();
       return false;
     }
 
@@ -64,15 +102,83 @@
       return kb;
     }
     function saveState() {
+      const previousMovements = Array.isArray(state.stockMovements) ? state.stockMovements.slice() : null;
       try {
+        if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
+        if (stockAuditBaseline_ instanceof Map) {
+          const next = stockSnapshot_();
+          const keys = new Set([...stockAuditBaseline_.keys(), ...next.keys()]);
+          const ctx = stockAuditContext_ || {};
+          keys.forEach(key => {
+            const before = stockAuditBaseline_.get(key);
+            const after = next.get(key);
+            const beforeM2 = before ? Number(before.stockM2) || 0 : 0;
+            const afterM2 = after ? Number(after.stockM2) || 0 : 0;
+            const delta = afterM2 - beforeM2;
+            if (Math.abs(delta) < 0.0001) return;
+            const item = after || before || {};
+            state.stockMovements.unshift({
+              id: uid(), itemId: key, code: item.code || '', name: item.name || '', size: item.size || '',
+              at: new Date().toISOString(), type: ctx.type || (before ? (after ? 'adjustment' : 'item-delete') : 'opening'),
+              deltaM2: Math.round(delta * 10000) / 10000, beforeM2, afterM2,
+              reason: String(ctx.reason || (after ? (before ? 'اصلاح موجودی' : 'ثبت موجودی اولیه') : 'حذف کالا')),
+              reference: String(ctx.reference || item.code || ''), actor: stockMovementActor_()
+            });
+          });
+          if (state.stockMovements.length > 5000) state.stockMovements.length = 5000;
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        stockAuditBaseline_ = stockSnapshot_();
       } catch (e) {
+        state.stockMovements = previousMovements || [];
         if (e.name === 'QuotaExceededError') {
           toast('حافظه پر است! عکس‌ها یا داده‌های قدیمی را پاک کنید.');
         } else {
           toast('خطا در ذخیره: ' + e.message);
         }
       }
+    }
+
+    function stockMovementTypeLabel_(type) {
+      const labels = {
+        opening: 'موجودی اولیه', incoming: 'ورود کالا', 'incoming-reversal': 'برگشت رسید ورودی',
+        outbound: 'خروج حواله', breakage: 'خروج شکستگی/ضایعات', 'waybill-cancel': 'ابطال حواله',
+        return: 'برگشتی از مشتری', adjustment: 'اصلاح موجودی', import: 'ورود از فایل',
+        'waybill-edit': 'اصلاح حواله', 'cell-adjustment': 'اصلاح جایگاه', 'cloud-sync': 'دریافت از ابر',
+        'item-delete': 'حذف کالا'
+      };
+      return labels[type] || 'تغییر موجودی';
+    }
+
+    function openStockMovementHistory() {
+      const all = (state.stockMovements || []).slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 500);
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100020;display:flex;align-items:flex-end;justify-content:center';
+      overlay.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="color:#7d2519;font-size:16px">گردش موجودی کالا</strong><button id="smClose" class="btn btn-outline btn-sm">بستن</button></div>' +
+        '<div style="font-size:12px;color:#64748b;margin:6px 0">آخرین ۵۰۰ تغییر؛ گردش خودکار از نصب این نسخه به بعد ثبت می‌شود. برای حواله‌های قدیمی، کارتکس هر کالا را ببینید.</div>' +
+        '<input id="smSearch" placeholder="جستجوی کد، نام کالا، دلیل، شماره حواله یا ثبت‌کننده" style="width:100%;margin:6px 0 10px">' +
+        '<div id="smRows" style="overflow:auto"></div></div>';
+      document.body.appendChild(overlay);
+      const close = () => overlay.remove();
+      overlay.querySelector('#smClose').onclick = close;
+      overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+      const render = () => {
+        const q = (overlay.querySelector('#smSearch').value || '').trim().toLowerCase();
+        const rows = all.filter(m => [m.code, m.name, m.reason, m.reference, m.actor].some(v => String(v || '').toLowerCase().includes(q)));
+        const body = rows.map(m => {
+          const delta = Number(m.deltaM2) || 0;
+          const deltaText = (delta > 0 ? '+' : '') + faNum(delta);
+          let when = '—'; try { when = new Date(m.at).toLocaleString('fa-IR'); } catch (_) {}
+          return '<tr><td>' + esc(when) + '</td><td>' + esc(m.code || '') + '<br>' + esc(m.name || '') + '</td>' +
+            '<td>' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="font-weight:700;color:' + (delta >= 0 ? '#15803d' : '#b91c1c') + '">' + deltaText + '</td>' +
+            '<td>' + faNum(m.beforeM2 || 0) + ' ← ' + faNum(m.afterM2 || 0) + '</td><td>' + esc(m.reason || '') + '</td>' +
+            '<td>' + esc(m.reference || '') + '</td><td>' + esc(m.actor || '') + '</td></tr>';
+        }).join('');
+        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:#7d2519;color:#fff"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
+      };
+      overlay.querySelector('#smSearch').addEventListener('input', render);
+      render();
     }
 
     // ==================== UTILS ====================
@@ -196,7 +302,7 @@
         photo: photo
       };
       state.items.push(item);
-      saveState();
+      saveStateWithAudit_({ type: 'opening', reason: 'ثبت کالای جدید', reference: item.code });
       if (document.getElementById('mPhoto')) document.getElementById('mPhoto').value = '';
       ['mCode','mName','mSize','mGrade','mStock','mM2','mCpp','mPallets','mWgt','mLoc','mDesc'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
@@ -218,12 +324,21 @@
       }));
       rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const td = 'border-bottom:1px solid #e5e7eb;padding:6px;text-align:center';
+      const audit = (state.stockMovements || []).filter(m => String(m.itemId) === String(id) || (m.code && String(m.code) === String(it.code))).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+      const auditBody = audit.map(m => {
+        let when = '—'; try { when = new Date(m.at).toLocaleString('fa-IR'); } catch (_) {}
+        const delta = Number(m.deltaM2) || 0;
+        return '<tr><td style="' + td + '">' + esc(when) + '</td><td style="' + td + '">' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="' + td + '">' + (delta > 0 ? '+' : '') + faNum(delta) + '</td><td style="' + td + '">' + esc(m.reason || '') + '</td><td style="' + td + '">' + esc(m.reference || '') + '</td><td style="' + td + '">' + esc(m.actor || '') + '</td></tr>';
+      }).join('');
+      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#7d2519;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
       const body = rows.map(r => '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '"><b>' + esc(r.no) + '</b></td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td><td style="' + td + '">' + esc(r.colleague || '-') + '</td><td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>').join('');
       const ov = document.createElement('div');
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
       ov.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:#7d2519;font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
         '<div style="font-size:12px;color:#555;margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
+        '<div style="font-weight:700;margin:8px 0 4px">گردش ثبت‌شده از نسخهٔ جدید</div>' + auditTable +
+        '<div style="font-weight:700;margin:10px 0 4px">حواله‌های موجود (سابقهٔ پیشین)</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:#7d2519;color:#fff"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
         '<tbody>' + (body || '<tr><td colspan="7" style="padding:10px">این کالا در هیچ حواله‌ای نیست</td></tr>') + '</tbody>' +
         '<tfoot><tr style="font-weight:700"><td colspan="4" style="padding:6px">جمع</td><td>' + fmtC(tc) + '</td><td>' + faNum(tm) + '</td><td>' + faNum(tk) + '</td></tr></tfoot></table>' +
@@ -231,7 +346,7 @@
       document.body.appendChild(ov);
       ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
       ov.querySelector('#ikClose').onclick = () => ov.remove();
-      ov.querySelector('#ikPrint').onclick = () => { ov.remove(); printHtmlNow(ov.innerHTML.length ? '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('کارتکس کالا', null, 'تاریخ', '') + '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center;margin-top:10px">' + '<tbody>' + body + '</tbody></table>' + '</div>' : ''); };
+      ov.querySelector('#ikPrint').onclick = () => { ov.remove(); printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('کارتکس کالا', null, 'تاریخ', '') + '<h3>گردش ثبت‌شده از نسخهٔ جدید</h3>' + auditTable + '<h3>حواله‌های موجود (سابقهٔ پیشین)</h3><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center;margin-top:10px"><tbody>' + body + '</tbody></table></div>'); };
     }
 
     function editItem(id) {
@@ -256,6 +371,7 @@
         '<div class="row">' + f('کارتن در پالت', 'cartonsPerPallet', 'number') + f('وزن هر کارتن (کیلو)', 'weightPerCarton', 'number', '0.01') + '</div>' +
         '<div class="row">' + f('ارزش هر متر مربع', 'valuePerM2', 'number', '1') + '</div>' +
         '<div class="row">' + f('جایگاه', 'location') + f('توضیحات / برند', 'description') + '</div>' +
+        '<label>دلیل تغییر موجودی (هنگام تغییر مقدار الزامی است)</label><input data-k="auditReason" placeholder="مثلاً شمارش مجدد / شکستگی" />' +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="eiSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="eiCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
       ov.querySelector('#eiCancel').onclick = () => ov.remove();
@@ -264,21 +380,27 @@
         const get = k => ov.querySelector('[data-k="' + k + '"]').value.trim();
         const code = get('code'), name = get('name');
         if (!code || !name) { toast('کد و نام الزامی است'); return; }
-        it.code = code; it.name = name; it.size = get('size'); it.grade = get('grade');
-        it.m2PerCarton = Math.max(0, Number(get('m2PerCarton')) || 0);
+        const newSize = get('size');
+        const newM2PerCarton = Math.max(0, Number(get('m2PerCarton')) || 0);
         const cartonsChanged = get('cartonsVirt') !== ov.querySelector('[data-k="cartonsVirt"]').dataset.orig;
         const sheetsChanged = get('sheetsVirt') !== ov.querySelector('[data-k="sheetsVirt"]').dataset.orig;
-        const sheetAreaS = (function(){ const p = String(it.size||'').replace(/[*xX]/g,'×').split('×').map(v=>parseFloat(v)); return (p.length===2 && p[0]>0 && p[1]>0) ? (p[0]*p[1])/10000 : 0; })();
+        const sheetAreaS = (function(){ const p = String(newSize||'').replace(/[*xX]/g,'×').split('×').map(v=>parseFloat(v)); return (p.length===2 && p[0]>0 && p[1]>0) ? (p[0]*p[1])/10000 : 0; })();
+        let newStock;
         if (cartonsChanged || sheetsChanged) {
           const c = Math.max(0, Number(get('cartonsVirt')) || 0), s = Math.max(0, Number(get('sheetsVirt')) || 0);
-          it.stockM2 = +(c * it.m2PerCarton + s * sheetAreaS).toFixed(4);
+          newStock = +(c * newM2PerCarton + s * sheetAreaS).toFixed(4);
         } else {
-          it.stockM2 = Math.max(0, Number(get('stockM2')) || 0);
+          newStock = Math.max(0, Number(get('stockM2')) || 0);
         }
+        const auditReason = get('auditReason');
+        if (Math.abs(newStock - (Number(it.stockM2) || 0)) >= 0.0001 && !auditReason) { toast('برای تغییر موجودی، دلیل را وارد کنید'); return; }
+        it.code = code; it.name = name; it.size = newSize; it.grade = get('grade');
+        it.m2PerCarton = newM2PerCarton; it.stockM2 = newStock;
         it.cartonsPerPallet = Math.max(0, Math.floor(Number(get('cartonsPerPallet')) || 0));
         it.weightPerCarton = Math.max(0, Number(get('weightPerCarton')) || 0);
         it.location = get('location'); it.description = get('description');
-        saveState(); ov.remove(); renderInventory(); toast('کالا ویرایش شد');
+        saveStateWithAudit_({ type: 'adjustment', reason: auditReason || 'ویرایش مشخصات کالا', reference: it.code });
+        ov.remove(); renderInventory(); toast('کالا ویرایش شد');
       };
     }
 
@@ -436,7 +558,7 @@
           const keptOld = oldItems.filter(o => !items.some(ni => String(ni.code) === String(o.code)));
           state.items = items.concat(keptOld);
           state.incomings = [];
-          saveState();
+          saveStateWithAudit_({ type: 'import', reason: 'ورود/به‌روزرسانی موجودی از فایل اکسل' });
           renderAll();
           toast(faNum(items.length, 0) + ' کالا وارد شد');
         } catch (err) {
@@ -563,7 +685,7 @@
       state.incomings.unshift(rec);
       if (rec.driver) { state.book = state.book || { drivers: {}, colleagues: {} }; state.book.drivers[String(rec.driver).trim()] = state.book.drivers[String(rec.driver).trim()] || { phone: '' }; }
       setTimeout(() => printIncoming(rec), 300);
-      saveState();
+      saveStateWithAudit_({ type: 'incoming', reason: 'ثبت حواله ورودی' + (supplier ? ' از ' + supplier : ''), reference: rec.no });
 
       document.getElementById('inNo').value = '';
       document.getElementById('inSupplier').value = '';
@@ -610,7 +732,7 @@
         if (item) item.stockM2 = Math.max(0, (item.stockM2 || 0) - (l.m2 || 0));
       });
       state.incomings = state.incomings.filter(r => r.id !== id);
-      saveState();
+      saveStateWithAudit_({ type: 'incoming-reversal', reason: 'حذف حواله ورودی و کسر از موجودی', reference: rec.no });
       renderIncomings();
       renderInventory();
       toast('حذف شد');
@@ -731,7 +853,7 @@
       };
       state.waybills.unshift(wb);
       if (wb.colleague) localStorage.setItem('lastColleague', wb.colleague);
-      saveState();
+      saveStateWithAudit_({ type: wb.kind === 'breakage' ? 'breakage' : 'outbound', reason: wb.kind === 'breakage' ? (wb.reason || 'ثبت حواله شکستگی/ضایعات') : 'ثبت حواله خروجی', reference: wb.no + (wb.customer ? ' · ' + wb.customer : '') });
       { let kg = 0, cartons = 0; wb.items.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) { kg += l.cartons * (it.weightPerCarton || 0); cartons += l.cartons; } });
         toast('وزن کل: ' + faNum(kg) + ' کیلو · ماشین پیشنهادی: ' + vehicleFor(kg));
         sendToChannel({ type: 'waybill', no: wb.no, date: wb.date, customer: wb.customer, city: wb.city, colleague: wb.colleague, cartons: cartons, weightKg: kg, vehicle: vehicleFor(kg), driver: wb.driverInfo }); }
@@ -771,7 +893,7 @@
         if (item) item.stockM2 += l.cartons * (item.m2PerCarton || 0);
       });
       state.waybills = state.waybills.filter(w => w.id !== id);
-      saveState();
+      saveStateWithAudit_({ type: 'waybill-cancel', reason: 'حذف حواله و بازگشت موجودی', reference: wb.no });
       renderAll();
       toast('حواله حذف شد و موجودی برگشت');
     }
@@ -808,7 +930,7 @@
         if (!newLines.length) { toast('حداقل یک کالا با تعداد لازم است'); return; }
         (wb.items || []).forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +(it.stockM2 + l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
         newLines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); l.value = l.cartons * (it.m2PerCarton || 0) * (it.valuePerM2 || 0); if (it) it.stockM2 = +(it.stockM2 - l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
-        wb.items = newLines; saveState(); ov.remove(); renderAll(); toast('کالاهای حواله به‌روز شد');
+        wb.items = newLines; saveStateWithAudit_({ type: 'waybill-edit', reason: 'ویرایش اقلام حواله', reference: wb.no }); ov.remove(); renderAll(); toast('کالاهای حواله به‌روز شد');
       };
     }
 
@@ -854,7 +976,7 @@
         const count = state.waybills.filter(w => w.kind === 'return' && w.returnOf === wb.id).length + 1;
         const ret = { id: uid(), no: wb.no + '-R' + count, date: todayISO(), time: nowTime(), customer: wb.customer, phone: wb.phone, city: wb.city, colleague: wb.colleague, driverName: '', driverPhone: '', driverInfo: '', kind: 'return', returnOf: wb.id, reason, items, pickups: [], signCustomer: '', signatures: {} };
         items.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +(it.stockM2 + l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
-        state.waybills.unshift(ret); saveState(); ov.remove(); renderAll(); toast('برگشتی ثبت شد و به موجودی برگشت');
+        state.waybills.unshift(ret); saveStateWithAudit_({ type: 'return', reason: reason || 'ثبت برگشتی از مشتری', reference: ret.no }); ov.remove(); renderAll(); toast('برگشتی ثبت شد و به موجودی برگشت');
       };
     }
 
@@ -969,6 +1091,9 @@
     }
 
     function openLoadModal(id) {
+      if (typeof window.openTripModal === 'function') { window.openTripModal(id); return; }
+      toast('فرم بارگیری مرحله‌ای آماده نیست؛ صفحه را دوباره بارگذاری کنید');
+      return;
       currentLoadWaybillId = id;
       const wb = state.waybills.find(w => w.id === id);
       if (!wb) return;
@@ -2579,13 +2704,17 @@
       const orig = saveState;
       saveState = function () { try { syncCells(); } catch (e) {} orig(); };
     })();
-    function setCellM2(id, code, val) {
+    function setCellM2(id, code, val, reason) {
       const it = (state.items || []).find(i => i.id === id); if (!it) return;
       syncCells();
       it.cellStock = it.cellStock || {};
-      it.cellStock[code] = Math.max(0, Number(val) || 0);
+      const before = Number(it.cellStock[code]) || 0;
+      const next = Math.max(0, Number(val) || 0);
+      const reasonText = String(reason || '').trim();
+      if (Math.abs(next - before) >= 0.0001 && !reasonText) { toast('برای تغییر موجودی جایگاه، دلیل را وارد کنید'); return; }
+      it.cellStock[code] = next;
       it.stockM2 = +cellsSum_(it).toFixed(4); it._lastTotal = it.stockM2;
-      saveState(); renderAll(); renderWhMap(); toast('مقدار جایگاه ' + code + ' ذخیره شد');
+      saveStateWithAudit_({ type: 'cell-adjustment', reason: reasonText || 'بدون تغییر مقدار موجودی', reference: code }); renderAll(); renderWhMap(); toast('مقدار جایگاه ' + code + ' ذخیره شد');
     }
     function whMoveCellOut_(it, code) {
       const m2 = (it.cellStock && it.cellStock[code]) || 0;
@@ -2600,7 +2729,7 @@
       const el = document.getElementById('whPanel'); if (!el || !whSel) return;
       const items = idx.map[whSel] || [];
       if (!items.length) return;
-      const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + x.it.id + '\',\'' + whSel + '\',this.parentElement.querySelector(\'input\').value)">ذخیره</button></div>').join('');
+      const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><input type="text" data-cell-reason="' + x.it.id + '" placeholder="دلیل اصلاح" style="width:120px;font-size:11px"><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + x.it.id + '\',\'' + whSel + '\',this.parentElement.querySelector(\'input[type=number]\').value,this.parentElement.querySelector(\'[data-cell-reason]\').value)">ذخیره</button></div>').join('');
       el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed #93c5fd;padding-top:8px"><div style="font-size:12px;font-weight:700;color:#1d4ed8">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
     };
     // حذف جایگاه: متراژش به جایگاه بعدی منتقل شود (موجودی کل تغییر نکند)
@@ -3235,6 +3364,7 @@
       state.settings.headerMain = (document.getElementById('setHeaderMain')?.value || '').trim();
       state.settings.headerSub = (document.getElementById('setHeaderSub')?.value || '').trim();
       state.settings.manager = (document.getElementById('setManager')?.value || '').trim();
+      state.settings.auditActor = (document.getElementById('setAuditActor')?.value || '').trim();
       state.settings.keeper1 = (document.getElementById('setKeeper1')?.value || '').trim();
       state.settings.keeper2 = (document.getElementById('setKeeper2')?.value || '').trim();
       state.settings.mapLink = document.getElementById('setMap').value.trim();
@@ -3274,7 +3404,7 @@
     function loadSettingsToForm() {
       { const sd = document.getElementById('setDigits'); if (sd) sd.value = (state.settings && state.settings.digits) || 'fa'; }
       { const sc = document.getElementById('setCalendar'); if (sc) sc.value = (state.settings && state.settings.calendar) || 'shamsi'; }
-      { const sm = document.getElementById('setManager'); if (sm) sm.value = state.settings.manager || ''; const k1 = document.getElementById('setKeeper1'); if (k1) k1.value = state.settings.keeper1 || ''; const k2 = document.getElementById('setKeeper2'); if (k2) k2.value = state.settings.keeper2 || ''; }
+      { const sm = document.getElementById('setManager'); if (sm) sm.value = state.settings.manager || ''; const sa = document.getElementById('setAuditActor'); if (sa) sa.value = state.settings.auditActor || ''; const k1 = document.getElementById('setKeeper1'); if (k1) k1.value = state.settings.keeper1 || ''; const k2 = document.getElementById('setKeeper2'); if (k2) k2.value = state.settings.keeper2 || ''; }
       { const hm = document.getElementById('setHeaderMain'); if (hm) hm.value = state.settings.headerMain || ''; const hs = document.getElementById('setHeaderSub'); if (hs) hs.value = state.settings.headerSub || ''; }
       document.getElementById('setMap').value = state.settings.mapLink || '';
       { const sw = document.getElementById('setWebhook'); if (sw) sw.value = state.settings.webhookUrl || ''; }
@@ -3461,7 +3591,8 @@
     function clearAllData() {
       if (!confirm('همه داده‌ها پاک شود؟ این عمل غیرقابل بازگشت است.')) return;
       if (!confirm('مطمئن هستید؟')) return;
-      state = { items: [], waybills: [], settings: { ...DEFAULT_SETTINGS } };
+      state = { items: [], waybills: [], incomings: [], stockMovements: [], settings: { ...DEFAULT_SETTINGS } };
+      stockAuditBaseline_ = stockSnapshot_();
       saveState();
       renderAll();
       loadSettingsToForm();
@@ -3661,7 +3792,7 @@
       fixedRemote.settings=Object.assign({},DEFAULT_SETTINGS,remote.settings||{});
       fixedRemote.settings.minStock=Object.assign({},(DEFAULT_SETTINGS&&DEFAULT_SETTINGS.minStock)||{},fixedRemote.settings.minStock||{});
       state=fixedRemote;
-      saveState();
+      saveStateWithAudit_({ type: 'cloud-sync', reason: 'دریافت نسخه کامل از سرور' });
       renderAll();
       if(typeof refreshItemList==='function')refreshItemList();
       if(typeof loadSettingsToForm==='function')loadSettingsToForm();

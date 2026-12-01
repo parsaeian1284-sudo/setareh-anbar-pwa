@@ -3,8 +3,21 @@
 (function () {
   const $ = id => document.getElementById(id);
   const fold = c => { if (!c || c.dataset.folded) return; c.dataset.folded = '1'; c.classList.add('fold');
-    const h = c.querySelector(':scope > h3'); if (h) { h.classList.add('foldHead'); h.addEventListener('click', () => c.classList.toggle('open')); } };
+    const h = c.querySelector(':scope > h3'); if (h) bindFoldHead(c, h); };
+  // یک شنونده‌ی واحد برای هر عنوان: باز کردن یک بخش، بقیه را می‌بندد؛ دوباره لمس = بستن
+  function bindFoldHead(c, h) {
+    h.classList.add('foldHead');
+    if (h.dataset.tog) return;
+    h.dataset.tog = '1';
+    h.addEventListener('click', () => {
+      const willOpen = !c.classList.contains('open');
+      const tab = c.parentElement;
+      if (tab) tab.querySelectorAll(':scope > .card.fold.open').forEach(x => { if (x !== c) x.classList.remove('open'); });
+      c.classList.toggle('open', willOpen);
+    });
+  }
 
+  window.bindFoldHead = bindFoldHead;
   // 1) همه کارت‌های تنظیمات جمع‌شو هستند: فقط عنوان دیده می‌شود، با لمس باز می‌شود
   function foldSettings() {
     const t = $('tab-settings'); if (!t) return;
@@ -164,7 +177,7 @@
       '<div class="row"><input id="tpDriver" placeholder="نام کامل راننده"><input id="tpPhone" placeholder="تلفن راننده"></div>' +
       '<div class="row" style="margin-top:6px"><input id="tpCity" placeholder="شهر"><select id="tpVt"><option value="">نوع ماشین</option>' + vopts + '</select></div>' +
       '<div class="row" style="margin-top:6px"><input id="tpVehicle" placeholder="پلاک ماشین"><input id="tpReceiver" placeholder="نام تحویل‌گیرنده"></div>' +
-      lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join('') +
+      lines.map(x => '<div class="tp-line" data-li="' + x.idx + '" style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input class="tp-qty" type="number" min="0" max="' + x.rem + '" step="1" value="0" style="width:90px"></div><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px"><input class="tp-check" type="checkbox" style="width:auto"> این ردیف را با حواله تطبیق کردم</label><input class="tp-reason" placeholder="دلیل مانده/بارگیری کمتر (الزامی در صورت ناقص بودن)" style="width:100%;margin-top:3px;font-size:11px"></div>').join('') +
       '<div style="display:flex;gap:8px;margin-top:12px"><button id="tpSave" class="btn btn-primary" style="flex:1">امضا و ثبت بارگیری</button><button id="tpCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('#tpCancel').onclick = () => ov.remove();
@@ -201,7 +214,8 @@
     const th = 'border:1px solid #7d2519;padding:6px;background:#9b3a2c;color:#fff;font-size:12px';
     const rows = (trip.lines || []).map(l => {
       const it = (state.items || []).find(x => x.id === l.itemId) || {};
-      return '<tr><td style="' + td + '">' + esc(it.code || '') + '</td><td style="' + td + ';text-align:right">' + esc(it.name || '') + '</td><td style="' + td + '">' + esc(it.size || '') + '</td><td style="' + td + '">' + esc(gradeShow(it.grade)) + '</td><td style="' + td + '">' + faNum(l.cartons, 0) + '</td><td style="' + td + '">' + faNum(Math.round((Number(l.cartons) || 0) * (Number(it.m2PerCarton) || 0) * 100) / 100, 2) + '</td></tr>';
+      const remain = l.remainingAfter == null ? '—' : faNum(l.remainingAfter, 0) + ' کارتن' + (l.reason ? ' · ' + esc(l.reason) : '');
+      return '<tr><td style="' + td + '">' + esc(it.code || '') + '</td><td style="' + td + ';text-align:right">' + esc(it.name || '') + '</td><td style="' + td + '">' + esc(it.size || '') + '</td><td style="' + td + '">' + esc(gradeShow(it.grade)) + '</td><td style="' + td + '">' + faNum(l.cartons, 0) + '</td><td style="' + td + '">' + faNum(Math.round((Number(l.cartons) || 0) * (Number(it.m2PerCarton) || 0) * 100) / 100, 2) + '</td><td style="' + td + '">' + remain + '</td></tr>';
     }).join('');
     const cnt = (trip.lines || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
     const cumul = (wb.trips || []).slice(0, idx + 1).reduce((s, t) => s + (t.lines || []).reduce((a, l) => a + (Number(l.cartons) || 0), 0), 0);
@@ -219,8 +233,8 @@
         info('راننده', trip.driver) + info('تلفن راننده', trip.phone) + info('شهر', trip.city) + info('نوع ماشین', trip.vt ? (vIcon(trip.vt) + ' ' + trip.vt) : '') +
         info('پلاک', trip.plate) + info('تحویل‌گیرنده', trip.receiver) + info('تاریخ و ساعت بارگیری', (trip.date || '') + ' ' + (trip.time || '')) + info('وضعیت حواله', st.k) +
       '</div>' +
-      '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">کارتن این بارگیری</th><th style="' + th + '">متراژ این بارگیری</th></tr></thead><tbody>' + rows + '</tbody>' +
-      '<tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع این بارگیری</td><td style="' + td + '">' + faNum(cnt, 0) + '</td><td style="' + td + '"></td></tr></tfoot></table>' +
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">کارتن این بارگیری</th><th style="' + th + '">متراژ این بارگیری</th><th style="' + th + '">مانده / دلیل</th></tr></thead><tbody>' + rows + '</tbody>' +
+      '<tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع این بارگیری</td><td style="' + td + '">' + faNum(cnt, 0) + '</td><td style="' + td + '"></td><td style="' + td + '"></td></tr></tfoot></table>' +
       '<div style="margin-top:8px;font-size:12px;display:flex;gap:14px;flex-wrap:wrap"><span>جمع تا این ماشین: <b>' + faNum(cumul, 0) + '</b> از <b>' + faNum(total, 0) + '</b> کارتن</span><span>بارگیری‌شده کل: <b>' + faNum(loadedAll, 0) + '</b></span><span>باقی‌مانده: <b>' + faNum(Math.max(0, total - loadedAll), 0) + '</b> کارتن</span></div>' +
       '<div style="margin-top:22px;display:flex;justify-content:flex-start"><div style="width:260px;text-align:center"><div style="font-size:12px;font-weight:700">Driver / Receiver Signature</div>' +
         (trip.sig ? '<img src="' + trip.sig + '" style="height:70px;max-width:240px;margin-top:4px">' : '<div style="height:70px"></div>') +
@@ -238,6 +252,14 @@
   };
 
   // ---- بلوک بارگیری‌ها در نمایش حواله: وضعیت، برگه‌ی جدا، و اطلاعات کامل‌تر ----
+  function tripLinesSummaryHtml_(trip) {
+    return (trip.lines || []).map(l => {
+      const item = (state.items || []).find(i => i.id === l.itemId) || {};
+      const pending = l.remainingBefore != null ? Math.max(0, Number(l.remainingBefore) - Number(l.cartons || 0)) : 0;
+      return '<div>' + esc(item.name || item.code || '') + ' × ' + faNum(l.cartons, 0) + ' کارتن' +
+        (pending > 0 ? '<div style="font-size:11px;color:#92400e">مانده ' + faNum(pending, 0) + ' — ' + esc(l.reason || 'برای مرحله بعد') + '</div>' : '') + '</div>';
+    }).join('');
+  }
   window.tripBlockHtml_ = function (wb) {
     const trips = wb.trips || [];
     const rem = (wb.items || []).reduce((s, l) => s + Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)), 0);
@@ -248,7 +270,7 @@
       (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:#fff;border-radius:10px;border:1px solid #fde68a">' +
         '<div style="display:flex;justify-content:space-between;font-size:12px"><b>' + vIcon(t.vt) + ' ماشین ' + faNum(i + 1, 0) + (t.vt ? ' · ' + esc(t.vt) : '') + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div>' +
         '<div style="font-size:12px;color:#444;margin-top:2px">راننده: ' + esc(t.driver || '—') + (t.phone ? ' · ' + esc(t.phone) : '') + ' · پلاک: ' + esc(t.plate || t.vehicle || '—') + (t.city ? ' · شهر: ' + esc(t.city) : '') + (t.receiver ? ' · تحویل‌گیرنده: ' + esc(t.receiver) : '') + '</div>' +
-        '<div style="font-size:12px;margin-top:3px">' + (t.lines || []).map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0) + ' کارتن').join('، ') + '</div>' +
+        '<div style="font-size:12px;margin-top:3px">' + tripLinesSummaryHtml_(t) + '</div>' +
         (t.sig ? '<img src="' + t.sig + '" style="height:44px;margin-top:4px;background:#fff;border:1px solid #eee;border-radius:6px">' : '') +
         '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn btn-outline btn-sm" onclick="printLoadingReceipt(\'' + wb.id + '\',\'' + t.id + '\')">🖨️ چاپ برگه</button><button class="btn btn-outline btn-sm" onclick="pdfLoadingReceipt(\'' + wb.id + '\',\'' + t.id + '\')">PDF و ارسال</button><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:#64748b;margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
       '</div>';
@@ -334,17 +356,35 @@
       '<div id="tpNewBox" style="display:none;margin-top:8px;padding:8px;border:1px dashed #cbd5e1;border-radius:10px">' + drvForm({}) + '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="tpSaveDrv" checked style="width:auto"> در دفترچه هم ذخیره شود</label></div>' +
       '<div id="tpInfo" style="font-size:12px;color:#475569;margin-top:6px"></div>' +
       '<div style="margin-top:8px;font-size:12px;color:#555">تعداد بارگیری این ماشین را برای هر کالا بنویسید:</div>' +
-      lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join(''), 'امضا و ثبت بارگیری', (ovx) => {
-      const picks = []; let bad = false;
-      ovx.querySelectorAll('input[data-li]').forEach(inp => { const idx = Number(inp.dataset.li), n = Math.floor(Number(inp.value) || 0); if (n > 0) { if (n > tripRemaining_(wb, idx)) bad = true; picks.push({ idx: idx, n: n }); } });
+      lines.map(x => '<div class="tp-line" data-li="' + x.idx + '" style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input class="tp-qty" type="number" min="0" max="' + x.rem + '" step="1" value="0" style="width:90px"></div><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px"><input class="tp-check" type="checkbox" style="width:auto"> این ردیف را با حواله تطبیق کردم</label><input class="tp-reason" placeholder="دلیل مانده/بارگیری کمتر (الزامی در صورت ناقص بودن)" style="width:100%;margin-top:3px;font-size:11px"></div>').join(''), 'امضا و ثبت بارگیری', (ovx) => {
+      const rows = Array.from(ovx.querySelectorAll('.tp-line'));
+      if (rows.some(row => !row.querySelector('.tp-check').checked)) { toast('همه ردیف‌های حواله را بررسی و تیک تأیید بزنید'); return false; }
+      const picks = []; let bad = false; let badInteger = false; let missingReason = false; const partial = [];
+      rows.forEach(row => {
+        const idx = Number(row.dataset.li), raw = Number(row.querySelector('.tp-qty').value);
+        if (!Number.isFinite(raw) || raw < 0 || !Number.isInteger(raw)) { badInteger = true; return; }
+        const n = raw;
+        const remain = tripRemaining_(wb, idx);
+        if (n > remain) { bad = true; return; }
+        const item = (state.items || []).find(i => i.id === wb.items[idx].itemId) || {};
+        const reason = (row.querySelector('.tp-reason').value || '').trim();
+        if (n < remain) {
+          partial.push((item.name || item.code || 'کالا') + ': ' + n + ' از ' + remain + ' کارتن — ' + reason);
+          if (!reason) missingReason = true;
+        }
+        picks.push({ idx: idx, n: n, before: remain, after: remain - n, reason: reason });
+      });
+      if (badInteger) { toast('تعداد هر ردیف باید عدد صحیح و غیرمنفی باشد'); return false; }
       if (bad) { toast('تعداد بیشتر از باقی‌مانده است'); return false; }
-      if (!picks.length) { toast('تعداد بارگیری این ماشین را وارد کنید'); return false; }
+      if (missingReason) { toast('برای هر ردیف ناقص، دلیل مانده را وارد کنید'); return false; }
+      if (!picks.some(p => p.n > 0)) { toast('تعداد بارگیری این ماشین را وارد کنید'); return false; }
+      if (partial.length && !confirm('این موارد در این خودرو کامل بارگیری نمی‌شوند:\n\n' + partial.join('\n') + '\n\nبارگیری مرحله‌ای با ثبت مانده ادامه یابد؟')) return false;
       let d; const sel = ovx.querySelector('#tpPick').value;
       if (sel === '__new' || !sel) { d = readDrvForm_(); if (!d) return false; if (ovx.querySelector('#tpSaveDrv').checked) drivers_().push(Object.assign({ id: uid() }, d)); }
       else { d = drivers_().find(x => x.id === sel); if (!d) { toast('راننده را انتخاب کنید'); return false; } }
       const probe = { plate: d.plate, driver: d.name, date: todayISO(), time: nowTime() };
       if ((wb.trips || []).some(t => t.plate && t.plate === probe.plate && t.driver === probe.driver && t.date === probe.date && t.time === probe.time)) { toast('این بارگیری همین الان ثبت شده است'); return false; }
-      const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId })), sig: '' };
+      const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId, checked: true, remainingBefore: p.before, remainingAfter: p.after, reason: p.reason })), sig: '' };
       ovx.remove();
       openSigPad_(sig => {
         trip.sig = sig; const recv = (window.__recvName || '');
@@ -1558,15 +1598,7 @@
       h.textContent = 'ℹ️ وضعیت پشتیبان';
       card.insertBefore(h, card.firstChild);
     }
-    h.classList.add('foldHead');
-    h.addEventListener('click', () => {
-      const tab = $('tab-settings');
-      const willOpen = !card.classList.contains('open');
-      tab.querySelectorAll(':scope > .card.fold.open').forEach(c => {
-        if (c !== card) c.classList.remove('open');
-      });
-      card.classList.toggle('open', willOpen);
-    });
+    (window.bindFoldHead || (() => {}))(card, h);
   }
 
   function filterSettings() {
@@ -2348,4 +2380,63 @@
       } catch (e) {}
     }, 800);
   });
+})();
+
+/* v4.2: لمس روی نام کالا در موجودی، کارتکس همان کالا را باز می‌کند */
+document.addEventListener('click', function (e) {
+  const td = e.target && e.target.closest && e.target.closest('#tab-inventory td');
+  if (!td || e.target.closest('button,input,select,textarea,label')) return;
+  const tr = td.parentElement;
+  if (!tr || tr.parentElement.tagName !== 'TBODY' || td !== tr.children[1]) return;
+  const btn = tr.querySelector('button[onclick*="itemKardex"]');
+  if (btn) btn.click();
+});
+
+/* v4.3: کشیدن ردیف کالا به راست = ایکون‌های ویرایش و کارتکس؛ بدون چیپ کمبودها و بدون کارت کار روزانه؛ لوگوی شروع بدون قاب */
+(function () {
+  const old = document.getElementById('todayQueue'); if (old) old.remove();
+  window.mountTodayQueue = function () { const o = document.getElementById('todayQueue'); if (o) o.remove(); };
+  window.renderTodayQueue = function () {};
+  const lc = document.getElementById('lowStockChip'); if (lc) lc.remove();
+  window.ensureLowStockChip = function () {};
+
+  let sx = 0, sy = 0, sTr = null;
+  document.addEventListener('touchstart', e => {
+    const tr = e.target.closest && e.target.closest('#tab-inventory tbody tr');
+    if (!tr || e.target.closest('button,input,select,textarea,label')) { sTr = null; return; }
+    sTr = tr; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!sTr) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    const tr = sTr; sTr = null;
+    if (dx < 60 || Math.abs(dy) > 30) return;
+    const oc = (tr.querySelector('button[onclick*="itemKardex"]') || {}).getAttribute ? tr.querySelector('button[onclick*="itemKardex"]').getAttribute('onclick') : '';
+    const m = oc.match(/itemKardex\('([^']+)'\)/); if (!m) return;
+    document.querySelectorAll('.swipe-strip').forEach(x => x.remove());
+    const strip = document.createElement('tr'); strip.className = 'swipe-strip';
+    const td = document.createElement('td'); td.colSpan = tr.children.length;
+    td.style.cssText = 'background:#fff7e0;padding:8px;text-align:center';
+    td.innerHTML = '<button class="btn btn-primary btn-sm" style="margin:0 4px">✏️ ویرایش</button><button class="btn btn-outline btn-sm" style="margin:0 4px">📒 کارتکس</button><button class="btn btn-outline btn-sm" style="margin:0 4px">بستن</button>';
+    strip.appendChild(td); tr.parentNode.insertBefore(strip, tr.nextSibling);
+    const [bE, bK, bX] = td.querySelectorAll('button');
+    bE.onclick = () => { strip.remove(); editItem(m[1]); };
+    bK.onclick = () => { strip.remove(); itemKardex(m[1]); };
+    bX.onclick = () => strip.remove();
+  }, { passive: true });
+})();
+
+/* v4.4: حذف بخش‌های اضافی: نوار وضعیت، میکروفون‌ها، و کمبودها از داشبورد */
+(function () {
+  const style = document.createElement('style');
+  style.textContent = '#statusStrip, .status-strip, .voice-fab, #voiceFab, [onclick*="voiceInput"], [onclick*="voiceCommand"] { display: none !important; }';
+  document.head.appendChild(style);
+  function pruneDashboard(root) {
+    root.querySelectorAll('.dash-kpi').forEach(k => { const t = (k.querySelector('.k') || {}).textContent || ''; if (t.indexOf('کمبود') >= 0) k.remove(); });
+    root.querySelectorAll('.dash-section').forEach(s => { const h = (s.querySelector('h3') || {}).textContent || ''; if (h.indexOf('کمبود') >= 0) s.remove(); });
+  }
+  let pending = false;
+  const obs = new MutationObserver(() => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; pruneDashboard(document.body); }); });
+  document.addEventListener('DOMContentLoaded', () => { pruneDashboard(document.body); obs.observe(document.body, { childList: true, subtree: true }); });
+  if (document.readyState !== 'loading') { pruneDashboard(document.body); obs.observe(document.body, { childList: true, subtree: true }); }
 })();
