@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#7d2519" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره" />
+  <meta name="theme-color" content="#5c1210" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد</title>
+  <title>انبار ستاره یزد · v5.5</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -22,7 +22,7 @@
 <script src="./cloud-config.js" defer></script>
   <script src="./logo.js" defer></script>
 </head>
-<body>
+<body class="theme-dark">
 
   <section id="cloudPanel" dir="rtl">
     <strong>اتصال آنلاین انبار ستاره</strong>
@@ -58,24 +58,23 @@
   <div class="header">
     <div class="header-inner">
       <div class="logo-wrap">
-        <div class="logo-area"><img src="./icon-192.png" alt="لوگو ستاره میبد" /></div>
-        <div class="logo-en">Setareh</div>
+        <div class="logo-area"><img src="./icon-512.png" alt="لوگوی ستاره میبد" /></div>
       </div>
       <div class="header-title">
         <h1>انبار ستاره یزد</h1>
         <p class="subtitle-fa">انبار یزد</p>
       </div>
-      <div style="width:52px"></div>
+      <div style="width:56px"></div>
     </div>
   </div>
 
   <div class="main" id="main">
     <!-- ========== TAB: موجودی ========== -->
-    <div id="backupBanner" style="display:none;background:#fff7e6;border:1px solid #f5c518;border-radius:10px;padding:10px;margin:10px 12px;font-size:13px">
+    <div id="backupBanner" class="backup-banner" style="display:none">
       <div>وقت پشتیبان هفتگی است. اطلاعات فقط روی همین گوشی ذخیره می‌شود.</div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="backupJSON()">پشتیبان بگیر</button><button class="btn btn-outline btn-sm" onclick="hideBackupBanner()">بعداً</button></div>
     </div>
-    <div style="margin:10px 12px;background:#fff;border-radius:10px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)">
+    <div class="card uni-search-card">
       <div style="display:flex;gap:6px"><input id="uniSearch" placeholder="جستجو: کالا، کد، سایز، مشتری، شماره حواله، همکار" oninput="runUniSearch()" style="flex:1" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('uniSearch', runUniSearch)">🎤</button></div>
       <div id="uniResults" style="margin-top:8px"></div>
     </div>
@@ -141,6 +140,7 @@
         <div class="search-bar">
           <div style="display:flex;gap:6px"><input id="invSearch" placeholder="جستجو: کد، نام، سایز، جایگاه..." oninput="renderInventory()" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput(\'invSearch\', renderInventory)">🎤</button></div>
           <div class="filter-chips" id="brandFilters"></div>
+          <div class="filter-chips" id="invArchiveFilters" aria-label="فیلتر بایگانی کالا"></div>
         </div>
         <div class="stats" id="invStats"></div>
         <div class="table-wrap inventory-table-wrap">
@@ -148,12 +148,13 @@
             <thead>
               <tr>
                 <th>کد</th><th>نام</th><th>سایز</th><th>گرید</th>
-                <th>متراژ</th><th>کارتن</th><th>پالت</th><th>جایگاه</th><th></th>
+                <th>متراژ</th><th>کارتن</th><th>پالت</th><th>جایگاه</th>
               </tr>
             </thead>
             <tbody id="invBody"></tbody>
           </table>
         </div>
+        <p class="inv-swipe-hint">برای ویرایش، کارتکس یا حذف، روی ردیف به راست بکشید</p>
         <div class="row" style="margin-top:10px">
           <button class="btn btn-outline btn-sm" onclick="openStockMovementHistory()">گردش موجودی</button>
           <button class="btn btn-outline btn-sm" onclick="exportInventoryExcel()">خروجی اکسل موجودی</button>
