@@ -398,7 +398,7 @@
       '<div style="margin-top:8px;font-size:12px;color:#555">تعداد بارگیری این ماشین را برای هر کالا بنویسید:</div>' +
       lines.map(x => '<div class="tp-line" data-li="' + x.idx + '" style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input class="tp-qty" type="number" min="0" max="' + x.rem + '" step="1" value="0" style="width:90px"></div><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px"><input class="tp-check" type="checkbox" style="width:auto"> این ردیف را با حواله تطبیق کردم</label><input class="tp-reason" placeholder="دلیل مانده/بارگیری کمتر (الزامی در صورت ناقص بودن)" style="width:100%;margin-top:3px;font-size:11px"></div>').join(''), 'امضا و ثبت بارگیری', (ovx) => {
       const rows = Array.from(ovx.querySelectorAll('.tp-line'));
-      if (rows.some(row => !row.querySelector('.tp-check').checked)) { toast('همه ردیف‌های حواله را بررسی و تیک تأیید بزنید'); return false; }
+      if (rows.some(row => (Number(row.querySelector('.tp-qty').value) || 0) > 0 && !row.querySelector('.tp-check').checked)) { toast('ردیف‌هایی که بار می‌شوند را تیک تأیید بزنید'); return false; }
       const picks = []; let bad = false; let badInteger = false; let missingReason = false; const partial = [];
       rows.forEach(row => {
         const idx = Number(row.dataset.li), raw = Number(row.querySelector('.tp-qty').value);
@@ -409,13 +409,13 @@
         const remain = tripRemaining_(wb, idx);
         if (n > remain + 0.0005) { bad = true; return; }
         const reason = (row.querySelector('.tp-reason').value || '').trim();
-        if (n < remain) {
+        if (n > 0 && n + 0.0005 < remain) {
           partial.push((item.name || item.code || 'کالا') + ': ' + n + ' از ' + remain + ' کارتن — ' + reason);
           if (!reason) missingReason = true;
         }
         picks.push({ idx: idx, n: n, before: remain, after: remain - n, reason: reason });
       });
-      if (badInteger) { toast('تعداد هر ردیف باید عدد صحیح و غیرمنفی باشد'); return false; }
+      if (badInteger) { toast('تعداد هر ردیف باید عدد معتبر و غیرمنفی باشد'); return false; }
       if (bad) { toast('تعداد بیشتر از باقی‌مانده است'); return false; }
       if (missingReason) { toast('برای هر ردیف ناقص، دلیل مانده را وارد کنید'); return false; }
       if (!picks.some(p => p.n > 0)) { toast('تعداد بارگیری این ماشین را وارد کنید'); return false; }
@@ -470,12 +470,17 @@
     if (editingIncId) {
       const old = (state.incomings || []).find(r => r.id === editingIncId);
       if (!old) { editingIncId = null; return __saveIncOrig(); }
-      // برگرداندن اثر رسید قبلی روی موجودی، سپس ثبت دوباره همان رسید با همان شناسه (بدون تکرار)
+      const snap = JSON.parse(JSON.stringify({ items: state.items, incomings: state.incomings || [] }));
       (old.items || []).forEach(l => { const it = (state.items || []).find(x => x.id === l.itemId); if (it) it.stockM2 = Math.max(0, +((it.stockM2 || 0) - (Number(l.m2) || 0)).toFixed(4)); });
       state.incomings = state.incomings.filter(r => r.id !== editingIncId);
       const before = state.incomings.length, createdAt = old.createdAt;
-      const ok = __saveIncOrig();
-      if (state.incomings.length === before) { state.incomings.push(old); (old.items || []).forEach(l => { const it = (state.items || []).find(x => x.id === l.itemId); if (it) it.stockM2 = +((it.stockM2 || 0) + (Number(l.m2) || 0)).toFixed(4); }); toast('ثبت ویرایش ناموفق؛ رسید قبلی حفظ شد'); return ok; }
+      let ok;
+      try { ok = __saveIncOrig(); } catch (e) { ok = undefined; }
+      if ((state.incomings || []).length === before) {
+        state.items = snap.items; state.incomings = snap.incomings;
+        toast('ثبت ویرایش ناموفق؛ رسید قبلی حفظ شد');
+        return ok;
+      }
       const rec = state.incomings[0];
       rec.id = old.id; rec.createdAt = createdAt; Object.assign(rec, extra);
       editingIncId = null; saveState(); renderAll(); toast('رسید ورودی ویرایش شد (بدون تکرار)');
@@ -1742,7 +1747,7 @@
     const b = brandName();
     document.documentElement.style.setProperty('--brand-deep', b.deep);
     document.documentElement.style.setProperty('--brand-mid', b.mid);
-    const logo = (window.LOGO_DATA || '');
+    const logo = 'icon-512.png';
     const el = document.createElement('div');
     el.id = 'brandSplash';
     el.className = 'brand-splash';
@@ -2672,10 +2677,15 @@ document.addEventListener('click', function (e) {
 
 /* v5.2: بارگیری با کارتن، متراژ یا برگ؛ همه به کارتن تبدیل می‌شوند (همان قاعده‌ی حواله) */
 function unitToCartons_(item, v, unit) {
-  const m = Number(item && item.m2PerCarton) || 0; if (!(m > 0)) return +(+v).toFixed(4);
-  if (unit === 'm2') return +((+v) / m).toFixed(4);
-  if (unit === 'sheet') return +(((+v) * sheetM2(item.size)) / m).toFixed(4);
-  return +(+v).toFixed(4);
+  const m = Number(item && item.m2PerCarton) || 0;
+  const n = parseFloat(typeof toEnNum === 'function' ? toEnNum(v) : v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (unit === 'm2') return m > 0 ? +(n / m).toFixed(4) : 0;
+  if (unit === 'sheet') {
+    const sheet = (typeof sheetM2 === 'function') ? sheetM2(item && item.size) : 0;
+    return (m > 0 && sheet > 0) ? +((n * sheet) / m).toFixed(4) : 0;
+  }
+  return +n.toFixed(4);
 }
 window.unitToCartons_ = unitToCartons_;
 
@@ -2704,4 +2714,52 @@ window.unitToCartons_ = unitToCartons_;
   let sch = false;
   new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; addUnits(); }); })
     .observe(document.body, { childList: true, subtree: true });
+})();
+
+
+/* v5.3: نصب روی صفحهٔ اصلی */
+(function () {
+  let deferred = null;
+  function ensureBtn() {
+    let btn = document.getElementById('pwaInstallBtn');
+    if (btn) return btn;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'pwaInstallBtn';
+    btn.textContent = 'نصب برنامه';
+    btn.style.cssText = 'position:fixed;left:12px;bottom:78px;z-index:100060;background:#7d2519;color:#fff;border:1px solid rgba(201,162,39,.55);border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;box-shadow:0 8px 18px rgba(0,0,0,.28);display:none';
+    document.body.appendChild(btn);
+    btn.addEventListener('click', async function () {
+      if (deferred) {
+        deferred.prompt();
+        try { await deferred.userChoice; } catch (e) {}
+        deferred = null;
+        btn.style.display = 'none';
+        return;
+      }
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+      alert(ios
+        ? 'در Safari دکمه اشتراک را بزنید و «افزودن به صفحهٔ اصلی» را انتخاب کنید.'
+        : 'از منوی Chrome (سه نقطه) گزینهٔ «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را بزنید. اگر نیست، یک بار اینترنت را وصل کنید و صفحه را تازه کنید.');
+    });
+    return btn;
+  }
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (standalone) return;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    ensureBtn().style.display = 'block';
+  });
+  window.addEventListener('appinstalled', function () {
+    const btn = document.getElementById('pwaInstallBtn');
+    if (btn) btn.style.display = 'none';
+    deferred = null;
+  });
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!deferred && !document.getElementById('pwaInstallBtn')) ensureBtn().style.display = 'block';
+      else if (!deferred) ensureBtn().style.display = 'block';
+    }, 2500);
+  });
 })();

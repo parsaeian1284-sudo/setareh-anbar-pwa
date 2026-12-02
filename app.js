@@ -637,7 +637,7 @@
 
       document.querySelectorAll('#inItems .item-row').forEach(row => {
         const existingId = row.querySelector('.in-item-select')?.value;
-        const cartons = parseInt(row.querySelector('.in-cartons')?.value) || 0;
+        const cartons = parseFloat(toEnNum(row.querySelector('.in-cartons')?.value)) || 0;
         if (cartons <= 0) return;
 
         if (existingId) {
@@ -659,7 +659,7 @@
           const code = (row.querySelector('.in-new-code')?.value || '').trim();
           const name = (row.querySelector('.in-new-name')?.value || '').trim();
           const size = (row.querySelector('.in-new-size')?.value || '').trim().replace(/\*/g, '×');
-          const m2c = parseFloat(row.querySelector('.in-m2c')?.value) || 0;
+          const m2c = parseFloat(toEnNum(row.querySelector('.in-m2c')?.value)) || 0;
           const grade = (row.querySelector('.in-grade')?.value || '').trim();
           const cpp = parseFloat(row.querySelector('.in-cpp')?.value) || 0;
           const pallets = parseFloat(row.querySelector('.in-pallets')?.value) || 0;
@@ -774,12 +774,16 @@
     function lineCartons(row) {
       const id = itemIdFromLabel(row.querySelector('.wb-item-select').value);
       const it = state.items.find(i => i.id === id);
-      const v = parseFloat(row.querySelector('.wb-item-cartons').value) || 0;
+      const v = parseFloat(toEnNum(row.querySelector('.wb-item-cartons').value)) || 0;
       const unit = row.querySelector('.wb-unit')?.value || 'carton';
-      if (!it || !(it.m2PerCarton > 0)) return 0;
-      if (unit === 'm2') return +(v / it.m2PerCarton).toFixed(4);
-      if (unit === 'sheet') return +((v * sheetM2(it.size)) / it.m2PerCarton).toFixed(4);
-      return Math.round(v);
+      if (!it || v <= 0) return 0;
+      const m = Number(it.m2PerCarton) || 0;
+      if (unit === 'm2') return m > 0 ? +(v / m).toFixed(4) : 0;
+      if (unit === 'sheet') {
+        const sheet = sheetM2(it.size);
+        return (m > 0 && sheet > 0) ? +((v * sheet) / m).toFixed(4) : 0;
+      }
+      return +v.toFixed(4);
     }
     function itemLabel(i) { return i.code + ' | ' + i.name + ' | ' + i.size + (i.grade ? ' | ' + gradeShow(i.grade) : ''); }
     function itemIdFromLabel(v) {
@@ -841,6 +845,9 @@
       });
       if (hasError) return;
       if (!lines.length) { toast('حداقل یک کالا اضافه کنید'); return; }
+      if (lines.some(l => { const it = state.items.find(i => i.id === l.itemId); return it && !(Number(it.m2PerCarton) > 0); })) {
+        toast('متراژ هر کارتن برای بعضی کالاها خالی است؛ حواله ثبت می‌شود ولی موجودی متری آن‌ها کم نمی‌شود');
+      }
 
       // deduct stock
       lines.forEach(l => {
@@ -938,10 +945,16 @@
       };
       ov.querySelector('#wlSave').onclick = () => {
         const newLines = [];
+        const prevLoaded = {};
+        (wb.items || []).forEach(l => { prevLoaded[l.itemId] = (prevLoaded[l.itemId] || 0) + (Number(l.loaded) || 0); });
         ov.querySelectorAll('.wl').forEach(row => {
           const id2 = itemIdFromLabel(row.querySelector('.wl-item').value);
-          const c = parseFloat(String(row.querySelector('.wl-c').value).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))) || 0;
-          if (id2 && c > 0) newLines.push({ itemId: id2, cartons: c, loaded: 0, value: 0 });
+          const c = parseFloat(toEnNum(row.querySelector('.wl-c').value)) || 0;
+          if (id2 && c > 0) {
+            const keep = Math.min(c, prevLoaded[id2] || 0);
+            prevLoaded[id2] = Math.max(0, (prevLoaded[id2] || 0) - keep);
+            newLines.push({ itemId: id2, cartons: c, loaded: keep, value: 0 });
+          }
         });
         if (!newLines.length) { toast('حداقل یک کالا با تعداد لازم است'); return; }
         (wb.items || []).forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +(it.stockM2 + l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
@@ -2695,22 +2708,36 @@
       (state.items || []).forEach(it => {
         const cells = whCellsOf_(it);
         if (!it.cellStock || typeof it.cellStock !== 'object') it.cellStock = {};
-        Object.keys(it.cellStock).forEach(c => { if (cells.indexOf(c) < 0) delete it.cellStock[c]; });
-        if (!cells.length) { it._lastTotal = Number(it.stockM2) || 0; return; }
-        if (!Object.keys(it.cellStock).length) { const each = (Number(it.stockM2) || 0) / cells.length; cells.forEach(c => { it.cellStock[c] = each; }); }
-        cells.forEach(c => { if (!(c in it.cellStock)) it.cellStock[c] = 0; });
-        // تغییر موجودی کل از حواله/برگشتی/ویرایش فرم را روی جایگاه‌ها پخش کن
+        let orphan = 0;
+        Object.keys(it.cellStock).forEach(c => {
+          if (cells.indexOf(c) < 0) { orphan += Number(it.cellStock[c]) || 0; delete it.cellStock[c]; }
+        });
+        if (!cells.length) {
+          it.cellStock = {};
+          it.stockM2 = +((Number(it.stockM2) || 0)).toFixed(4);
+          it._lastTotal = it.stockM2;
+          return;
+        }
+        if (!Object.keys(it.cellStock).length) {
+          const each = ((Number(it.stockM2) || 0)) / cells.length;
+          cells.forEach(c => { it.cellStock[c] = each; });
+        } else {
+          if (orphan > WH_EPS) it.cellStock[cells[0]] = (Number(it.cellStock[cells[0]]) || 0) + orphan;
+          cells.forEach(c => { if (!(c in it.cellStock)) it.cellStock[c] = 0; });
+        }
         const total = Number(it.stockM2) || 0;
         const base = (it._lastTotal === undefined || it._lastTotal === null) ? cellsSum_(it) : Number(it._lastTotal);
         const delta = total - base;
         if (Math.abs(delta) > WH_EPS) {
           if (delta < 0) {
             let need = -delta;
-            Object.keys(it.cellStock).sort((a, b) => it.cellStock[b] - it.cellStock[a]).forEach(c => {
-              if (need <= WH_EPS) return; const take = Math.min(need, Math.max(0, it.cellStock[c] || 0));
-              it.cellStock[c] = (it.cellStock[c] || 0) - take; need -= take;
+            Object.keys(it.cellStock).sort((a, b) => (Number(it.cellStock[b]) || 0) - (Number(it.cellStock[a]) || 0)).forEach(c => {
+              if (need <= WH_EPS) return;
+              const take = Math.min(need, Math.max(0, Number(it.cellStock[c]) || 0));
+              it.cellStock[c] = (Number(it.cellStock[c]) || 0) - take;
+              need -= take;
             });
-          } else { it.cellStock[cells[0]] = (it.cellStock[cells[0]] || 0) + delta; }
+          } else { it.cellStock[cells[0]] = (Number(it.cellStock[cells[0]]) || 0) + delta; }
         }
         it.stockM2 = +cellsSum_(it).toFixed(4);
         it._lastTotal = it.stockM2;
@@ -2751,10 +2778,17 @@
     // حذف جایگاه: متراژش به جایگاه بعدی منتقل شود (موجودی کل تغییر نکند)
     whRemove = function (code, id) {
       const it = (state.items || []).find(i => i.id === id); if (!it) return;
-      syncCells(); whMoveCellOut_(it, code);
+      syncCells();
+      const kept = Number(it.stockM2) || 0;
+      whMoveCellOut_(it, code);
       it.location = whTokens_(it.location).filter(t => t !== code).join(' + ');
-      it.stockM2 = +cellsSum_(it).toFixed(4); it._lastTotal = it.stockM2;
-      if (!whTokens_(it.location).length) { /* بدون جایگاه: موجودی کل حفظ می‌شود */ it.stockM2 = +(it.stockM2 || 0).toFixed(4); }
+      if (!whCellsOf_(it).length) {
+        it.cellStock = {};
+        it.stockM2 = +kept.toFixed(4);
+      } else {
+        it.stockM2 = +cellsSum_(it).toFixed(4);
+      }
+      it._lastTotal = it.stockM2;
       whAfterChange_(); toast('از جایگاه ' + code + ' حذف شد');
     };
 
@@ -3678,24 +3712,33 @@
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
-      if(!window.supabase){
-        /* offline or cloud library not loaded: keep the app usable on this phone */
-        document.body.classList.add('manager-authenticated');
-        cloudStatus('بدون اینترنت یا بدون اتصال ابری: برنامه به‌صورت محلی باز شد.',true);
-        return false;
-      }
+      document.body.classList.add('manager-authenticated');
       if(!cfg.url || !cfg.anonKey || /PASTE_/.test(cfg.anonKey)){
-        document.body.classList.add('manager-authenticated');
         cloudStatus('اتصال ابری تنظیم نشده است؛ برنامه به‌صورت محلی کار می‌کند.',true);
         return false;
       }
-      cloudClient=(typeof supabase!=="undefined"?supabase:window.supabase).createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-      cloudStatus('تنظیمات اتصال آنلاین بارگذاری شد. برای ورود، ایمیل و رمز مدیر را وارد کن.');
+      if(!window.supabase){
+        cloudStatus('در حال آماده‌سازی اتصال ابری…');
+        return false;
+      }
+      if(!cloudClient){
+        cloudClient=(typeof supabase!=="undefined"?supabase:window.supabase).createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      }
       cloudClient.auth.getSession().then(({data,error})=>{
         if(error){cloudStatus('خطای بررسی نشست: '+error.message,true);return;}
-        if(data.session) cloudVerifyMembership();
-      });
+        if(data && data.session) cloudVerifyMembership();
+        else cloudStatus('اتصال ابری آماده است. برای همگام‌سازی، ایمیل و رمز مدیر را وارد کن.');
+      }).catch((e)=>{ cloudStatus('اتصال ابری برقرار نشد: '+(e&&e.message?e.message:e), true); });
       return true;
+    }
+    function bootCloud(){
+      try { cloudInit(); } catch (e) {}
+      const kick = () => {
+        const p = (typeof loadHeavyLibs === 'function') ? loadHeavyLibs() : Promise.resolve();
+        Promise.resolve(p).then(() => { try { if (window.supabase) cloudInit(); } catch (e) {} });
+      };
+      if (document.readyState === 'complete') kick();
+      else window.addEventListener('load', kick);
     }
     async function cloudLogin(){
       await ensureHeavyLibs();
@@ -3861,7 +3904,7 @@
       document.getElementById('cloudActions').style.display='none';
       cloudStatus('از حساب آنلاین خارج شدی. اطلاعات محلی گوشی تغییر نکرد.');
     }
-    cloudInit();
+    bootCloud();
 
     // ==================== INIT ====================
     document.getElementById('wbDate').value = todayISO();

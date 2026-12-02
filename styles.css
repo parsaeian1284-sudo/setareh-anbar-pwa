@@ -2146,3 +2146,23 @@ body.theme-dark select option { background: #0f1822; color: var(--ink); }
 
 body.theme-dark .ds-cell .v, body.theme-dark .dash-kpi .v, body.theme-dark .dash-kpi .n, body.theme-dark .ds-cell .n, body.theme-dark .kpi-num, body.theme-dark [class*='num'] { color: var(--brand-text) !important; }
 body.theme-dark .ds-cell .l, body.theme-dark .dash-kpi .l, body.theme-dark .dash-kpi .k, body.theme-dark .ds-cell .s, body.theme-dark .dash-kpi .s { color: var(--ink-2) !important; }
+
+
+/* v5.3: لوگوی اول و آیکن روی زمینه عنابی، نه سفید */
+.logo-area {
+  background: #7d2519 !important;
+  border-color: rgba(201, 162, 39, .55) !important;
+}
+.brand-splash .bs-logo {
+  width: 168px;
+  height: 168px;
+  background: #7d2519;
+  border-radius: 36px;
+  padding: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+  border: 1px solid rgba(201, 162, 39, .45);
+}
+.brand-splash .bs-logo img {
+  background: #7d2519;
+  border-radius: 24px;
+}
