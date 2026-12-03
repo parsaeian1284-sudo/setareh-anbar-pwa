@@ -1,4 +1,4 @@
-const CACHE = 'setareh-anbar-v5.6.9-receipt';
+const CACHE = 'setareh-anbar-v5.7.2-dashnavypurge';
 const FILES = [
   './',
   './index.html',
