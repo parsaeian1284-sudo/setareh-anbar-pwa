@@ -1,10 +1,12 @@
-const CACHE = 'setareh-anbar-v5.5.1-unified';
+const CACHE = 'setareh-anbar-v5.6.9-receipt';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './addons.js',
+  './scanner.js',
+  './html5-qrcode.min.js',
   './logo.js',
   './cloud-config.js',
   './manifest.json',

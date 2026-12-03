@@ -207,7 +207,8 @@
     const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
     const lines = (wb.items || []).map((l, idx) => ({ l, idx, rem: tripRemaining_(wb, idx) })).filter(x => x.rem > 0);
     if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
-    const viewOv = document.body.lastElementChild;
+    const __viewOv = (function () { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && (el.style.zIndex === '100003' || el.style.zIndex === '100005')) return el; } return null; })();
+    const viewOv = __viewOv;
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
     const vopts = VEH.map(v => '<option value="' + v.k + '">' + v.i + ' ' + v.k + '</option>').join('');
@@ -277,7 +278,7 @@
       '<tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع این بارگیری</td><td style="' + td + '">' + faNum(cnt, 0) + '</td><td style="' + td + '"></td><td style="' + td + '"></td></tr></tfoot></table>' +
       '<div style="margin-top:8px;font-size:12px;display:flex;gap:14px;flex-wrap:wrap"><span>جمع تا این ماشین: <b>' + faNum(cumul, 0) + '</b> از <b>' + faNum(total, 0) + '</b> کارتن</span><span>بارگیری‌شده کل: <b>' + faNum(loadedAll, 0) + '</b></span><span>باقی‌مانده: <b>' + faNum(Math.max(0, total - loadedAll), 0) + '</b> کارتن</span></div>' +
       '<div style="margin-top:22px;display:flex;justify-content:flex-start"><div style="width:260px;text-align:center"><div style="font-size:12px;font-weight:700">Driver / Receiver Signature</div>' +
-        (trip.sig ? '<img src="' + trip.sig + '" style="height:70px;max-width:240px;margin-top:4px">' : '<div style="height:70px"></div>') +
+        (trip.sig ? '<img src="' + trip.sig + '" style="height:70px;max-width:240px;margin-top:4px">' + (trip.driver ? '<div style="font-size:12px;font-weight:700;margin-top:2px">' + esc(trip.driver) + '</div>' : '') : '<div style="height:70px"></div>') +
         '<div style="border-top:1px solid #111;margin-top:4px;font-size:11px;padding-top:2px">امضای راننده / تحویل‌گیرنده</div></div></div>' +
       footLogoHtml() + '</div>';
   };
@@ -311,7 +312,7 @@
         '<div style="display:flex;justify-content:space-between;font-size:12px"><b>' + vIcon(t.vt) + ' ماشین ' + faNum(i + 1, 0) + (t.vt ? ' · ' + esc(t.vt) : '') + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div>' +
         '<div style="font-size:12px;color:#444;margin-top:2px">راننده: ' + esc(t.driver || '—') + (t.phone ? ' · ' + esc(t.phone) : '') + ' · پلاک: ' + esc(t.plate || t.vehicle || '—') + (t.city ? ' · شهر: ' + esc(t.city) : '') + (t.receiver ? ' · تحویل‌گیرنده: ' + esc(t.receiver) : '') + '</div>' +
         '<div style="font-size:12px;margin-top:3px">' + tripLinesSummaryHtml_(t) + '</div>' +
-        (t.sig ? '<img src="' + t.sig + '" style="height:44px;margin-top:4px;background:#fff;border:1px solid #eee;border-radius:6px">' : '') +
+        (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:44px;background:#fff;border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:#555;margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') +
         '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn btn-outline btn-sm" onclick="printLoadingReceipt(\'' + wb.id + '\',\'' + t.id + '\')">🖨️ چاپ برگه</button><button class="btn btn-outline btn-sm" onclick="pdfLoadingReceipt(\'' + wb.id + '\',\'' + t.id + '\')">PDF و ارسال</button><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:#64748b;margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
       '</div>';
   };
@@ -389,7 +390,8 @@
     const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
     const lines = (wb.items || []).map((l, idx) => ({ l, idx, rem: tripRemaining_(wb, idx) })).filter(x => x.rem > 0);
     if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
-    const viewOv = document.body.lastElementChild;
+    const __viewOv = (function () { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && (el.style.zIndex === '100003' || el.style.zIndex === '100005')) return el; } return null; })();
+    const viewOv = __viewOv;
     const dOpts = '<option value="">— انتخاب راننده —</option>' + drivers_().map(d => '<option value="' + d.id + '">' + esc(d.name) + ' · ' + esc(d.plate || '') + ' · ' + esc(d.city || '') + '</option>').join('') + '<option value="__new">+ راننده جدید</option>';
     const ov = openModal_('<div style="font-weight:700;color:#7d2519;font-size:16px">بارگیری ماشین — حواله ' + esc(wb.no) + '</div>' +
       '<select id="tpPick" style="margin-top:8px">' + dOpts + '</select>' +
@@ -537,6 +539,19 @@
   /* ---------- ۴) نقشه‌ی تمام‌صفحه ---------- */
   window.whFullToggle = function () {
     const on = !document.body.classList.contains('whFullMode');
+    const H = window.whMapHelpers_;
+    if (on) {
+      try {
+        if (H) {
+          const cur = H.pref().orient;
+          window.__whPrevOrient_ = cur === 'v' ? null : cur;
+          if (cur !== 'v') { H.setPref({ orient: 'v' }); H.render(); }
+        }
+      } catch (e) {}
+    } else if (window.__whPrevOrient_) {
+      try { if (H) { H.setPref({ orient: window.__whPrevOrient_ }); H.render(); } } catch (e) {}
+      window.__whPrevOrient_ = null;
+    }
     document.body.classList.toggle('whFullMode', on);
     const bar = $('whFullBar'); if (bar) bar.style.display = on ? 'flex' : 'none';
     const host = document.getElementById('whMapBox');
@@ -546,6 +561,7 @@
   };
   function mountFull_() {
     const sec = $('more-whmap'); if (!sec || $('whFullBtn')) return;
+    try { const kids = sec.querySelectorAll('.card > div'); for (let i = 0; i < kids.length; i++) { const kd = kids[i]; if (kd.id !== 'whPanel' && kd.id !== 'whMapBox' && kd.id !== 'whUnplaced' && kd.querySelector('input,button,select')) kd.classList.add('wh-keep'); } } catch (e) {}
     const b = document.createElement('button'); b.id = 'whFullBtn'; b.className = 'btn btn-primary btn-block'; b.style.marginTop = '8px'; b.textContent = '⛶ نمایش تمام‌صفحه نقشه';
     b.onclick = window.whFullToggle; sec.querySelector('.card').appendChild(b);
     const bar = document.createElement('div'); bar.id = 'whFullBar';
@@ -557,9 +573,13 @@
       'body.whFullMode #tab-more{display:block!important}' +
       'body.whFullMode #more-whmap{display:block!important;position:fixed;inset:0;z-index:100015;background:#fff;overflow:auto;padding:52px 6px 10px}' +
       'body.whFullMode #more-whmap .card{box-shadow:none;border:0}' +
-      'body.whFullMode #more-whmap .card > h3,body.whFullMode #more-whmap .card > div:not(#whMapBox){display:none}' +
+      'body.whFullMode #more-whmap .card > h3,body.whFullMode #more-whmap .card > div:not(#whMapBox):not(#whPanel):not(.wh-keep){display:none}' +
       'body.whFullMode #whMapBox{display:block}' +
-      'body.whFullMode #whMapBox svg{width:100%!important;max-height:calc(100vh - 70px)}';
+      'body.whFullMode #whMapBox svg{width:100%!important;height:auto!important;max-height:calc(100vh - 120px)!important;display:block;margin:0 auto}' +
+      'body.whFullMode #whMapBox{scroll-margin-top:64px}' +
+      'body.whFullMode #whFullBtn{display:none!important}' +
+      'body.whFullMode #whPanel{display:block!important;position:fixed;left:8px;right:8px;bottom:8px;z-index:100016;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:0;max-height:36vh;overflow:auto;box-shadow:0 -6px 20px rgba(0,0,0,.18)}' +
+      'body.whFullMode #whUnplaced{display:none!important}';
     document.head.appendChild(st);
   }
 
@@ -598,7 +618,7 @@
   const __open = window.openWaybillView;
   window.openWaybillView = function (id) {
     __open(id);
-    const ov = document.body.lastElementChild; if (!ov || ov.querySelector('#wvDelete')) return;
+    let ov = null; { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && el.style.zIndex === '100003' && el.querySelector('#wvClose')) { ov = el; break; } } } if (!ov || ov.querySelector('#wvDelete')) return;
     const close = ov.querySelector('#wvClose'); if (!close) return;
     const del = document.createElement('button'); del.id = 'wvDelete'; del.className = 'btn btn-outline'; del.style.cssText = 'flex:1;color:#b91c1c;border-color:#fca5a5'; del.textContent = '🗑️ حذف حواله';
     del.onclick = () => removeWaybillCompletely(id, () => ov.remove());
@@ -1734,7 +1754,8 @@
     let lowN = lows;
     if (!lowN && state.settings && state.settings.minStock) {
       lowN = (state.items || []).filter(i => {
-        const min = Number((state.settings.minStock || {})[i.size]) || 0;
+        const msx = (state.settings.minStock || {});
+        const min = Math.max(Number(msx[i.size]) || 0, Number(msx['#' + (i.code || '')]) || 0);
         return min > 0 && (Number(i.stockM2)||0) < min;
       }).length;
     }
@@ -2769,558 +2790,4 @@ window.unitToCartons_ = unitToCartons_;
       else if (!deferred) ensureBtn().style.display = 'block';
     }, 2500);
   });
-})();
-
-/* ===== ستاره: نبض انبار (ویژگی جدید و باحال) ===== */
-(function () {
-  if (window.__starPulseInstalled) return;
-  window.__starPulseInstalled = true;
-
-  function todayISO_() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
-
-  function pulseStats_() {
-    const st = window.state || { waybills: [], incomings: [], items: [] };
-    const today = todayISO_();
-    const wbs = st.waybills || [];
-    const todaySales = wbs.filter(w => w.date === today && (w.kind || 'sale') === 'sale');
-    const todayReturns = wbs.filter(w => w.date === today && w.kind === 'return');
-    const openLoad = wbs.filter(w => (w.kind || 'sale') === 'sale' && (w.items || []).some(l => (Number(l.cartons) || 0) - (Number(l.loaded) || 0) > 0.001)).length;
-    let cartons = 0, m2 = 0;
-    todaySales.forEach(w => (w.items || []).forEach(l => {
-      const it = (st.items || []).find(i => i.id === l.itemId) || {};
-      const c = Number(l.cartons) || 0;
-      cartons += c;
-      m2 += c * (Number(it.m2PerCarton) || 0);
-    }));
-    const ins = (st.incomings || []).filter(r => r.date === today && !r.archived).length;
-    const activeItems = (st.items || []).filter(i => !i.archived).length;
-    const stockM2 = (st.items || []).filter(i => !i.archived).reduce((s, i) => s + (Number(i.stockM2) || 0), 0);
-    return {
-      todaySales: todaySales.length,
-      todayReturns: todayReturns.length,
-      openLoad,
-      cartons: Math.round(cartons * 100) / 100,
-      m2: Math.round(m2 * 100) / 100,
-      ins,
-      activeItems,
-      stockM2: Math.round(stockM2)
-    };
-  }
-
-  function moodLine_(s) {
-    if (s.openLoad > 3) return 'امروز شلوغه — چند تا بارگیری هنوز مونده';
-    if (s.openLoad > 0) return 'یه کم کار باز داری؛ باهاش کنار بیا';
-    if (s.todaySales === 0 && s.ins === 0) return 'آروم و مرتب — هنوز خبری از امروز نیست';
-    if (s.todaySales >= 5) return 'روز پررونق! انبار داره نفس می‌کشه';
-    return 'همه‌چی تحت کنترل به نظر می‌رسه';
-  }
-
-  function ensureStyles_() {
-    if (document.getElementById('starPulseCSS')) return;
-    const s = document.createElement('style');
-    s.id = 'starPulseCSS';
-    s.textContent = `
-      #starPulseFab {
-        position: fixed; left: 14px; bottom: 78px; z-index: 85;
-        width: 54px; height: 54px; border-radius: 50%;
-        border: 1.5px solid rgba(201,162,39,.55);
-        background: radial-gradient(circle at 30% 25%, #f0d77e, #c9a227 45%, #5c1210 100%);
-        box-shadow: 0 8px 28px rgba(92,18,16,.45), 0 0 0 0 rgba(201,162,39,.4);
-        color: #1a100e; font-size: 22px; cursor: pointer;
-        display: flex; align-items: center; justify-content: center;
-        animation: pulseFab 2.4s ease-in-out infinite;
-      }
-      @keyframes pulseFab {
-        0%, 100% { box-shadow: 0 8px 28px rgba(92,18,16,.45), 0 0 0 0 rgba(201,162,39,.35); transform: scale(1); }
-        50% { box-shadow: 0 10px 32px rgba(92,18,16,.55), 0 0 0 10px rgba(201,162,39,0); transform: scale(1.04); }
-      }
-      #starPulseOverlay {
-        position: fixed; inset: 0; z-index: 200;
-        background: radial-gradient(ellipse at 50% 20%, #5c1210 0%, #1a0c0a 55%, #0a0605 100%);
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        padding: 24px 18px; direction: rtl;
-        opacity: 0; pointer-events: none; transition: opacity .35s ease;
-      }
-      #starPulseOverlay.show { opacity: 1; pointer-events: auto; }
-      .sp-star {
-        width: 88px; height: 88px; margin-bottom: 10px;
-        filter: drop-shadow(0 0 18px rgba(201,162,39,.55));
-        animation: spSpin 8s linear infinite;
-      }
-      @keyframes spSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      .sp-title {
-        font-size: 22px; font-weight: 900; color: #f0d77e;
-        letter-spacing: -0.3px; margin: 0 0 4px;
-        text-shadow: 0 2px 12px rgba(0,0,0,.4);
-      }
-      .sp-mood {
-        color: #e8d48b; font-size: 13px; opacity: .92; margin-bottom: 18px; text-align: center; max-width: 280px; line-height: 1.6;
-      }
-      .sp-grid {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(340px, 92vw);
-      }
-      .sp-card {
-        background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
-        border: 1px solid rgba(201,162,39,.28);
-        border-radius: 16px; padding: 14px 12px; text-align: center;
-        backdrop-filter: blur(8px);
-      }
-      .sp-card .n {
-        font-size: 26px; font-weight: 900; color: #f0d77e;
-        font-variant-numeric: tabular-nums; line-height: 1.1;
-      }
-      .sp-card .l { font-size: 11px; color: #c4a882; margin-top: 4px; }
-      .sp-close {
-        margin-top: 22px; background: transparent; border: 1px solid rgba(201,162,39,.4);
-        color: #e8d48b; border-radius: 999px; padding: 10px 22px; font-size: 13px; cursor: pointer;
-      }
-      .sp-line {
-        width: 120px; height: 2px; margin: 8px 0 14px;
-        background: linear-gradient(90deg, transparent, #c9a227, #f5e6a6, #c9a227, transparent);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #starPulseFab, .sp-star { animation: none !important; }
-      }
-    `;
-    document.head.appendChild(s);
-  }
-
-  function animateNum_(el, to, dur) {
-    const start = performance.now();
-    const from = 0;
-    function frame(t) {
-      const p = Math.min(1, (t - start) / dur);
-      const eased = 1 - Math.pow(1 - p, 3);
-      const val = from + (to - from) * eased;
-      el.textContent = (Math.abs(to - Math.round(to)) < 0.001)
-        ? String(Math.round(val))
-        : (Math.round(val * 10) / 10).toLocaleString('fa-IR');
-      if (p < 1) requestAnimationFrame(frame);
-      else el.textContent = (Math.abs(to - Math.round(to)) < 0.001)
-        ? Number(to).toLocaleString('fa-IR')
-        : Number(to).toLocaleString('fa-IR');
-    }
-    requestAnimationFrame(frame);
-  }
-
-  function openPulse_() {
-    ensureStyles_();
-    let ov = document.getElementById('starPulseOverlay');
-    if (!ov) {
-      ov = document.createElement('div');
-      ov.id = 'starPulseOverlay';
-      document.body.appendChild(ov);
-    }
-    const s = pulseStats_();
-    const logo = (window.LOGO_DATA || './icon-512.png');
-    ov.innerHTML =
-      '<img class="sp-star" src="' + logo + '" alt="ستاره" />' +
-      '<div class="sp-title">نبض انبار</div>' +
-      '<div class="sp-line"></div>' +
-      '<div class="sp-mood">' + moodLine_(s) + '</div>' +
-      '<div class="sp-grid">' +
-        '<div class="sp-card"><div class="n" data-to="' + s.todaySales + '">0</div><div class="l">حواله امروز</div></div>' +
-        '<div class="sp-card"><div class="n" data-to="' + s.openLoad + '">0</div><div class="l">مانده بارگیری</div></div>' +
-        '<div class="sp-card"><div class="n" data-to="' + s.cartons + '">0</div><div class="l">کارتن خروجی</div></div>' +
-        '<div class="sp-card"><div class="n" data-to="' + s.m2 + '">0</div><div class="l">متر مربع امروز</div></div>' +
-        '<div class="sp-card"><div class="n" data-to="' + s.ins + '">0</div><div class="l">ورودی امروز</div></div>' +
-        '<div class="sp-card"><div class="n" data-to="' + s.activeItems + '">0</div><div class="l">کالای فعال</div></div>' +
-      '</div>' +
-      '<button type="button" class="sp-close" id="spClose">بستن</button>';
-    ov.classList.add('show');
-    ov.querySelectorAll('.sp-card .n').forEach((el, i) => {
-      const to = Number(el.getAttribute('data-to')) || 0;
-      setTimeout(() => animateNum_(el, to, 900), 120 + i * 70);
-    });
-    ov.querySelector('#spClose').onclick = () => ov.classList.remove('show');
-    ov.onclick = (e) => { if (e.target === ov) ov.classList.remove('show'); };
-  }
-
-  function mountFab_() {
-    ensureStyles_();
-    if (document.getElementById('starPulseFab')) return;
-    const btn = document.createElement('button');
-    btn.id = 'starPulseFab';
-    btn.type = 'button';
-    btn.title = 'نبض انبار';
-    btn.setAttribute('aria-label', 'نبض انبار');
-    btn.textContent = '✦';
-    btn.onclick = openPulse_;
-    document.body.appendChild(btn);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountFab_);
-  } else {
-    mountFab_();
-  }
-  window.openStarPulse = openPulse_;
-})();
-
-/* ===== نشان روز — مهر طلایی یکتای هر روز (ویژگی خاص) ===== */
-(function () {
-  if (window.__daySigilInstalled) return;
-  window.__daySigilInstalled = true;
-
-  function dayKey_() {
-    const d = new Date();
-    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  }
-
-  function mulberry32_(a) {
-    return function () {
-      let t = a += 0x6D2B79F5;
-      t = Math.imul(t ^ t >>> 15, t | 1);
-      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
-
-  function brandPalette_() {
-    const isAmin = /امین|amin/i.test(document.title || '') || /amin/i.test(location.pathname || '');
-    return isAmin
-      ? { deep: '#101012', mid: '#1a1a22', gold: '#c9a227', bright: '#f0d77e', soft: '#e9c46a', name: 'AMIN' }
-      : { deep: '#5c1210', mid: '#3a1612', gold: '#c9a227', bright: '#f0d77e', soft: '#e8d48b', name: 'SETAREH' };
-  }
-
-  function drawSigil_(canvas, size, seed) {
-    const ctx = canvas.getContext('2d');
-    const s = size;
-    canvas.width = s;
-    canvas.height = s;
-    const rnd = mulberry32_(seed);
-    const p = brandPalette_();
-    ctx.clearRect(0, 0, s, s);
-
-    // outer disc
-    const cx = s / 2, cy = s / 2, R = s * 0.46;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fillStyle = p.deep;
-    ctx.fill();
-
-    // rings
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * (0.92 - i * 0.08), 0, Math.PI * 2);
-      ctx.strokeStyle = i === 1 ? p.bright : p.gold;
-      ctx.globalAlpha = 0.55 + i * 0.15;
-      ctx.lineWidth = s * (0.008 + i * 0.003);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // radial ticks driven by seed
-    const ticks = 12 + Math.floor(rnd() * 10);
-    for (let i = 0; i < ticks; i++) {
-      const ang = (i / ticks) * Math.PI * 2 + rnd() * 0.04;
-      const r0 = R * (0.72 + rnd() * 0.06);
-      const r1 = R * (0.88 + rnd() * 0.04);
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
-      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
-      ctx.strokeStyle = p.soft;
-      ctx.globalAlpha = 0.35 + rnd() * 0.4;
-      ctx.lineWidth = s * 0.006;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // inner polygon
-    const sides = 5 + Math.floor(rnd() * 3); // 5..7
-    const rot = rnd() * Math.PI;
-    const rPoly = R * (0.42 + rnd() * 0.08);
-    ctx.beginPath();
-    for (let i = 0; i <= sides; i++) {
-      const ang = rot + (i / sides) * Math.PI * 2;
-      const x = cx + Math.cos(ang) * rPoly;
-      const y = cy + Math.sin(ang) * rPoly;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.strokeStyle = p.bright;
-    ctx.lineWidth = s * 0.012;
-    ctx.stroke();
-
-    // star-ish inner
-    const spikes = sides;
-    ctx.beginPath();
-    for (let i = 0; i < spikes * 2; i++) {
-      const ang = rot + (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
-      const rr = (i % 2 === 0) ? rPoly * 0.55 : rPoly * 0.22;
-      const x = cx + Math.cos(ang) * rr;
-      const y = cy + Math.sin(ang) * rr;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = p.gold;
-    ctx.globalAlpha = 0.85;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = p.bright;
-    ctx.lineWidth = s * 0.008;
-    ctx.stroke();
-
-    // center dot
-    ctx.beginPath();
-    ctx.arc(cx, cy, s * 0.03, 0, Math.PI * 2);
-    ctx.fillStyle = p.bright;
-    ctx.fill();
-
-    // micro text ring concept (latin brand mark)
-    ctx.fillStyle = p.soft;
-    ctx.globalAlpha = 0.7;
-    ctx.font = 'bold ' + Math.floor(s * 0.055) + 'px Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(p.name, cx, cy + R * 0.62);
-    ctx.globalAlpha = 1;
-  }
-
-  function sigilDataUrl_(size) {
-    const c = document.createElement('canvas');
-    drawSigil_(c, size || 256, dayKey_() ^ 0x5E7A9E);
-    return c.toDataURL('image/png');
-  }
-
-  function ensureStyles_() {
-    if (document.getElementById('daySigilCSS')) return;
-    const s = document.createElement('style');
-    s.id = 'daySigilCSS';
-    s.textContent = `
-      #daySigilCeremony {
-        position: fixed; inset: 0; z-index: 300;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        background: radial-gradient(ellipse at 50% 40%, rgba(80,30,20,.55), rgba(0,0,0,.88) 70%);
-        opacity: 0; pointer-events: none; transition: opacity .4s ease;
-        direction: rtl; padding: 24px;
-      }
-      #daySigilCeremony.show { opacity: 1; pointer-events: auto; }
-      #daySigilCeremony .ds-seal {
-        width: min(42vw, 180px); height: min(42vw, 180px);
-        border-radius: 50%;
-        box-shadow: 0 0 0 0 rgba(201,162,39,.5), 0 20px 50px rgba(0,0,0,.5);
-        animation: dsStamp .75s cubic-bezier(.15,1.6,.3,1) both;
-      }
-      @keyframes dsStamp {
-        0% { transform: scale(1.35) rotate(-8deg); opacity: 0; filter: blur(4px); }
-        60% { transform: scale(0.96) rotate(2deg); opacity: 1; filter: blur(0); }
-        100% { transform: scale(1) rotate(0); }
-      }
-      #daySigilCeremony .ds-title {
-        margin-top: 18px; color: #f0d77e; font-weight: 900; font-size: 20px;
-        letter-spacing: -0.3px; text-shadow: 0 2px 16px rgba(0,0,0,.5);
-      }
-      #daySigilCeremony .ds-sub {
-        margin-top: 6px; color: #e8d48b; font-size: 13px; opacity: .9; text-align: center; max-width: 280px; line-height: 1.6;
-      }
-      #daySigilCeremony .ds-no {
-        margin-top: 14px; padding: 8px 16px; border-radius: 999px;
-        border: 1px solid rgba(201,162,39,.45); color: #f0d77e; font-weight: 800; font-size: 14px;
-        background: rgba(0,0,0,.25);
-      }
-      #daySigilFab {
-        position: fixed; right: 14px; bottom: 78px; z-index: 84;
-        width: 46px; height: 46px; border-radius: 50%; padding: 0; border: 1px solid rgba(201,162,39,.4);
-        background: rgba(12,8,7,.55); backdrop-filter: blur(10px);
-        box-shadow: 0 8px 24px rgba(0,0,0,.35); cursor: pointer; overflow: hidden;
-      }
-      #daySigilFab img { width: 100%; height: 100%; display: block; }
-      @media (prefers-reduced-motion: reduce) {
-        #daySigilCeremony .ds-seal { animation: none !important; }
-      }
-    `;
-    document.head.appendChild(s);
-  }
-
-
-  // —— صدای مهر طلایی (ساخت داخل مرورگر، بدون فایل) ——
-  function playStampSound_() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = playStampSound_._ctx || (playStampSound_._ctx = new AC());
-      if (ctx.state === 'suspended') ctx.resume();
-      const t0 = ctx.currentTime;
-      const master = ctx.createGain();
-      master.gain.value = 0.85;
-      master.connect(ctx.destination);
-
-      function tone(type, f0, f1, tStart, attack, dur, peak, dest) {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = type;
-        o.frequency.setValueAtTime(Math.max(20, f0), tStart);
-        if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), tStart + dur);
-        g.gain.setValueAtTime(0.0001, tStart);
-        g.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak), tStart + attack);
-        g.gain.exponentialRampToValueAtTime(0.0001, tStart + dur);
-        o.connect(g); g.connect(dest || master);
-        o.start(tStart); o.stop(tStart + dur + 0.02);
-      }
-
-      // 1) deep wax/wood body
-      tone('sine', 110, 38, t0, 0.01, 0.32, 0.62, master);
-      tone('sine', 55, 28, t0, 0.012, 0.38, 0.35, master);
-
-      // 2) metallic impact + harmonic shimmer
-      tone('triangle', 740, 310, t0 + 0.008, 0.008, 0.28, 0.28, master);
-      tone('triangle', 1180, 520, t0 + 0.012, 0.01, 0.34, 0.16, master);
-      tone('sine', 1560, 880, t0 + 0.018, 0.015, 0.42, 0.11, master);
-
-      // 3) gold ring linger (the pretty part)
-      tone('sine', 1320, 990, t0 + 0.04, 0.03, 0.55, 0.09, master);
-      tone('sine', 1980, 1480, t0 + 0.05, 0.04, 0.62, 0.05, master);
-
-      // 4) soft second press (seal settles)
-      tone('sine', 70, 36, t0 + 0.14, 0.02, 0.22, 0.18, master);
-
-      // 5) paper/wax noise texture
-      const nLen = Math.floor(ctx.sampleRate * 0.16);
-      const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
-      const nData = nBuf.getChannelData(0);
-      for (let i = 0; i < nLen; i++) {
-        const env = Math.pow(1 - i / nLen, 1.6);
-        nData[i] = (Math.random() * 2 - 1) * env;
-      }
-      const noise = ctx.createBufferSource();
-      noise.buffer = nBuf;
-      const nF = ctx.createBiquadFilter();
-      nF.type = 'bandpass';
-      nF.frequency.setValueAtTime(900, t0);
-      nF.frequency.exponentialRampToValueAtTime(1600, t0 + 0.1);
-      nF.Q.value = 0.9;
-      const nG = ctx.createGain();
-      nG.gain.setValueAtTime(0.0001, t0);
-      nG.gain.exponentialRampToValueAtTime(0.22, t0 + 0.012);
-      nG.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
-      noise.connect(nF); nF.connect(nG); nG.connect(master);
-      noise.start(t0); noise.stop(t0 + 0.17);
-
-      // 6) tiny air click at start
-      const cLen = Math.floor(ctx.sampleRate * 0.025);
-      const cBuf = ctx.createBuffer(1, cLen, ctx.sampleRate);
-      const cData = cBuf.getChannelData(0);
-      for (let i = 0; i < cLen; i++) cData[i] = (Math.random() * 2 - 1) * (1 - i / cLen);
-      const click = ctx.createBufferSource();
-      click.buffer = cBuf;
-      const cF = ctx.createBiquadFilter();
-      cF.type = 'highpass';
-      cF.frequency.value = 2500;
-      const cG = ctx.createGain();
-      cG.gain.value = 0.12;
-      click.connect(cF); cF.connect(cG); cG.connect(master);
-      click.start(t0); click.stop(t0 + 0.03);
-    } catch (e) {}
-  }
-
-  function showCeremony_(opts) {
-    ensureStyles_();
-    let el = document.getElementById('daySigilCeremony');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'daySigilCeremony';
-      document.body.appendChild(el);
-    }
-    const url = sigilDataUrl_(320);
-    const title = (opts && opts.title) || 'نشان امروز ثبت شد';
-    const sub = (opts && opts.sub) || 'این مهر فقط برای امروز است و روی سندهای امروز می‌نشیند';
-    const no = (opts && opts.no) ? ('شماره: ' + opts.no) : '';
-    el.innerHTML =
-      '<img class="ds-seal" src="' + url + '" alt="نشان روز" />' +
-      '<div class="ds-title">' + title + '</div>' +
-      '<div class="ds-sub">' + sub + '</div>' +
-      (no ? '<div class="ds-no">' + no + '</div>' : '');
-    el.classList.add('show');
-    try { playStampSound_(); } catch (e) {}
-    const close = () => el.classList.remove('show');
-    el.onclick = close;
-    setTimeout(close, 2800);
-  }
-
-  function mountFab_() {
-    ensureStyles_();
-    if (document.getElementById('daySigilFab')) return;
-    const btn = document.createElement('button');
-    btn.id = 'daySigilFab';
-    btn.type = 'button';
-    btn.title = 'نشان امروز';
-    btn.innerHTML = '<img alt="نشان" src="' + sigilDataUrl_(96) + '" />';
-    btn.onclick = () => showCeremony_({ title: 'نشان امروز', sub: 'هر روز یک مهر یکتا — امضای بصری انبار شما' });
-    document.body.appendChild(btn);
-  }
-
-  // Inject seal into print HTML when possible
-  const _build = () => window.buildReceiptHtml;
-  function wrapPrintBuilders_() {
-    if (typeof window.buildReceiptHtml !== 'function' || window.buildReceiptHtml.__sigil) return;
-    const orig = window.buildReceiptHtml;
-    window.buildReceiptHtml = function (wb, isLoading) {
-      let html = orig.apply(this, arguments);
-      try {
-        const seal = sigilDataUrl_(120);
-        const badge =
-          '<div style="position:absolute;left:12px;bottom:12px;width:64px;height:64px;opacity:0.92">' +
-          '<img src="' + seal + '" style="width:64px;height:64px;display:block" alt="seal" />' +
-          '</div>';
-        if (html.indexOf('class="doc-print"') >= 0) {
-          html = html.replace('class="doc-print"', 'class="doc-print" data-day-sigil="1"');
-          html = html.replace('printShellClose_()', '') // no-op safety
-          // insert before final closing of outer relative container
-          html = html.replace(
-            /(<div class="doc-print"[^>]*>)/,
-            '$1<div style="position:relative">'
-          );
-          // simpler: append seal near end before last closing divs
-          const inject = '<div style="text-align:left;padding:0 14px 10px"><img src="' + seal + '" style="width:58px;height:58px;opacity:.9" alt="نشان روز" /></div>';
-          html = html.replace('</div></div>', inject + '</div></div>');
-        }
-      } catch (e) {}
-      return html;
-    };
-    window.buildReceiptHtml.__sigil = true;
-  }
-
-  // Ceremony after successful waybill save
-  function wrapSaveWaybill_() {
-    if (typeof window.saveWaybill !== 'function' || window.saveWaybill.__sigil) return;
-    const orig = window.saveWaybill;
-    window.saveWaybill = function () {
-      const before = (window.state && window.state.waybills && window.state.waybills.length) || 0;
-      const r = orig.apply(this, arguments);
-      try {
-        const after = (window.state && window.state.waybills && window.state.waybills.length) || 0;
-        if (after > before) {
-          const wb = window.state.waybills[0];
-          showCeremony_({
-            title: 'حواله مهر شد',
-            sub: 'نشان امروز روی مسیر چاپ این سند نشسته است',
-            no: wb && wb.no
-          });
-        }
-      } catch (e) {}
-      return r;
-    };
-    window.saveWaybill.__sigil = true;
-  }
-
-  function boot_() {
-    mountFab_();
-    wrapPrintBuilders_();
-    wrapSaveWaybill_();
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot_);
-  else boot_();
-  // late wrap (app.js may define save later)
-  setTimeout(wrapSaveWaybill_, 800);
-  setTimeout(wrapPrintBuilders_, 800);
-  setTimeout(wrapSaveWaybill_, 2000);
-  setTimeout(wrapPrintBuilders_, 2000);
-
-  window.showDaySigil = showCeremony_;
-  window.daySigilDataUrl = sigilDataUrl_;
 })();
