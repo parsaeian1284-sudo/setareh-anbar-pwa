@@ -2944,3 +2944,270 @@ body.theme-dark .toast {
   -webkit-backdrop-filter: blur(14px) !important;
   background: rgba(40, 18, 14, 0.75) !important;
 }
+
+/* =========================================================
+   v5.5.1 — لایهٔ یکپارچه‌سازی طراحی (Setareh Sigil Unified)
+   هدف: حذف نشتی رنگ‌های سرد/سورمه‌ای از نسخه‌های قدیمی
+   و رساندن کل برنامه به یک پالت واحد: قهوه‌ی تلخ گرم + عنابی + طلایی
+   این لایه آخرین لایه است و بر همه‌ی لایه‌های قبلی غالب می‌شود.
+   ========================================================= */
+
+/* ---- ۱) توکن‌های حالت شب: گرم (به‌جای سرمه‌ای سرد نسخه‌های قدیمی) ---- */
+body.theme-dark {
+  --paper: #0d0908;
+  --surface: #1a1210;
+  --surface-2: #221612;
+  --line: rgba(201, 162, 39, 0.20);
+  --line-strong: rgba(201, 162, 39, 0.34);
+  --ink: #f5ebe6;
+  --ink-2: #d4c4b8;
+  --ink-3: #ab9384;
+  --muted: #ab9384;
+  --brand-text: #f0d77e;
+  --brand-tint: rgba(201, 162, 39, 0.10);
+  --bg: #0d0908;
+  --card: #1a1210;
+  --text: #f5ebe6;
+  --text-2: #d4c4b8;
+  --border: rgba(201, 162, 39, 0.20);
+  color-scheme: dark;
+}
+
+/* ---- ۲) توکن‌های حالت روز: کاغذ گرم (اصلاح نشتی --bg تیرهٔ لایهٔ v5.5) ---- */
+body:not(.theme-dark) {
+  --paper: #f7f3ed;
+  --surface: #fffdf9;
+  --surface-2: #f3ece1;
+  --line: #e7dccd;
+  --line-strong: #d9c9b4;
+  --ink: #241a15;
+  --ink-2: #5d4e43;
+  --ink-3: #8a7666;
+  --muted: #8a7666;
+  --brand-text: #5c1210;
+  --brand-tint: rgba(125, 37, 25, 0.07);
+  --bg: #f7f3ed;
+  --card: #fffdf9;
+  --text: #241a15;
+  --text-2: #5d4e43;
+  --border: rgba(125, 37, 25, 0.16);
+  color-scheme: light;
+}
+
+/* ---- ۳) رفع نشتی رنگ‌های سرد در حالت شب ---- */
+body.theme-dark .load-bar { background: #2a1d16 !important; }
+body.theme-dark .load-bar.empty > span { background: #7a6a5e; }
+body.theme-dark .muted { color: #ab9384 !important; }
+body.theme-dark .empty { color: #ab9384 !important; }
+
+body.theme-dark .voice-hint {
+  background: #221612 !important;
+  border: 1px solid rgba(201, 162, 39, 0.28) !important;
+  color: #f5ebe6 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.theme-dark .today-queue {
+  background: linear-gradient(180deg, #26150f 0%, #1a100e 65%) !important;
+  border-color: rgba(201, 162, 39, 0.45) !important;
+}
+body.theme-dark .tq-card {
+  background: linear-gradient(160deg, #241512, #1a100e) !important;
+  border-color: rgba(201, 162, 39, 0.22) !important;
+}
+body.theme-dark .tq-card .l,
+body.theme-dark .tq-item .meta { color: #ab9384 !important; }
+body.theme-dark .tq-item { border-color: rgba(201, 162, 39, 0.13) !important; }
+
+body.theme-dark .cust-suggest {
+  background: #1a1210 !important;
+  border-color: rgba(201, 162, 39, 0.26) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+body.theme-dark .cust-suggest div {
+  border-color: rgba(201, 162, 39, 0.12) !important;
+  color: #f5ebe6 !important;
+}
+body.theme-dark .cust-suggest div:hover,
+body.theme-dark .cust-suggest div:active { background: rgba(201, 162, 39, 0.12) !important; }
+
+body.theme-dark .pin-box {
+  background: #1a1210 !important;
+  color: #f5ebe6 !important;
+  border: 1px solid rgba(201, 162, 39, 0.26) !important;
+  border-bottom: none !important;
+}
+body.theme-dark .share-box {
+  background: #221612 !important;
+  border-color: rgba(201, 162, 39, 0.42) !important;
+  color: #f5ebe6 !important;
+}
+
+/* کارت و نوبار: مرزهای طلایی گرم (جایگزین سرمه‌ای قدیمی) */
+body.theme-dark .card { border-color: rgba(201, 162, 39, 0.22) !important; }
+body.theme-dark .bottom-nav,
+body.theme-dark .nav-bar { border-top-color: rgba(201, 162, 39, 0.24) !important; }
+body.theme-dark .nav-btn { color: #ab9384 !important; }
+body.theme-dark .nav-btn.active { color: #f0d77e !important; }
+body.theme-dark .btn-outline {
+  background: rgba(201, 162, 39, 0.07) !important;
+  border-color: rgba(201, 162, 39, 0.4) !important;
+  color: #e8d48b !important;
+}
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea { border-color: rgba(201, 162, 39, 0.28) !important; }
+
+/* ---- ۴) پرداخت نهایی: فوکوس، انتخاب متن، اسکرول‌بار ---- */
+body.theme-dark ::selection { background: rgba(201, 162, 39, 0.32); color: #fff8e7; }
+body.theme-dark :focus-visible { outline: 2px solid #c9a227 !important; outline-offset: 2px; }
+body:not(.theme-dark) ::selection { background: rgba(201, 162, 39, 0.35); color: #241a15; }
+body.theme-dark .table-wrap::-webkit-scrollbar-thumb,
+body.theme-dark ::-webkit-scrollbar-thumb { background: rgba(201, 162, 39, 0.3); border-radius: 8px; }
+body.theme-dark .table-wrap::-webkit-scrollbar-track,
+body.theme-dark ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); }
+
+/* ---- ۵) خنثی‌سازی قاعدهٔ سرمه‌ایی نسخهٔ «تم شب پرکنتراست» (خط ۱۹۸۰) ----
+   آن قاعده با انتخاب‌گر button:not(...) بر همهٔ دکمه‌ها/ورودی‌ها سرمه‌ای می‌داد.
+   این‌جا با همان سطح تخصص و در پایان فایل، پالت گرم جایگزین می‌شود. ---- */
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea,
+body.theme-dark button:not(.btn-primary):not(.btn-danger) {
+  background: rgba(26, 18, 16, 0.92) !important;
+  color: var(--ink) !important;
+  border-color: rgba(201, 162, 39, 0.28) !important;
+}
+body.theme-dark button.chip {
+  background: linear-gradient(160deg, #241512, #1a100e) !important;
+  border-color: rgba(201, 162, 39, 0.3) !important;
+  color: #e8d48b !important;
+}
+body.theme-dark button.chip.active {
+  background: linear-gradient(135deg, #c9a227, #a8841c) !important;
+  color: #1a100e !important;
+  border-color: transparent !important;
+  font-weight: 800 !important;
+}
+body.theme-dark .bottom-nav button.nav-btn { background: transparent !important; }
+body.theme-dark .bottom-nav button.nav-btn.active {
+  background: rgba(201, 162, 39, 0.14) !important;
+  color: #f0d77e !important;
+}
+body.theme-dark button.quick-tool-btn {
+  background: linear-gradient(160deg, #241512, #1a100e) !important;
+  border: 1px solid rgba(201, 162, 39, 0.26) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3) !important;
+}
+body.theme-dark button.btn-outline {
+  background: rgba(201, 162, 39, 0.07) !important;
+  border: 1.5px solid rgba(201, 162, 39, 0.42) !important;
+  color: #e8d48b !important;
+}
+body.theme-dark button.btn-gold {
+  background: linear-gradient(135deg, #e8d48b, #c9a227) !important;
+  color: #1a100e !important;
+}
+body.theme-dark button.close-modal {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--ink) !important;
+}
+body.theme-dark section#cloudPanel button#cloudLoginBtn,
+body.theme-dark section#cloudPanel button#cloudPullBtn {
+  background: linear-gradient(135deg, #7d2519, #5c1210) !important;
+  color: #fff !important;
+}
+body.theme-dark section#cloudPanel button#cloudPushBtn {
+  background: linear-gradient(135deg, #1f7a4d, #155c39) !important;
+  color: #fff !important;
+}
+body.theme-dark section#cloudPanel button#cloudLogoutBtn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--ink) !important;
+}
+
+/* ---- ۶) سطوح باقی‌ماندهٔ سرمه‌ای ---- */
+body.theme-dark table,
+body.theme-dark .table-wrap,
+body.theme-dark .table-container {
+  background: #170f0d !important;
+  color: var(--ink) !important;
+  border-color: rgba(201, 162, 39, 0.22) !important;
+}
+body.theme-dark #seasonBanner {
+  background: rgba(201, 162, 39, 0.1) !important;
+  border-color: rgba(201, 162, 39, 0.32) !important;
+  color: var(--ink) !important;
+}
+body.theme-dark .swipe-strip td {
+  background: linear-gradient(135deg, #3d1810, #1a100e) !important;
+  color: var(--ink) !important;
+}
+body.theme-dark .settings-search {
+  background: rgba(26, 18, 16, 0.92) !important;
+  color: var(--ink) !important;
+}
+body.theme-dark .settings-search * { color: inherit !important; }
+body.theme-dark .foldHead {
+  background: linear-gradient(160deg, #241512, #1a100e) !important;
+  color: #f0d77e !important;
+  border-color: rgba(201, 162, 39, 0.2) !important;
+}
+
+/* ---- ۷) کنتراست متن بنر پشتیبان ---- */
+body.theme-dark .backup-banner { color: #f0d77e !important; }
+body.theme-dark .backup-banner div { color: #f0d77e !important; }
+body.theme-dark .backup-banner button.btn-outline {
+  background: rgba(201, 162, 39, 0.12) !important;
+  color: #f5e6a6 !important;
+}
+
+/* ---- ۸) آخرین لکه‌های سرد ---- */
+body.theme-dark section#cloudPanel #cloudStatus {
+  background: rgba(26, 18, 16, 0.9) !important;
+  color: #d4c4b8 !important;
+  border: 1px solid rgba(201, 162, 39, 0.22) !important;
+}
+body.theme-dark option { background: #1a1210 !important; color: #f5ebe6 !important; }
+
+/* ---- ۹) پنل ابری وقتی به کارت تنظیمات منتقل می‌شود (تخصص برابر، پایان فایل) ---- */
+body.theme-dark .cloud-settings-card #cloudPanel #cloudStatus,
+body.theme-dark #cloudSettingsCloudCard #cloudPanel #cloudStatus,
+body.theme-dark section#cloudPanel div#cloudStatus {
+  background: rgba(26, 18, 16, 0.9) !important;
+  color: #d4c4b8 !important;
+  border: 1px solid rgba(201, 162, 39, 0.22) !important;
+}
+
+/* ---- ۱۰) یکسان‌سازی حالت روز: کارت‌هایی که قاعده‌شان بدون scope تیره شده ---- */
+body:not(.theme-dark) .uni-search-card {
+  background: #fffdf9 !important;
+  border: 1px solid #e7dccd !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.06) !important;
+}
+body:not(.theme-dark) .backup-banner {
+  background: linear-gradient(135deg, #fdf3d7, #f8e7b8) !important;
+  border: 1px solid rgba(201, 162, 39, 0.55) !important;
+  color: #5c1210 !important;
+}
+body:not(.theme-dark) .backup-banner div { color: #5c1210 !important; }
+body:not(.theme-dark) .backup-banner button.btn-outline {
+  background: #fffdf9 !important;
+  color: #5c1210 !important;
+  border-color: rgba(92, 18, 16, 0.35) !important;
+}
+body:not(.theme-dark) .inv-swipe-hint { color: #8a7666 !important; }
+body:not(.theme-dark) input[type="color"] {
+  border-radius: 10px;
+  border: 1.5px solid #d9c9b4;
+  padding: 2px;
+  background: #fffdf9;
+}
+
+/* ---- ۱۱) ناوبری پایینی شب کمی مات‌تر برای خوانایی ---- */
+body.theme-dark .bottom-nav {
+  background: rgba(14, 9, 8, 0.9) !important;
+  backdrop-filter: blur(22px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.4) !important;
+}
