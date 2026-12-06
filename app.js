@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '5.9.3';
+const APP_VERSION = '5.9.4';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -599,49 +599,89 @@ const APP_VERSION = '5.9.3';
         '<label>دلیل تغییر موجودی (هنگام تغییر مقدار الزامی است)</label><input data-k="auditReason" placeholder="مثلاً شمارش مجدد / شکستگی" />' +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="eiSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="eiCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
+      if (typeof digitsLatin_ === 'function') digitsLatin_(ov);
       const fld = k => ov.querySelector('[data-k="' + k + '"]');
       ov.querySelector('#eiCancel').onclick = () => ov.remove();
       ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
 
-      // زنجیرهٔ محاسبه: نرخ/سایز/برگ/موجودی → کارتن و برگ نمایشی (متراژ کل همان می‌ماند)
-      const refreshSplit = () => {
-        const size = fld('size').value.trim();
-        const sheetsRaw = fld('sheetsPerCarton').value.trim();
-        const hint = fld('sheetsHint');
-        if (sheetsRaw !== '') {
-          const m = m2PerCartonFromSheets_(sheetsRaw, size);
-          if (m > 0) {
-            fld('m2PerCarton').value = m;
-            hint.textContent = '= ' + faNum(m, 4) + ' متر مربع در هر کارتن (از سایز ' + size.replace(/\*/g, '×') + ')';
-          } else {
-            hint.textContent = 'برای محاسبه‌ی متراژ کارتن، سایز را مثل 60×60 وارد کنید';
-          }
-        } else {
-          hint.textContent = '';
-        }
-        const rate = Math.max(0, Number(fld('m2PerCarton').value) || 0);
-        const split = Calc.splitStock(Math.max(0, Number(fld('stockM2').value) || 0), rate, sheetM2(size));
-        fld('cartonsVirt').value = String(split.cartons);
-        fld('sheetsVirt').value = String(split.sheets);
+      // زنجیرهٔ محاسبه دوطرفه:
+      // - تغییر متراژ/نرخ/سایز/برگ‌در‌کارتن → کارتن و برگ نمایشی
+      // - تغییر کارتن یا برگ اضافه → متراژ موجود به‌روز می‌شود
+      const numVal = (el) => {
+        if (!el) return 0;
+        const raw = toLatinDigits_(String(el.value || '').trim());
+        const n = parseFloat(raw);
+        return isFinite(n) ? n : 0;
       };
-      ['sheetsPerCarton', 'size', 'stockM2'].forEach(k => fld(k).addEventListener('input', refreshSplit));
+      let syncingEdit_ = false;
+      const refreshSplit = (from) => {
+        if (syncingEdit_) return;
+        syncingEdit_ = true;
+        try {
+          const size = fld('size').value.trim();
+          const sheetsRaw = toLatinDigits_(fld('sheetsPerCarton').value.trim());
+          const hint = fld('sheetsHint');
+          if (sheetsRaw !== '') {
+            const m = m2PerCartonFromSheets_(sheetsRaw, size);
+            if (m > 0) {
+              fld('m2PerCarton').value = String(m);
+              hint.textContent = '= ' + faNum(m, 4) + ' متر مربع در هر کارتن (از سایز ' + size.replace(/\*/g, '×') + ')';
+            } else {
+              hint.textContent = 'برای محاسبه‌ی متراژ کارتن، سایز را مثل 60×60 وارد کنید';
+            }
+          } else if (from !== 'm2PerCarton') {
+            hint.textContent = '';
+          }
+          const rate = Math.max(0, numVal(fld('m2PerCarton')));
+          const area = sheetM2(size);
+          if (from === 'cartonsVirt' || from === 'sheetsVirt') {
+            // کاربر کارتن/برگ را عوض کرده → متراژ کل را از روی آن‌ها بساز
+            if (from === 'cartonsVirt' && !(rate > 0)) {
+              // بدون نرخ نمی‌شود کارتن را به متراژ تبدیل کرد
+            } else {
+              const c = Math.max(0, Math.floor(numVal(fld('cartonsVirt'))));
+              const s = Math.max(0, Math.floor(numVal(fld('sheetsVirt'))));
+              const stock = (c * rate) + (s * (area > 0 ? area : 0));
+              fld('stockM2').value = String(+stock.toFixed(4));
+              fld('cartonsVirt').value = String(c);
+              fld('sheetsVirt').value = String(s);
+            }
+          } else {
+            // متراژ/نرخ/سایز تغییر کرده → کارتن و برگ را از متراژ بساز
+            const stock = Math.max(0, numVal(fld('stockM2')));
+            const split = Calc.splitStock(stock, rate, area);
+            fld('cartonsVirt').value = String(split.cartons);
+            fld('sheetsVirt').value = String(split.sheets);
+          }
+          if (typeof digitsLatin_ === 'function') digitsLatin_(ov);
+        } finally {
+          syncingEdit_ = false;
+        }
+      };
+      ['sheetsPerCarton', 'size', 'stockM2'].forEach(k => fld(k).addEventListener('input', () => refreshSplit(k)));
       fld('m2PerCarton').addEventListener('input', () => {
-        // متراژ کارتن را دستی عوض کردند: برگ در هر کارتن دیگر معتبر نیست و پاک می‌شود
         const hadSheets = fld('sheetsPerCarton').value.trim() !== '';
         fld('sheetsPerCarton').value = '';
-        refreshSplit();
+        refreshSplit('m2PerCarton');
         if (hadSheets) fld('sheetsHint').textContent = 'برگ در هر کارتن پاک شد چون متراژ کارتن را دستی وارد کردید';
       });
+      fld('cartonsVirt').addEventListener('input', () => refreshSplit('cartonsVirt'));
+      fld('sheetsVirt').addEventListener('input', () => refreshSplit('sheetsVirt'));
 
       ov.querySelector('#eiSave').onclick = () => {
         const get = k => fld(k).value.trim();
+        const getNum = k => {
+          const raw = toLatinDigits_(get(k));
+          const n = parseFloat(raw);
+          return isFinite(n) ? n : 0;
+        };
         const code = get('code'), name = get('name');
         if (!code || !name) { toast('کد و نام الزامی است'); return; }
         const newSize = get('size').replace(/\*/g, '×');
-        const rate = Math.max(0, Number(get('m2PerCarton')) || 0);
+        const rate = Math.max(0, getNum('m2PerCarton'));
         const area = sheetM2(newSize);
-        const stockIn = Math.max(0, Number(get('stockM2')) || 0);
-        const cIn = get('cartonsVirt'), sIn = get('sheetsVirt');
+        const stockIn = Math.max(0, getNum('stockM2'));
+        const cIn = toLatinDigits_(get('cartonsVirt')), sIn = toLatinDigits_(get('sheetsVirt'));
         // مقایسه با تفکیکِ همین لحظه: اگر کاربر دست نزده باشد، برابر است
         const split = Calc.splitStock(stockIn, rate, area);
         const cartonsChanged = cIn !== '' && Number(cIn) !== split.cartons;
