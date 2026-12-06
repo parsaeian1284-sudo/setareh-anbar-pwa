@@ -1,1 +1,1 @@
-
+{"name": "CI", "on": {"push": {"branches": ["main"]}, "pull_request": {}}, "jobs": {"verify": {"runs-on": "ubuntu-latest", "steps": [{"uses": "actions/checkout@v4"}, {"uses": "actions/setup-node@v4", "with": {"node-version": "20"}}, {"name": "syntax and unit tests", "run": "npm run verify"}, {"name": "install test deps", "run": "npm install --no-audit --no-fund"}, {"name": "e2e tests", "run": "npm run test:e2e"}]}}}
