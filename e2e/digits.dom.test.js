@@ -49,7 +49,7 @@ function seed(digits) {
       items: [{ itemId: 'i1', name: 'آبادیس', size: '60×60', cartons: 10, m2: 14.4, m2PerCarton: 1.44 }]
     }],
     stockMovements: [], returns: [], drivers: [],
-    settings: { preparer: 'انباردار', address: 'انبار یزد', minStock: {}, insPct: 0, digits }
+         settings: { preparer: 'انباردار', address: 'انبار یزد', minStock: {}, insPct: 0, digits, digitsDefaultV591: true }
   };
 }
 
