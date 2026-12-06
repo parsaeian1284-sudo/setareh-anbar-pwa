@@ -20,7 +20,9 @@
       auditActor: '',
       receiptFooter: 'بار پس از خروج از انبار به عهده خریدار است.',
       smsTemplate: 'جناب {customer}\nحواله بارتون (شماره {no}) *برای تحویل آماده هست، اقدام نمایید*\n\nآدرس انبار: {address}\nلوکیشن: {map}',
-      minStock: {} // size -> number
+      minStock: {}, // size -> number
+      digits: 'en',
+      calendar: 'shamsi'
     };
 
     let state = {
@@ -94,6 +96,16 @@
     let currentLoadWaybillId = null;
     let sigPads = { customer: null, warehouse: null };
 
+    // قابلیت عکس از برنامه حذف شده است؛ عکس‌های باقی‌مانده در داده‌ی قدیمی
+    // پاک می‌شوند تا سهمیه‌ی حافظه آزاد شود (امضاها دست نمی‌خورند).
+    function purgeLegacyPhotos_(target) {
+      try {
+        if (!window.Backup || typeof window.Backup.purgeLegacyPhotos !== 'function') return 0;
+        const r = window.Backup.purgeLegacyPhotos(target);
+        return r && r.removed ? r.removed : 0;
+      } catch (e) { return 0; }
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -105,11 +117,20 @@
     if (!state.settings.minStock) state.settings.minStock = {};
     if (state.settings.letterBg === '#1b2a4a' || state.settings.letterBg === '#1b2a4b') state.settings.letterBg = '#70101f';
     if (state.settings.sizeRowBg === '#dbeafe') delete state.settings.sizeRowBg;
+            // v5.9.1: اعداد پیش‌فرض انگلیسی شد. یک‌بار برای داده‌های قبلی هم اعمال می‌شود؛
+            // بعد از آن، انتخاب خود کاربر در تنظیمات دست‌نخورده می‌ماند.
+            if (!state.settings.digitsDefaultV591) {
+              state.settings.digits = 'en';
+              state.settings.digitsDefaultV591 = true;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            }
     if (state.settings.sizeRowTx === '#8f1d2c') delete state.settings.sizeRowTx;
             if (!Array.isArray(state.incomings)) state.incomings = [];
             if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
             reconcileZeroStockArchive_(true);
             stockAuditBaseline_ = stockSnapshot_();
+            { const removedPhotos = purgeLegacyPhotos_(state);
+              if (removedPhotos) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} } }
             return true;
           }
         }
@@ -128,6 +149,42 @@
       const txt = 'حافظه مصرفی برنامه: ' + kb + ' کیلوبایت (حدود ۵۰۰۰ کیلوبایت ظرفیت مرورگر)';
       if (el) el.textContent = txt;
       return kb;
+    }
+    // پرچم «ذخیره نشد» تا کاربر گمان نکند حواله‌ای که ثبت شده واقعاً ذخیره شده است
+    function markUnsaved_(on, err) {
+      try {
+        const banner = document.getElementById('unsavedBanner');
+        if (on) {
+          localStorage.setItem('setareh_last_save_failed', new Date().toISOString());
+          if (banner) { banner.style.display = 'block'; }
+          else {
+            const b = document.createElement('div');
+            b.id = 'unsavedBanner';
+            b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100050;background:#b42318;color:#fff;padding:10px;text-align:center;font-size:13px;direction:rtl';
+            b.textContent = 'تغییرات ذخیره نشد (حافظه پر است). همین حالا از «پشتیبان» خروجی بگیرید.';
+            document.body.appendChild(b);
+          }
+        } else {
+          localStorage.removeItem('setareh_last_save_failed');
+          if (banner) banner.style.display = 'none';
+        }
+      } catch (e) {}
+    }
+    // حذف پشتیبان‌های خودکار قدیمی؛ اگر چیزی پاک شد، حجم آزادشده (کیلوبایت) برمی‌گردد
+    function pruneOldBackups_() {
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('setareh_backup_before_pull_') === 0) keys.push(k);
+        }
+        if (keys.length <= 1) return '0';
+        keys.sort();                                     // نام‌ها شامل تاریخ ISO هستند
+        const remove = keys.slice(0, keys.length - 1);    // جدیدترین پشتیبان می‌ماند
+        let freed = 0;
+        remove.forEach(k => { freed += String(localStorage.getItem(k) || '').length; localStorage.removeItem(k); });
+        return String(Math.max(1, Math.round(freed / 1024)));
+      } catch (e) { return '0'; }
     }
     function saveState() {
       const previousMovements = Array.isArray(state.stockMovements) ? state.stockMovements.slice() : null;
@@ -158,11 +215,28 @@
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         stockAuditBaseline_ = stockSnapshot_();
+        // اگر قبلاً هشدار «ذخیره نشد» نشان داده شده و حالا ذخیره موفق شد، پاک شود
+        try { if (localStorage.getItem('setareh_last_save_failed')) markUnsaved_(false); } catch (e) {}
+        try { if (typeof scheduleAutoBackup_ === 'function') scheduleAutoBackup_(); } catch (e) {}
       } catch (e) {
         state.stockMovements = previousMovements || [];
         if (e.name === 'QuotaExceededError') {
-          toast('حافظه پر است! عکس‌ها یا داده‌های قدیمی را پاک کنید.');
+          // ۱) پشتیبان‌های خودکار قدیمی پاک می‌شوند  ۲) یک‌بار دیگر تلاش می‌کنیم
+          const freed = pruneOldBackups_();
+          let retried = false;
+          if (freed !== '0') {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); retried = true; } catch (e2) {}
+          }
+          if (retried) {
+            stockAuditBaseline_ = stockSnapshot_();
+            markUnsaved_(false);
+            toast('حافظه پر شده بود؛ پشتیبان قدیمی پاک شد (' + freed + ' کیلوبایت) و اطلاعات ذخیره شد.');
+          } else {
+            markUnsaved_(true, e);
+            toast('اخطار: حافظه پر است و تغییرات ذخیره نشد. پیش از بستن برنامه خروجی پشتیبان بگیرید.');
+          }
         } else {
+          markUnsaved_(true, e);
           toast('خطا در ذخیره: ' + e.message);
         }
       }
@@ -182,10 +256,10 @@
     function openStockMovementHistory() {
       const all = (state.stockMovements || []).slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 500);
       const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100020;display:flex;align-items:flex-end;justify-content:center';
-      overlay.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="color:#8f1d2c;font-size:16px">گردش موجودی کالا</strong><button id="smClose" class="btn btn-outline btn-sm">بستن</button></div>' +
-        '<div style="font-size:12px;color:#6d6058;margin:6px 0">آخرین ۵۰۰ تغییر؛ گردش خودکار از نصب این نسخه به بعد ثبت می‌شود. برای حواله‌های قدیمی، کارتکس هر کالا را ببینید.</div>' +
+      overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100020;display:flex;align-items:flex-end;justify-content:center';
+      overlay.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="color:var(--brand-ink);font-size:16px">گردش موجودی کالا</strong><button id="smClose" class="btn btn-outline btn-sm">بستن</button></div>' +
+        '<div style="font-size:12px;color:var(--muted);margin:6px 0">آخرین ۵۰۰ تغییر؛ گردش خودکار از نصب این نسخه به بعد ثبت می‌شود. برای حواله‌های قدیمی، کارتکس هر کالا را ببینید.</div>' +
         '<input id="smSearch" placeholder="جستجوی کد، نام کالا، دلیل، شماره حواله یا ثبت‌کننده" style="width:100%;margin:6px 0 10px">' +
         '<div id="smRows" style="overflow:auto"></div></div>';
       document.body.appendChild(overlay);
@@ -198,7 +272,7 @@
         const body = rows.map(m => {
           const delta = Number(m.deltaM2) || 0;
           const deltaText = (delta > 0 ? '+' : '') + faNum(delta);
-          let when = '—'; try { when = new Date(m.at).toLocaleString('fa-IR'); } catch (_) {}
+          let when = '—'; try { when = new Date(m.at).toLocaleString(calLocale()); } catch (_) {}
           return '<tr><td>' + esc(when) + '</td><td>' + esc(m.code || '') + '<br>' + esc(m.name || '') + '</td>' +
             '<td>' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="font-weight:700;color:' + (delta >= 0 ? '#15803d' : '#b91c1c') + '">' + deltaText + '</td>' +
             '<td>' + faNum(m.beforeM2 || 0) + ' ← ' + faNum(m.afterM2 || 0) + '</td><td>' + esc(m.reason || '') + '</td>' +
@@ -232,6 +306,76 @@
       if (n == null || isNaN(n)) return en ? '0' : '۰';
       return Number(n).toLocaleString(en ? 'en-US' : 'fa-IR', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
     }
+
+    const FA_DIGIT_CHARS = '۰۱۲۳۴۵۶۷۸۹';
+    const AR_DIGIT_CHARS = '٠١٢٣٤٥٦٧٨٩';
+
+    // هر رقم فارسی/عربی را به لاتین برمی‌گرداند (برای حالت «اعداد انگلیسی»)
+    function toLatinDigits_(str) {
+      return String(str == null ? '' : str)
+        .replace(/[۰-۹٠-٩]/g, ch => {
+          const fa = FA_DIGIT_CHARS.indexOf(ch);
+          if (fa >= 0) return String(fa);
+          const ar = AR_DIGIT_CHARS.indexOf(ch);
+          return ar >= 0 ? String(ar) : ch;
+        })
+        .replace(/\u066B/g, '.')   // ممیز فارسی ٫
+        .replace(/\u066C/g, ',');  // جداکننده‌ی هزارگان ٬
+    }
+    function toFaDigits_(str) {
+      return String(str == null ? '' : str).replace(/[0-9]/g, d => FA_DIGIT_CHARS[+d]);
+    }
+    // عدد یا رشته را با ارقام همان حالتِ انتخابی برمی‌گرداند
+    function digitText_(str) {
+      return digitsAreLatin_() ? toLatinDigits_(str) : toFaDigits_(str);
+    }
+    window.digitText_ = digitText_;
+
+    function digitsAreLatin_() {
+      return !!(state.settings && state.settings.digits === 'en');
+    }
+
+    // در حالت اعداد انگلیسی، هر رقم فارسی که از قالب‌های ثابت یا کتابخانه‌ها جا مانده باشد
+    // به لاتین تبدیل می‌شود تا کل برنامه یکدست بماند.
+    function digitsLatin_(root) {
+      if (!digitsAreLatin_()) return 0;
+      const rootEl = root || (document.body || document.documentElement);
+      if (!rootEl || !rootEl.querySelectorAll) return 0;
+      let changed = 0;
+
+      // متن‌های صفحه
+      try {
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const p = node.parentElement;
+            if (!p) return NodeFilter.FILTER_REJECT;
+            if (/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(p.tagName)) return NodeFilter.FILTER_REJECT;
+            return /[۰-۹٠-٩]/.test(node.nodeValue || '') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+          }
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(node => {
+          const next = toLatinDigits_(node.nodeValue);
+          if (next !== node.nodeValue) { node.nodeValue = next; changed++; }
+        });
+      } catch (e) { /* مرورگرهای قدیمی: بی‌خیال */ }
+
+      // مقدار فیلدها (به‌جز فیلدی که کاربر دارد تایپ می‌کند)
+      try {
+        rootEl.querySelectorAll('input, textarea').forEach(el => {
+          if (el === document.activeElement) return;
+          const type = (el.getAttribute('type') || '').toLowerCase();
+          if (type === 'date' || type === 'password' || type === 'file') return;
+          const val = el.value == null ? '' : el.value;
+          if (/[۰-۹٠-٩]/.test(val)) { el.value = toLatinDigits_(val); changed++; }
+        });
+      } catch (e) {}
+
+      return changed;
+    }
+    window.digitsLatin_ = digitsLatin_;
+    window.toLatinDigits_ = toLatinDigits_;
 
     function faDate(d, withTime = false) {
       try {
@@ -269,9 +413,28 @@
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
 
+    // منطق خالص محاسبات در lib/calc.js است تا قابل تست باشد (test/calc.test.js)
+    const Calc = window.Calc || {};
     function sheetM2(size) {
+      if (typeof Calc.sheetM2 === 'function') return Calc.sheetM2(size);
       const nums = String(size || '').replace(/[*xX]/g, '×').split('×').map(s => parseFloat(String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))));
       return nums.length === 2 && nums[0] > 0 && nums[1] > 0 ? +(nums[0] * nums[1] / 10000).toFixed(4) : 0;
+    }
+    // متراژ یک سطر حواله: اولویت با نرخ ثبت‌شده در همان سطر
+    function lineM2_(line, item) {
+      if (!(Number(line && line.m2PerCarton) > 0) && Number(line && line.m2) > 0) return Number(line.m2);
+      if (typeof Calc.lineTotalM2 === 'function') {
+        return Calc.lineTotalM2({ cartons: Number(line && line.cartons) || 0, m2PerCarton: line && line.m2PerCarton }, item);
+      }
+      const snap = Number(line && line.m2PerCarton);
+      const rate = (isFinite(snap) && snap > 0) ? snap : (Number(item && item.m2PerCarton) || 0);
+      return +((Number(line && line.cartons) || 0) * rate).toFixed(4);
+    }
+    function historicalM2Missing_(line) {
+      return !(Number(line && line.m2PerCarton) > 0) && !(Number(line && line.m2) > 0);
+    }
+    function historicalM2Notice_(lines) {
+      return (lines || []).some(historicalM2Missing_) ? '<div style="color:#9a3412;background:#fff7ed;padding:7px;margin:6px 0">هشدار: نرخ تاریخی برخی ردیف‌ها موجود نیست؛ متراژ آنها با نرخ فعلی محاسبه شده و باید با سند اصلی تطبیق داده شود.</div>' : '';
     }
     function fmtC(n) {
       const x = Number(n) || 0;
@@ -306,14 +469,42 @@
       }
     }
 
+    // برگ در هر کارتن → متراژ هر کارتن (تابع خالص در lib/calc.js)
+    function m2PerCartonFromSheets_(sheets, size) {
+      if (typeof Calc.m2PerCartonFromSheets !== 'function') return 0;
+      return Calc.m2PerCartonFromSheets(sheets, size);
+    }
+    // فرم ثبت کالا: اگر «برگ در هر کارتن» و سایز معتبر باشد، متراژ کارتن خودکار پر می‌شود.
+    // اگر خالی باشد، مقدار دستی کاربر دست‌نخورده می‌ماند.
+    function syncManualSheets() {
+      const sheets = document.getElementById('mSPC').value;
+      const size = document.getElementById('mSize').value.trim();
+      const hint = document.getElementById('mSPCHint');
+      if (!String(sheets).trim()) { hint.textContent = ''; return; }
+      const m = m2PerCartonFromSheets_(sheets, size);
+      if (m > 0) {
+        document.getElementById('mM2').value = m;
+        calcManualFromPallets();
+        hint.textContent = '= ' + faNum(m, 4) + ' متر مربع در هر کارتن (از سایز ' + size.replace(/\*/g, '×') + ')';
+      } else {
+        hint.textContent = 'برای محاسبه‌ی متراژ کارتن، سایز را مثل 60×60 وارد کنید';
+      }
+    }
+
+    // کاربر متراژ کارتن را دستی زد: برگ در هر کارتن دیگر معتبر نیست
+    function manualM2Typed() {
+      const sp = document.getElementById('mSPC'); if (sp) sp.value = '';
+      const h = document.getElementById('mSPCHint'); if (h) h.textContent = '';
+      calcManualFromPallets();
+    }
     function addManualItem() {
       const code = document.getElementById('mCode').value.trim();
       const name = document.getElementById('mName').value.trim();
       if (!code || !name) { toast('کد و نام الزامی است'); return; }
-      finishAddItem(code, name, null);
+      finishAddItem(code, name);
     }
 
-    function finishAddItem(code, name, photo) {
+    function finishAddItem(code, name) {
       const item = {
         id: uid(),
         code,
@@ -322,20 +513,20 @@
         grade: document.getElementById('mGrade').value.trim(),
         stockM2: parseFloat(document.getElementById('mStock').value) || 0,
         m2PerCarton: parseFloat(document.getElementById('mM2').value) || 0,
+        sheetsPerCarton: parseFloat(document.getElementById('mSPC')?.value) || 0,
         cartonsPerPallet: parseFloat(document.getElementById('mCpp').value) || 0,
         weightPerCarton: parseFloat(document.getElementById('mWgt').value) || 0,
         valuePerM2: parseFloat(document.getElementById('mVal')?.value) || 0,
         location: document.getElementById('mLoc').value.trim(),
         description: document.getElementById('mDesc').value.trim(),
-        brand: getBrand(document.getElementById('mDesc').value),
-        photo: photo
+        brand: getBrand(document.getElementById('mDesc').value)
       };
       state.items.push(item);
       saveStateWithAudit_({ type: 'opening', reason: 'ثبت کالای جدید', reference: item.code });
-      if (document.getElementById('mPhoto')) document.getElementById('mPhoto').value = '';
-      ['mCode','mName','mSize','mGrade','mStock','mM2','mCpp','mPallets','mWgt','mLoc','mDesc'].forEach(id => {
+      ['mCode','mName','mSize','mGrade','mStock','mM2','mSPC','mCpp','mPallets','mWgt','mLoc','mDesc'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
       });
+      const hintEl = document.getElementById('mSPCHint'); if (hintEl) hintEl.textContent = '';
       renderInventory();
       toast('کالا افزوده شد');
     }
@@ -347,7 +538,7 @@
       let tc = 0, tm = 0, tk = 0;
       state.waybills.forEach(w => (w.items || []).forEach(l => {
         if (l.itemId !== id) return;
-        const m2 = l.cartons * (it.m2PerCarton || 0), kg = l.cartons * (it.weightPerCarton || 0);
+        const m2 = lineM2_(l, it), kg = +((Number(l.cartons) || 0) * (Number(it.weightPerCarton) || 0)).toFixed(4);
         tc += l.cartons; tm += m2; tk += kg;
         rows.push({ date: w.date, no: w.no, customer: w.customer, colleague: w.colleague, cartons: l.cartons, m2, kg });
       }));
@@ -355,7 +546,7 @@
       const td = 'border-bottom:1px solid #e5e7eb;padding:6px;text-align:center';
       const audit = (state.stockMovements || []).filter(m => String(m.itemId) === String(id) || (m.code && String(m.code) === String(it.code))).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
       const auditBody = audit.map(m => {
-        let when = '—'; try { when = new Date(m.at).toLocaleString('fa-IR'); } catch (_) {}
+        let when = '—'; try { when = new Date(m.at).toLocaleString(calLocale()); } catch (_) {}
         const delta = Number(m.deltaM2) || 0;
         return '<tr><td style="' + td + '">' + esc(when) + '</td><td style="' + td + '">' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="' + td + '">' + (delta > 0 ? '+' : '') + faNum(delta) + '</td><td style="' + td + '">' + esc(m.reason || '') + '</td><td style="' + td + '">' + esc(m.reference || '') + '</td><td style="' + td + '">' + esc(m.actor || '') + '</td></tr>';
       }).join('');
@@ -363,7 +554,7 @@
       const body = rows.map(r => '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '"><b>' + esc(r.no) + '</b></td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td><td style="' + td + '">' + esc(r.colleague || '-') + '</td><td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>').join('');
       const ov = document.createElement('div');
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:#8f1d2c;font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
         '<div style="font-size:12px;color:#555;margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
         '<div style="font-weight:700;margin:8px 0 4px">گردش ثبت‌شده از نسخهٔ جدید</div>' + auditTable +
@@ -383,50 +574,89 @@
       if (!it) return;
       const f = (label, key, type, step) => '<div><label>' + label + '</label><input data-k="' + key + '" type="' + (type || 'text') + '"' +
         (step ? ' step="' + step + '"' : '') + ' value="' + esc(it[key] == null ? '' : it[key]) + '" /></div>';
-      const sheetArea = (function(){ const p = String(it.size||'').replace(/[*xX]/g,'×').split('×').map(v=>parseFloat(String(v).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))); return (p.length===2 && p[0]>0 && p[1]>0) ? (p[0]*p[1])/10000 : 0; })();
-      const m2c0 = Number(it.m2PerCarton)||0;
-      const initC = m2c0>0 ? Math.floor(Number(it.stockM2)/m2c0 + 1e-9) : 0;
-      const remM2 = Number(it.stockM2) - initC*m2c0;
-      const initS = sheetArea>0 ? Math.round(remM2/sheetArea) : 0;
+      const sp0 = Calc.splitStock(Number(it.stockM2) || 0, Number(it.m2PerCarton) || 0, sheetM2(it.size));
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100002;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
-        '<div style="font-weight:700;color:#8f1d2c;font-size:16px;margin-bottom:10px">ویرایش کالا</div>' +
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100002;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
+        '<div style="font-weight:700;color:var(--brand-ink);font-size:16px;margin-bottom:10px">ویرایش کالا</div>' +
         '<div class="row">' + f('کد طرح', 'code') + f('نام طرح', 'name') + '</div>' +
         '<div class="row">' + f('سایز', 'size') + f('گرید / درجه', 'grade') + '</div>' +
-        '<div class="row">' + f('متراژ موجود', 'stockM2', 'number', '0.01') + f('متراژ هر کارتن', 'm2PerCarton', 'number', '0.01') + '</div>' +
-        '<div class="row"><div><label>کارتن موجود</label><input data-k="cartonsVirt" data-orig="'+String(initC)+'" type="number" step="1" value="'+String(initC)+'" /></div><div><label>برگ اضافه (تک‌تایل)</label><input data-k="sheetsVirt" data-orig="'+String(initS)+'" type="number" step="1" value="'+String(initS)+'" /></div></div>' +
-        '<div style="font-size:11px;color:#666;margin:-4px 0 6px">اگر کارتن یا برگ را عوض کنید، متراژ خودکار حساب می‌شود. برگ = یک تکه کاشی به اندازه سایز.</div>' +
+        '<div class="row">' + f('برگ در هر کارتن (اختیاری)', 'sheetsPerCarton', 'number', '1') + f('متراژ هر کارتن', 'm2PerCarton', 'number', '0.01') + '</div>' +
+        '<div data-k="sheetsHint" style="font-size:11px;color:var(--muted);margin:-4px 0 6px"></div>' +
+        '<div class="row">' + f('متراژ موجود', 'stockM2', 'number', '0.01') + '</div>' +
+        '<div class="row"><div><label>کارتن موجود</label><input data-k="cartonsVirt" type="number" step="1" value="' + sp0.cartons + '" /></div>' +
+        '<div><label>برگ اضافه (تک‌تایل)</label><input data-k="sheetsVirt" type="number" step="1" value="' + sp0.sheets + '" /></div></div>' +
+        '<div style="font-size:11px;color:var(--muted);margin:-4px 0 6px">کارتن، برگ و متراژ به هم وصل‌اند. هر کدام را عوض کنید، بقیه خودکار به‌روز می‌شود. اگر فقط نرخ کارتن یا سایز را عوض کنید، متراژ کل ثابت می‌ماند.</div>' +
         '<div class="row">' + f('کارتن در پالت', 'cartonsPerPallet', 'number') + f('وزن هر کارتن (کیلو)', 'weightPerCarton', 'number', '0.01') + '</div>' +
-        '<div class="row">' + f('ارزش هر متر مربع', 'valuePerM2', 'number', '1') + '</div>' +
+        '<div class="row">' + f('ارزش تقریبی هر متر مربع (برای بیمه)', 'valuePerM2', 'number', '1') + '</div>' +
         '<div class="row">' + f('جایگاه', 'location') + f('توضیحات / برند', 'description') + '</div>' +
         '<label>دلیل تغییر موجودی (هنگام تغییر مقدار الزامی است)</label><input data-k="auditReason" placeholder="مثلاً شمارش مجدد / شکستگی" />' +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="eiSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="eiCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
+      const fld = k => ov.querySelector('[data-k="' + k + '"]');
       ov.querySelector('#eiCancel').onclick = () => ov.remove();
       ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+
+      // زنجیرهٔ محاسبه: نرخ/سایز/برگ/موجودی → کارتن و برگ نمایشی (متراژ کل همان می‌ماند)
+      const refreshSplit = () => {
+        const size = fld('size').value.trim();
+        const sheetsRaw = fld('sheetsPerCarton').value.trim();
+        const hint = fld('sheetsHint');
+        if (sheetsRaw !== '') {
+          const m = m2PerCartonFromSheets_(sheetsRaw, size);
+          if (m > 0) {
+            fld('m2PerCarton').value = m;
+            hint.textContent = '= ' + faNum(m, 4) + ' متر مربع در هر کارتن (از سایز ' + size.replace(/\*/g, '×') + ')';
+          } else {
+            hint.textContent = 'برای محاسبه‌ی متراژ کارتن، سایز را مثل 60×60 وارد کنید';
+          }
+        } else {
+          hint.textContent = '';
+        }
+        const rate = Math.max(0, Number(fld('m2PerCarton').value) || 0);
+        const split = Calc.splitStock(Math.max(0, Number(fld('stockM2').value) || 0), rate, sheetM2(size));
+        fld('cartonsVirt').value = String(split.cartons);
+        fld('sheetsVirt').value = String(split.sheets);
+      };
+      ['sheetsPerCarton', 'size', 'stockM2'].forEach(k => fld(k).addEventListener('input', refreshSplit));
+      fld('m2PerCarton').addEventListener('input', () => {
+        // متراژ کارتن را دستی عوض کردند: برگ در هر کارتن دیگر معتبر نیست و پاک می‌شود
+        const hadSheets = fld('sheetsPerCarton').value.trim() !== '';
+        fld('sheetsPerCarton').value = '';
+        refreshSplit();
+        if (hadSheets) fld('sheetsHint').textContent = 'برگ در هر کارتن پاک شد چون متراژ کارتن را دستی وارد کردید';
+      });
+
       ov.querySelector('#eiSave').onclick = () => {
-        const get = k => ov.querySelector('[data-k="' + k + '"]').value.trim();
+        const get = k => fld(k).value.trim();
         const code = get('code'), name = get('name');
         if (!code || !name) { toast('کد و نام الزامی است'); return; }
-        const newSize = get('size');
-        const newM2PerCarton = Math.max(0, Number(get('m2PerCarton')) || 0);
-        const cartonsChanged = get('cartonsVirt') !== ov.querySelector('[data-k="cartonsVirt"]').dataset.orig;
-        const sheetsChanged = get('sheetsVirt') !== ov.querySelector('[data-k="sheetsVirt"]').dataset.orig;
-        const sheetAreaS = (function(){ const p = String(newSize||'').replace(/[*xX]/g,'×').split('×').map(v=>parseFloat(v)); return (p.length===2 && p[0]>0 && p[1]>0) ? (p[0]*p[1])/10000 : 0; })();
-        let newStock;
-        if (cartonsChanged || sheetsChanged) {
-          const c = Math.max(0, Number(get('cartonsVirt')) || 0), s = Math.max(0, Number(get('sheetsVirt')) || 0);
-          newStock = +(c * newM2PerCarton + s * sheetAreaS).toFixed(4);
-        } else {
-          newStock = Math.max(0, Number(get('stockM2')) || 0);
-        }
+        const newSize = get('size').replace(/\*/g, '×');
+        const rate = Math.max(0, Number(get('m2PerCarton')) || 0);
+        const area = sheetM2(newSize);
+        const stockIn = Math.max(0, Number(get('stockM2')) || 0);
+        const cIn = get('cartonsVirt'), sIn = get('sheetsVirt');
+        // مقایسه با تفکیکِ همین لحظه: اگر کاربر دست نزده باشد، برابر است
+        const split = Calc.splitStock(stockIn, rate, area);
+        const cartonsChanged = cIn !== '' && Number(cIn) !== split.cartons;
+        const sheetsChanged = sIn !== '' && Number(sIn) !== split.sheets;
+        if (cartonsChanged && !(rate > 0)) { toast('برای تغییر تعداد کارتن، متراژ هر کارتن را وارد کنید'); return; }
+        if (sheetsChanged && !(area > 0)) { toast('برای تغییر تعداد برگ، سایز معتبر (مثل 60×60) وارد کنید'); return; }
+        const newStock = Calc.stockAfterEdit({
+          rate: rate, area: area,
+          cartonsIn: Number(cIn) || 0, sheetsIn: Number(sIn) || 0,
+          cartonsChanged: cartonsChanged, sheetsChanged: sheetsChanged,
+          keptCartonsM2: split.cartonsM2, keptSheetsM2: split.sheetsM2,
+          typedStock: stockIn
+        });
         const auditReason = get('auditReason');
         if (Math.abs(newStock - (Number(it.stockM2) || 0)) >= 0.0001 && !auditReason) { toast('برای تغییر موجودی، دلیل را وارد کنید'); return; }
         it.code = code; it.name = name; it.size = newSize; it.grade = get('grade');
-        it.m2PerCarton = newM2PerCarton; it.stockM2 = newStock;
+        it.sheetsPerCarton = Math.max(0, Number(get('sheetsPerCarton')) || 0);
+        it.m2PerCarton = rate; it.stockM2 = newStock;
         it.cartonsPerPallet = Math.max(0, Math.floor(Number(get('cartonsPerPallet')) || 0));
         it.weightPerCarton = Math.max(0, Number(get('weightPerCarton')) || 0);
+        it.valuePerM2 = Math.max(0, Number(get('valuePerM2')) || 0);
         it.location = get('location'); it.description = get('description');
         saveStateWithAudit_({ type: 'adjustment', reason: auditReason || 'ویرایش مشخصات کالا', reference: it.code });
         ov.remove(); renderInventory(); toast('کالا ویرایش شد');
@@ -679,7 +909,7 @@
         '<div><label>کارتن در پالت</label><input type="number" class="in-cpp" min="0" placeholder="اختیاری" /></div>' +
         '<div><label>تعداد پالت</label><input type="number" step="0.01" class="in-pallets" min="0" placeholder="اختیاری" /></div>' +
         '<div><label>وزن هر کارتن</label><input type="number" step="0.01" class="in-weight" min="0" placeholder="کیلو" /></div>' +
-        '<div><label>ارزش هر متر</label><input type="number" step="1" class="in-value" min="0" placeholder="اختیاری" /></div>' +
+        '<div><label>ارزش تقریبی هر متر</label><input type="number" step="1" class="in-value" min="0" placeholder="اختیاری" /></div>' +
         '<div><label>جایگاه</label><input class="in-location" placeholder="مثلاً A-12" /></div>' +
         '<div><label>توضیحات / برند</label><input class="in-description" placeholder="اختیاری" /></div>' +
         '<button class="btn btn-danger btn-sm in-remove" title="حذف ردیف" onclick="this.parentElement.remove()">×</button>';
@@ -787,11 +1017,11 @@
         box.innerHTML = '<div class="empty" style="padding:12px">هنوز حواله ورودی فعالی نیست</div>';
         return;
       }
-      box.innerHTML = '<h4 style="margin:0 0 8px;font-size:13px;color:var(--brand-red)">آخرین ورودی‌ها</h4>' +
+      box.innerHTML = '<h4 style="margin:0 0 8px;font-size:13px;color:var(--brand-ink)">آخرین ورودی‌ها</h4>' +
         list.slice(0, 20).map(r => {
           const totalM = (r.items || []).reduce((s, i) => s + (i.m2 || 0), 0);
           const totalC = (r.items || []).reduce((s, i) => s + (i.cartons || 0), 0);
-          return '<div style="padding:10px;background:#f0fdf4;border-radius:8px;margin-bottom:8px;border:1px solid #bbf7d0;font-size:12px">' +
+          return '<div style="padding:10px;background:#f0fdf4;border-radius:8px;margin-bottom:8px;border:1px solid #bbf7d0;font-size:12px;color: var(--text)">' +
             '<strong>#' + esc(r.no) + '</strong> — ' + faDate(r.date) +
             (r.supplier ? ' | ' + esc(r.supplier) : '') +
             '<br>کارتن: ' + faNum(totalC, 0) + ' | متراژ: ' + faNum(totalM) +
@@ -805,13 +1035,60 @@
         }).join('');
     }
 
+    // اگر موجودی به کالای بایگانی‌شده برگردد (مثلاً حواله‌اش حذف شود)،
+    // کالا باید دوباره در فهرست دیده شود؛ وگرنه موجودی واقعی از دید انبار پنهان می‌ماند.
+    function revealIfStockBack_(item) {
+      if (!item || !item.archived) return false;
+      if ((Number(item.stockM2) || 0) <= ITEM_STOCK_ZERO_EPSILON) return false;
+      item.archived = false;
+      delete item.archiveType;
+      delete item.archivedAt;
+      delete item.archiveReason;
+      return true;
+    }
+
+    // خالص تغییر موجودی هر کالا اگر یک حواله ورودی حذف (newLines خالی) یا ویرایش شود.
+    // قبلاً از Math.max(0, stock - m2) استفاده می‌شد که اگر بخشی از ورودی قبلاً
+    // فروش رفته بود، اختلاف را بی‌صدا می‌خورد (۲۰ متر موجودی → ۰).
+    function incomingReversalBlockers_(oldLines, newLines) {
+      const delta = {};
+      (oldLines || []).forEach(l => {
+        if (!l || !l.itemId) return;
+        delta[l.itemId] = (delta[l.itemId] || 0) - (Number(l.m2) || 0);
+      });
+      (newLines || []).forEach(l => {
+        if (!l || !l.itemId) return;
+        delta[l.itemId] = (delta[l.itemId] || 0) + (Number(l.m2) || 0);
+      });
+      const bad = [];
+      Object.keys(delta).forEach(id => {
+        const it = state.items.find(i => i.id === id);
+        if (!it) return;
+        const after = +((Number(it.stockM2) || 0) + delta[id]).toFixed(4);
+        if (after < -0.001) bad.push({ item: it, after: after, delta: +delta[id].toFixed(4) });
+      });
+      return bad;
+    }
+
+    function negativeStockMessage_(bad, context) {
+      const b = bad[0];
+      const nm = (b.item && (b.item.name || b.item.code)) || 'کالا';
+      return 'امکان‌پذیر نیست: موجودی «' + nm + '» منفی می‌شود (' + faNum(b.after) + ' متر). ' + (context || '');
+    }
+
+    function incomingBlockMessage_(bad) {
+      return negativeStockMessage_(bad, 'بخشی از این ورودی قبلاً در حواله‌ها مصرف شده است؛ اول آن حواله‌ها را اصلاح یا برگشت بزنید.');
+    }
+
     function deleteIncoming(id) {
-      if (!confirm('حذف حواله ورودی و کم کردن از موجودی؟')) return;
       const rec = (state.incomings || []).find(r => r.id === id);
       if (!rec) return;
+      const bad = incomingReversalBlockers_(rec.items, []);
+      if (bad.length) { toast(incomingBlockMessage_(bad)); return; }
+      if (!confirm('حذف حواله ورودی و کم کردن از موجودی؟')) return;
       rec.items.forEach(l => {
         const item = state.items.find(i => i.id === l.itemId);
-        if (item) item.stockM2 = Math.max(0, (item.stockM2 || 0) - (l.m2 || 0));
+        if (item) item.stockM2 = +((Number(item.stockM2) || 0) - (Number(l.m2) || 0)).toFixed(4);
       });
       state.incomings = state.incomings.filter(r => r.id !== id);
       saveStateWithAudit_({ type: 'incoming-reversal', reason: 'حذف حواله ورودی و کسر از موجودی', reference: rec.no });
@@ -845,7 +1122,7 @@
           '</div>' +
           '<select class="wb-unit" onchange="updateWbTotals()" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true"><option value="carton">کارتن</option><option value="m2">متراژ</option><option value="sheet">برگ</option></select>' +
         '</div>';
-      const palHint = document.createElement('div'); palHint.className = 'wb-pal-hint'; palHint.style.cssText = 'font-size:11px;color:#666;margin:2px 0 6px;flex:1 1 100%;'; row.appendChild(palHint);
+      const palHint = document.createElement('div'); palHint.className = 'wb-pal-hint'; palHint.style.cssText='font-size:11px;color:var(--muted);margin:2px 0 6px;flex:1 1 100%;'; row.appendChild(palHint);
       div.appendChild(row);
       updateWbTotals();
     }
@@ -867,7 +1144,13 @@
     function itemLabel(i) { return i.code + ' | ' + i.name + ' | ' + i.size + (i.grade ? ' | ' + gradeShow(i.grade) : ''); }
     function itemIdFromLabel(v) {
       const t = String(v || '').trim();
-      const it = state.items.find(i => itemLabel(i) === t) || state.items.find(i => i.code === t);
+      if (!t) return '';
+      const norm = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const tn = norm(t);
+      const it = state.items.find(i => itemLabel(i) === t)
+        || state.items.find(i => i.code === t)
+        || state.items.find(i => norm(itemLabel(i)) === tn)
+        || state.items.find(i => norm(i.code) === tn);
       return it ? it.id : '';
     }
     function refreshItemList() {
@@ -896,7 +1179,40 @@
         '<div class="stat"><div class="val">' + faNum(totalCartons, 0) + '</div><div class="lbl">کارتن</div></div>' +
         '<div class="stat"><div class="val">' + faNum(totalM2) + '</div><div class="lbl">متر مربع</div></div>' +
         '<div class="stat"><div class="val">' + faNum(totalWgt) + '</div><div class="lbl">کیلوگرم</div></div>' +
-        '<div class="stat"><div class="val">' + faNum(totalVal) + '</div><div class="lbl">ارزش (جمع)</div></div>';
+        '<div class="stat"><div class="val">' + faNum(totalVal) + '</div><div class="lbl">ارزش تقریبی (جمع)</div></div>';
+    }
+
+    function waybillReturnTotals_(sale) {
+      const totals = new Map();
+      const seen = new Set();
+      const add = (id, cartons) => {
+        if (!id) return;
+        totals.set(id, (totals.get(id) || 0) + (Number(cartons) || 0));
+      };
+      (state.waybills || []).filter(r => r.kind === 'return' && r.returnOf === sale.id).forEach(ret => {
+        if (ret.id && seen.has(ret.id)) return;
+        if (ret.id) seen.add(ret.id);
+        (ret.items || []).forEach(line => add(line.itemId, line.cartons));
+      });
+      const soldIds = new Set((sale.items || []).map(line => line.itemId));
+      (state.returns || []).filter(r => String(r.refNo) === String(sale.no)).forEach(ret => {
+        if (ret.id && seen.has(ret.id)) return;
+        if (ret.id) seen.add(ret.id);
+        let itemId = ret.itemId;
+        if (!soldIds.has(itemId)) {
+          const candidates = (sale.items || []).map(line => state.items.find(item => item.id === line.itemId)).filter(item => item &&
+            String(item.code) === String(ret.code) && (!ret.size || String(item.size || '') === String(ret.size)) && (!ret.name || String(item.name || '') === String(ret.name)));
+          const unique = [...new Set(candidates.map(item => item.id))];
+          itemId = unique.length === 1 ? unique[0] : null;
+        }
+        add(itemId, ret.cartons);
+      });
+      return totals;
+    }
+
+    function waybillHasReturns_(sale) {
+      return (state.waybills || []).some(r => r.kind === 'return' && r.returnOf === sale.id) ||
+        (state.returns || []).some(r => String(r.refNo) === String(sale.no));
     }
 
     function saveWaybill() {
@@ -907,31 +1223,53 @@
       if (state.waybills.some(w => w.no === no)) { toast('شماره حواله تکراری است'); return; }
 
       const lines = [];
-      let hasError = false;
+      let invalidLine = false;
       document.querySelectorAll('#wbItems .item-row').forEach(row => {
+        const raw = String(row.querySelector('.wb-item-cartons')?.value || '').trim();
+        if (!raw) return;
+        const qty = parseFloat(toEnNum(raw));
+        if (!Number.isFinite(qty) || qty < 0) { invalidLine = true; return; }
+        if (qty === 0) return;
         const id = itemIdFromLabel(row.querySelector('.wb-item-select').value);
         const c = lineCartons(row);
-        if (!id || c <= 0) return;
         const item = state.items.find(i => i.id === id);
-        if (!item) return;
-        const neededM2 = c * (item.m2PerCarton || 0);
-        if (neededM2 > item.stockM2 + 0.001) {
-          toast('موجودی کافی نیست برای: ' + item.name + ' (نیاز: ' + faNum(neededM2) + '، موجود: ' + faNum(item.stockM2) + ')');
-          hasError = true;
-          return;
-        }
-        lines.push({ itemId: id, cartons: c, loaded: 0, value: c * (item.m2PerCarton || 0) * (item.valuePerM2 || 0) });
+        if (!item || item.archived || !(c > 0) || !Number.isFinite(c) || !(Number(item.m2PerCarton) > 0)) { invalidLine = true; return; }
+        const rate = Number(item.m2PerCarton) || 0;
+        lines.push({
+          itemId: id,
+          cartons: c,
+          loaded: 0,
+          // نرخ تبدیل همین لحظه ذخیره می‌شود تا ابطال/ویرایش بعدی با عدد درست برگردد
+          m2PerCarton: rate,
+          value: c * rate * (item.valuePerM2 || 0)
+        });
       });
-      if (hasError) return;
+      if (invalidLine) { toast('تعداد، کالا یا متراژ هر کارتن معتبر نیست؛ هیچ حواله‌ای ثبت نشد'); return; }
       if (!lines.length) { toast('حداقل یک کالا اضافه کنید'); return; }
-      if (lines.some(l => { const it = state.items.find(i => i.id === l.itemId); return it && !(Number(it.m2PerCarton) > 0); })) {
+
+      // اعتبارسنجی تجمیعی: همه‌ی سطرهای یک کالا با هم سنجیده می‌شوند، نه سطر به سطر
+      let blocked = null;
+      lines.reduce((acc, l) => {
+        acc.set(l.itemId, +(acc.get(l.itemId) || 0) + l.cartons * l.m2PerCarton);
+        return acc;
+      }, new Map()).forEach((neededM2, itemId) => {
+        if (blocked) return;
+        const item = state.items.find(i => i.id === itemId);
+        const stock = Number(item && item.stockM2) || 0;
+        if (neededM2 > stock + ITEM_STOCK_ZERO_EPSILON) blocked = { item, neededM2, stock };
+      });
+      if (blocked) {
+        toast('موجودی کافی نیست برای: ' + (blocked.item ? blocked.item.name : '') + ' (نیاز: ' + faNum(blocked.neededM2) + '، موجود: ' + faNum(blocked.stock) + ')');
+        return;
+      }
+      if (lines.some(l => !(l.m2PerCarton > 0))) {
         toast('متراژ هر کارتن برای بعضی کالاها خالی است؛ حواله ثبت می‌شود ولی موجودی متری آن‌ها کم نمی‌شود');
       }
 
-      // deduct stock
+      // deduct stock — بدون بریدن به صفر؛ اعتبارسنجی بالا کمبود را رد کرده است
       lines.forEach(l => {
         const item = state.items.find(i => i.id === l.itemId);
-        if (item) item.stockM2 = Math.max(0, item.stockM2 - l.cartons * (item.m2PerCarton || 0));
+        if (item) { const next = (Number(item.stockM2) || 0) - l.cartons * l.m2PerCarton; item.stockM2 = Math.abs(next) <= ITEM_STOCK_ZERO_EPSILON ? 0 : +next.toFixed(4); }
       });
 
       const wb = {
@@ -950,7 +1288,6 @@
         driverPhone: (document.getElementById('wbDriverPhone')?.value || '').trim(),
         items: lines,
         signatures: { customer: null, warehouse: null },
-        photo: null,
         createdAt: new Date().toISOString()
       };
       try {
@@ -977,7 +1314,6 @@
       addWaybillItemRow();
       updateWbTotals();
       renderAll();
-      toast('حواله ثبت شد');
       toast('حواله ثبت شد؛ امضا را در مرحله بارگیری بگیرید');
     }
 
@@ -987,65 +1323,136 @@
         const item = state.items.find(i => i.id === l.itemId) || {};
         totalCartons += l.cartons;
         totalLoaded += (l.loaded || 0);
-        totalM2 += l.cartons * (item.m2PerCarton || 0);
-        totalWgt += l.cartons * (item.weightPerCarton || 0);
+        totalM2 += lineM2_(l, item);
+        totalWgt += (Number(l.cartons) || 0) * (Number(item.weightPerCarton) || 0);
       });
       return { totalCartons, totalLoaded, remain: totalCartons - totalLoaded, totalM2, totalWgt };
     }
 
     function deleteWaybill(id) {
-      if (!confirm('حذف حواله؟ متراژ به موجودی برمی‌گردد.')) return;
-      const wb = state.waybills.find(w => w.id === id);
-      if (!wb) return;
-      wb.items.forEach(l => {
-        const item = state.items.find(i => i.id === l.itemId);
-        if (item) item.stockM2 += l.cartons * (item.m2PerCarton || 0);
+      const wb = (state.waybills || []).find(w => w.id === id);
+      if (!wb) return false;
+      const isReturn = wb.kind === 'return';
+      if (!isReturn && waybillHasReturns_(wb)) {
+        toast('این حواله برگشتی وابسته دارد؛ ابتدا برگشتی‌های مرتبط را حذف یا تعیین‌تکلیف کنید');
+        return false;
+      }
+      if (!isReturn && ((wb.trips || []).length || (wb.items || []).some(line => (Number(line.loaded) || 0) > ITEM_STOCK_ZERO_EPSILON))) {
+        toast('این حواله بارگیری یا سابقهٔ بارگیری دارد؛ برای جلوگیری از مغایرت، ابتدا بارگیری‌های وابسته را تعیین‌تکلیف کنید');
+        return false;
+      }
+      const itemById = new Map((state.items || []).map(item => [item.id, item]));
+      const quantitiesM2 = new Map();
+      for (const line of (wb.items || [])) {
+        const item = itemById.get(line.itemId);
+        if (!item || !(Number(line.m2PerCarton) > 0 || Number(item.m2PerCarton) > 0) || !(Number(line.cartons) >= 0)) {
+          toast('حذف رد شد؛ یکی از کالاها یا مقادیر سند معتبر نیست');
+          return false;
+        }
+        const amount = lineM2_(line, item);
+        if (!Number.isFinite(amount)) { toast('حذف رد شد؛ متراژ سند معتبر نیست'); return false; }
+        quantitiesM2.set(line.itemId, (quantitiesM2.get(line.itemId) || 0) + amount);
+      }
+      if (isReturn) {
+        for (const [itemId, amount] of quantitiesM2) {
+          const item = itemById.get(itemId);
+          const current = Number(item.stockM2) || 0;
+          if (current + ITEM_STOCK_ZERO_EPSILON < amount) {
+            toast('حذف برگشتی ممکن نیست؛ موجودی فعلی «' + item.name + '» برای معکوس‌کردن آن کافی نیست. ابتدا خروج‌های بعدی را تعیین‌تکلیف کنید');
+            return false;
+          }
+        }
+      }
+      if ((wb.items || []).some(l => !(Number(l.m2PerCarton) > 0)) && !confirm('هشدار: نرخ تاریخی بعضی ردیف‌ها ثبت نشده است. موجودی با نرخ فعلی کالا محاسبه می‌شود و ممکن است نادرست باشد. فقط پس از بررسی سند ادامه دهید.')) return false;
+      if (!confirm(isReturn ? 'حذف رکورد برگشتی و کسر مقدار برگشتی از موجودی؟' : 'حذف حواله؟ متراژ به موجودی برمی‌گردد.')) return false;
+      const revealed = [];
+      quantitiesM2.forEach((amount, itemId) => {
+        const item = itemById.get(itemId);
+        const current = Number(item.stockM2) || 0;
+        const next = current + (isReturn ? -amount : amount);
+        item.stockM2 = Math.abs(next) <= ITEM_STOCK_ZERO_EPSILON ? 0 : +next.toFixed(4);
+        if (!isReturn && revealIfStockBack_(item)) revealed.push(item.name || item.code || '');
       });
       state.waybills = state.waybills.filter(w => w.id !== id);
-      saveStateWithAudit_({ type: 'waybill-cancel', reason: 'حذف حواله و بازگشت موجودی', reference: wb.no });
+      saveStateWithAudit_({ type: isReturn ? 'return-reversal' : 'waybill-cancel', reason: isReturn ? 'حذف برگشتی و معکوس‌کردن اثر آن' : 'حذف حواله و بازگشت موجودی', reference: wb.no });
       renderAll();
-      toast('حواله حذف شد و موجودی برگشت');
+      toast((isReturn ? 'برگشتی حذف و اثر آن از موجودی کسر شد' : 'حواله حذف شد و موجودی برگشت') + (revealed.length ? ' — بازگشت کالا از بایگانی: ' + revealed.join('، ') : ''));
+      return true;
     }
 
     function editWaybillLines(id) {
       const wb = state.waybills.find(w => w.id === id);
       if (!wb || wb.kind === 'return') return;
+      if (waybillHasReturns_(wb) || (wb.trips || []).length || (wb.items || []).some(l => (Number(l.loaded) || 0) > ITEM_STOCK_ZERO_EPSILON)) { toast('ویرایش اقلام رد شد؛ حواله برگشتی یا بارگیری وابسته دارد'); return; }
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
       const rowsHtml = (wb.items || []).map((l, idx) => {
         const it = state.items.find(i => i.id === l.itemId) || {};
         return '<div class="wl" data-idx="' + idx + '" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="wl-item" list="wlItems" value="' + esc(it.code ? itemLabel(it) : '') + '" style="flex:2" /><input class="wl-c" type="number" min="0" step="0.01" value="' + l.cartons + '" style="width:90px" /></div>';
       }).join('');
       const opts = state.items.map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
-      ov.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:#8f1d2c;font-size:16px">ویرایش کالاهای حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:#555;margin:4px 0 8px">کالا یا تعداد را تغییر دهید. موجودی به‌صورت خودکار اصلاح می‌شود.</div>' + rowsHtml + '<button id="wlAdd" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف کالا</button><datalist id="wlItems">' + opts + '</datalist><div style="display:flex;gap:8px;margin-top:10px"><button id="wlSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="wlCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">ویرایش کالاهای حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">کالا یا تعداد را تغییر دهید. موجودی به‌صورت خودکار اصلاح می‌شود.</div>' + rowsHtml + '<button id="wlAdd" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف کالا</button><datalist id="wlItems">' + opts + '</datalist><div style="display:flex;gap:8px;margin-top:10px"><button id="wlSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="wlCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
       ov.querySelector('#wlCancel').onclick = () => ov.remove();
       ov.querySelector('#wlAdd').onclick = () => {
         const box = ov.querySelectorAll('.wl').length;
         const row = document.createElement('div');
         row.className = 'wl'; row.dataset.idx = String(box);
-        row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px';
+        row.style.cssText='display:flex;gap:6px;align-items:center;margin-bottom:6px';
         row.innerHTML = '<input class="wl-item" list="wlItems" placeholder="کد یا نام کالا" style="flex:2" /><input class="wl-c" type="number" min="0" step="0.01" value="" placeholder="کارتن" style="width:90px" />';
         ov.querySelector('#wlAdd').parentElement.insertBefore(row, ov.querySelector('#wlAdd'));
         row.querySelector('.wl-item').focus();
       };
       ov.querySelector('#wlSave').onclick = () => {
-        const newLines = [];
+        if (waybillHasReturns_(wb) || (wb.trips || []).length || (wb.items || []).some(l => (Number(l.loaded) || 0) > ITEM_STOCK_ZERO_EPSILON)) { toast('ویرایش رد شد؛ حواله دارای برگشتی یا بارگیری است'); return; }
+        const newLines = []; let invalidLine = false;
         const prevLoaded = {};
         (wb.items || []).forEach(l => { prevLoaded[l.itemId] = (prevLoaded[l.itemId] || 0) + (Number(l.loaded) || 0); });
         ov.querySelectorAll('.wl').forEach(row => {
           const id2 = itemIdFromLabel(row.querySelector('.wl-item').value);
-          const c = parseFloat(toEnNum(row.querySelector('.wl-c').value)) || 0;
+          const raw = String(row.querySelector('.wl-c').value || '').trim();
+          if (!raw) return;
+          const c = parseFloat(toEnNum(raw));
+          if (!Number.isFinite(c) || c < 0) { invalidLine = true; return; }
+          if (c === 0) return;
+          const selected = state.items.find(i => i.id === id2);
+          if (!selected || !(Number(selected.m2PerCarton) > 0)) { invalidLine = true; return; }
           if (id2 && c > 0) {
             const keep = Math.min(c, prevLoaded[id2] || 0);
             prevLoaded[id2] = Math.max(0, (prevLoaded[id2] || 0) - keep);
-            newLines.push({ itemId: id2, cartons: c, loaded: keep, value: 0 });
+            const it2 = state.items.find(i => i.id === id2);
+            newLines.push({ itemId: id2, cartons: c, loaded: keep, m2PerCarton: Number(it2 && it2.m2PerCarton) || 0, value: 0 });
           }
         });
+        if (invalidLine) { toast('تعداد یا کالای یکی از ردیف‌ها یا متراژ کارتن معتبر نیست؛ ویرایش انجام نشد'); return; }
         if (!newLines.length) { toast('حداقل یک کالا با تعداد لازم است'); return; }
-        (wb.items || []).forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +(it.stockM2 + l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
-        newLines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); l.value = l.cartons * (it.m2PerCarton || 0) * (it.valuePerM2 || 0); if (it) it.stockM2 = +(it.stockM2 - l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
-        wb.items = newLines; saveStateWithAudit_({ type: 'waybill-edit', reason: 'ویرایش اقلام حواله', reference: wb.no }); ov.remove(); renderAll(); toast('کالاهای حواله به‌روز شد');
+
+        if ((wb.items || []).some(l => !(Number(l.m2PerCarton) > 0)) && !confirm('هشدار: نرخ تاریخی بعضی ردیف‌ها ثبت نشده است. بازگردانی با نرخ فعلی کالا محاسبه می‌شود و ممکن است نادرست باشد. فقط پس از بررسی سند ادامه دهید.')) return;
+
+        // اعتبارسنجی موجودی پیش از هر تغییری.
+        // پایه = موجودی فعلی + متری که با برگشتِ ردیف‌های قبلی همین حواله آزاد می‌شود.
+        // بدون این بررسی، ویرایش حواله می‌توانست موجودی را منفی کند
+        // (برگشت اول انجام می‌شد و بعد کسرِ بزرگ‌تر از موجودی اعمال می‌شد).
+        const baseStock = {};
+        state.items.forEach(it => { baseStock[it.id] = Number(it.stockM2) || 0; });
+        (wb.items || []).forEach(l => {
+          if (baseStock[l.itemId] != null) baseStock[l.itemId] += lineM2_(l, state.items.find(i => i.id === l.itemId));
+        });
+        const needM2 = {};
+        newLines.forEach(l => { needM2[l.itemId] = (needM2[l.itemId] || 0) + l.cartons * l.m2PerCarton; });
+        const shortIds = Object.keys(needM2).filter(id => needM2[id] > baseStock[id] + 0.001);
+        if (shortIds.length) {
+          const it0 = state.items.find(i => i.id === shortIds[0]);
+          toast('موجودی کافی نیست برای: ' + (it0 ? it0.name : '') + ' (نیاز: ' + faNum(needM2[shortIds[0]]) + '، موجود: ' + faNum(baseStock[shortIds[0]] || 0) + ')');
+          return; // کادر باز می‌ماند و هیچ تغییری اعمال نمی‌شود
+        }
+
+        (wb.items || []).forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +((Number(it.stockM2) || 0) + lineM2_(l, it)).toFixed(4); });
+        newLines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) { l.value = l.cartons * l.m2PerCarton * (it.valuePerM2 || 0); it.stockM2 = +((Number(it.stockM2) || 0) - l.cartons * l.m2PerCarton).toFixed(4); } });
+        const revealedEdit = [];
+        newLines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it && revealIfStockBack_(it)) revealedEdit.push(it.name || it.code || ''); });
+        wb.items = newLines; saveStateWithAudit_({ type: 'waybill-edit', reason: 'ویرایش اقلام حواله', reference: wb.no }); ov.remove(); renderAll();
+        toast('کالاهای حواله به‌روز شد' + (revealedEdit.length ? ' — از بایگانی به فهرست برگشت: ' + revealedEdit.join('، ') : ''));
       };
     }
 
@@ -1053,10 +1460,10 @@
       const wb = state.waybills.find(w => w.id === id);
       if (!wb) return;
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
       const lines = (wb.items || []).map(l => { const it = state.items.find(i => i.id === l.itemId) || {}; return '<div style="padding:6px 0;border-bottom:1px solid #eee">' + esc(it.code || '') + ' · ' + esc(it.name || '') + ' · ' + esc(it.size || '') + ' — ' + fmtC(l.cartons) + ' کارتن</div>'; }).join('');
-      ov.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
-        '<div style="font-weight:700;color:#8f1d2c;font-size:16px;margin-bottom:8px">حواله ' + esc(wb.no) + '</div>' +
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
+        '<div style="font-weight:700;color:var(--brand-ink);font-size:16px;margin-bottom:8px">حواله ' + esc(wb.no) + '</div>' +
         '<div style="font-size:13px;line-height:1.9">تاریخ: ' + dateTextOf(wb.date) + (wb.time ? ' · ساعت ' + esc(wb.time) : '') + '<br>مشتری: <b>' + esc(wb.customer || '') + '</b> · ' + esc(wb.phone || '') + '<br>شهر: ' + esc(wb.city || '-') + ' · همکار: ' + esc(wb.colleague || '-') + '<br>راننده: ' + esc(wb.driverInfo || '-') + '</div>' +
         '<div style="margin-top:10px">' + lines + '</div>' +
         '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button id="wvEdit" class="btn btn-outline" style="flex:1">ویرایش</button><button id="wvPrint" class="btn btn-primary" style="flex:1">چاپ / PDF</button><button id="wvClose" class="btn btn-outline" style="flex:1">بستن</button></div></div>';
@@ -1071,26 +1478,43 @@
 
     function openReturn(id) {
       const wb = state.waybills.find(w => w.id === id);
-      if (!wb) return;
-      const lines = (wb.items || []).map((l, idx) => { const it = state.items.find(i => i.id === l.itemId) || {};
-        return '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1">' + esc(it.code || '') + ' · ' + esc(it.name || '') + ' · ' + esc(it.size || '') + ' (فروش: ' + faNum(l.cartons, 0) + ' کارتن)</div><input type="number" min="0" step="0.01" data-idx="' + idx + '" value="0" style="width:90px" /></div>'; }).join('');
-      const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100004;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:#8f1d2c;font-size:16px">برگشتی از حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:#555;margin:4px 0 8px">تعداد برگشتی را به کارتن وارد کنید؛ به موجودی برمی‌گردد.</div>' + lines +
-        '<label style="margin-top:8px">دلیل برگشت</label><input id="rtReason" placeholder="مثلاً ترک، رنگ متفاوت" /><div style="display:flex;gap:8px;margin-top:12px"><button id="rtSave" class="btn btn-primary" style="flex:1">ثبت برگشتی</button><button id="rtCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
-      document.body.appendChild(ov);
-      ov.querySelector('#rtCancel').onclick = () => ov.remove();
+      if (!wb || (wb.kind || 'sale') !== 'sale') { toast('برگشتی فقط برای حوالهٔ فروش قابل ثبت است'); return; }
+      const soldByItem = new Map();
+      (wb.items || []).forEach(line => soldByItem.set(line.itemId, (soldByItem.get(line.itemId) || 0) + (Number(line.cartons) || 0)));
+      const returnedByItem = waybillReturnTotals_(wb);
+      const returnRows = Array.from(soldByItem.entries()).map(([itemId, soldCartons]) => {
+        const item = state.items.find(i => i.id === itemId) || {};
+        return { itemId, soldCartons, available: Math.max(0, soldCartons - (returnedByItem.get(itemId) || 0)), item };
+      });
+      const lines = returnRows.map(row => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1">' + esc(row.item.code || '') + ' · ' + esc(row.item.name || '') + ' · ' + esc(row.item.size || '') + ' (فروش: ' + faNum(row.soldCartons, 2) + '، ماندهٔ قابل برگشت: ' + faNum(row.available, 2) + ' کارتن)</div><input type="number" min="0" max="' + row.available + '" step="0.01" data-item-id="' + esc(row.itemId) + '" value="0" style="width:90px" /></div>').join('');
+      const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100004;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--card);color:var(--text);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">برگشتی از حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">مجموع برگشتی قبلی در هر دو مسیر ثبت، از سقف مقدار فروخته‌شده کسر می‌شود.</div>' + lines + '<label style="margin-top:8px">دلیل برگشت</label><input id="rtReason" placeholder="مثلاً ترک، رنگ متفاوت" /><div style="display:flex;gap:8px;margin-top:12px"><button id="rtSave" class="btn btn-primary" style="flex:1">ثبت برگشتی</button><button id="rtCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      document.body.appendChild(ov); ov.querySelector('#rtCancel').onclick = () => ov.remove();
       ov.querySelector('#rtSave').onclick = () => {
-        const reason = (ov.querySelector('#rtReason').value || '').trim();
-        const items = [];
-        ov.querySelectorAll('input[data-idx]').forEach(inp => {
-          const n = parseFloat(String(inp.value).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))) || 0;
-          if (n > 0) { const l = wb.items[Number(inp.dataset.idx)]; items.push({ itemId: l.itemId, cartons: n, loaded: 0, value: 0 }); }
+        const reason = (ov.querySelector('#rtReason').value || '').trim(), requested = new Map(); let invalid = false;
+        ov.querySelectorAll('input[data-item-id]').forEach(input => {
+          const raw = String(input.value || '').trim(); if (!raw) return;
+          const qty = parseFloat(toEnNum(raw));
+          if (!Number.isFinite(qty) || qty < 0) { toast('تعداد برگشتی معتبر نیست'); invalid = true; return; }
+          if (qty > 0) requested.set(input.dataset.itemId, (requested.get(input.dataset.itemId) || 0) + qty);
         });
-        if (!items.length) { toast('تعداد برگشتی را وارد کنید'); return; }
-        const count = state.waybills.filter(w => w.kind === 'return' && w.returnOf === wb.id).length + 1;
+        if (invalid) return;
+        if (!requested.size) { toast('تعداد برگشتی را وارد کنید'); return; }
+        const freshTotals = waybillReturnTotals_(wb), sold = new Map();
+        (wb.items || []).forEach(line => sold.set(line.itemId, (sold.get(line.itemId) || 0) + (Number(line.cartons) || 0)));
+        const itemById = new Map((state.items || []).map(item => [item.id, item])), items = [], stockDelta = new Map();
+        for (const [itemId, cartons] of requested) {
+          const item = itemById.get(itemId), remaining = (sold.get(itemId) || 0) - (freshTotals.get(itemId) || 0);
+          if (!item || !(Number(item.m2PerCarton) > 0)) { toast('کالای برگشتی معتبر نیست یا متراژ کارتن آن ثبت نشده'); return; }
+          if (cartons > remaining + ITEM_STOCK_ZERO_EPSILON) { toast('برگشتی از مقدار فروش باقی‌مانده بیشتر است: ' + item.name + ' (قابل برگشت: ' + faNum(Math.max(0, remaining), 2) + ')'); return; }
+          const m2 = cartons * Number(item.m2PerCarton);
+          if (!Number.isFinite(m2) || m2 < 0) { toast('متراژ برگشتی معتبر نیست'); return; }
+          stockDelta.set(itemId, (stockDelta.get(itemId) || 0) + m2);
+          items.push({ itemId, cartons: +cartons.toFixed(4), loaded: 0, m2PerCarton: Number(item.m2PerCarton), value: 0 });
+        }
+        const count = (state.waybills || []).filter(r => r.kind === 'return' && r.returnOf === wb.id).length + (state.returns || []).filter(r => String(r.refNo) === String(wb.no)).length + 1;
         const ret = { id: uid(), no: wb.no + '-R' + count, date: todayISO(), time: nowTime(), customer: wb.customer, phone: wb.phone, city: wb.city, colleague: wb.colleague, driverName: '', driverPhone: '', driverInfo: '', kind: 'return', returnOf: wb.id, reason, items, pickups: [], signCustomer: '', signatures: {} };
-        items.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +(it.stockM2 + l.cartons * (it.m2PerCarton || 0)).toFixed(4); });
+        stockDelta.forEach((m2, itemId) => { const item = itemById.get(itemId); item.stockM2 = +((Number(item.stockM2) || 0) + m2).toFixed(4); revealIfStockBack_(item); });
         state.waybills.unshift(ret); saveStateWithAudit_({ type: 'return', reason: reason || 'ثبت برگشتی از مشتری', reference: ret.no }); ov.remove(); renderAll(); toast('برگشتی ثبت شد و به موجودی برگشت');
       };
     }
@@ -1113,15 +1537,33 @@
       toast('حواله تکراری آماده شد؛ شماره و تعداد را تنظیم و ثبت کنید');
     }
 
+    // صفحه‌بندی فقط برای نمایش است؛ داده‌ها، چاپ و خروجی‌ها کامل باقی می‌مانند.
+    let waybillPage_ = 0, waybillFilterKey_ = '';
+    const waybillPageSize_ = 50;
+    function waybillSearchText_(value) {
+      return String(value || '').toLowerCase().replace(/[۰-۹٠-٩]/g, c =>
+        String('۰۱۲۳۴۵۶۷۸۹'.includes(c) ? '۰۱۲۳۴۵۶۷۸۹'.indexOf(c) : '٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
+        .replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim();
+    }
+    function changeWaybillPage_(delta) {
+      waybillPage_ += delta;
+      window.renderWaybills();
+    }
     function renderWaybills() {
       const filter = document.getElementById('wbFilterColleague')?.value || '';
-      const list = state.waybills.filter(w => !filter || w.colleague === filter);
+      const query = waybillSearchText_(document.getElementById('wbSearch')?.value);
+      const key = JSON.stringify([filter, query]);
+      if (key !== waybillFilterKey_) { waybillPage_ = 0; waybillFilterKey_ = key; }
+      const list = state.waybills.filter(w => (!filter || w.colleague === filter) &&
+        (!query || [w.no, w.customer, w.city, w.colleague, w.date].some(v => waybillSearchText_(v).includes(query))));
+      const pages = Math.max(1, Math.ceil(list.length / waybillPageSize_));
+      waybillPage_ = Math.max(0, Math.min(waybillPage_, pages - 1));
       const container = document.getElementById('waybillsList');
       if (!list.length) {
-        container.innerHTML = '<div class="empty">حواله‌ای ثبت نشده</div>';
+        container.innerHTML = '<div class="empty">' + (query || filter ? 'حواله‌ای مطابق جستجو پیدا نشد' : 'حواله‌ای ثبت نشده') + '</div>';
         return;
       }
-      container.innerHTML = list.map(wb => {
+      container.innerHTML = list.slice(waybillPage_ * waybillPageSize_, (waybillPage_ + 1) * waybillPageSize_).map(wb => {
         const t = getWaybillTotals(wb);
         const status = t.remain <= 0 ? '<span class="badge badge-done">تکمیل</span>' :
           t.totalLoaded > 0 ? '<span class="badge badge-pending">ناقص</span>' :
@@ -1139,7 +1581,6 @@
           ' | بارگیری‌شده: ' + faNum(t.totalLoaded, 0) +
           ' | مانده: ' + faNum(t.remain, 0) +
           ' | وزن: ' + faNum(t.totalWgt) + ' کیلو</div>' +
-          (wb.photo ? '<img class="photo-thumb" src="' + wb.photo + '" onclick="window.open(this.src)" />' : '') +
           '<div class="row" style="margin-top:8px;gap:4px;align-items:center">' +
           '<button class="btn btn-outline btn-sm" onclick="printReceipt(\'' + wb.id + '\')">چاپ رسید</button>' +
           '<button class="btn btn-outline btn-sm" onclick="editWaybillInfo(\'' + wb.id + '\')">ویرایش</button>' +
@@ -1149,46 +1590,16 @@
           (wb.kind !== 'return' ? '<button class="btn btn-outline btn-sm" onclick="openReturn(\'' + wb.id + '\')">برگشتی</button>' : '') +
           '<button class="btn btn-outline btn-sm" onclick="shareWaybillPDF(\'' + wb.id + '\')">PDF</button>' +
           '<button class="btn btn-outline btn-sm" onclick="exportWaybillExcel(\'' + wb.id + '\')">اکسل</button>' +
-          '<label class="btn btn-outline btn-sm" style="cursor:pointer">عکس<input type="file" accept="image/*" capture="environment" style="display:none" onchange="attachPhoto(event,\'' + wb.id + '\')" /></label>' +
           '<button class="btn btn-danger btn-sm" onclick="deleteWaybill(\'' + wb.id + '\')">حذف</button>' +
           '</div></details>' +
           '</div></div>';
-      }).join('');
+      }).join('') + (pages > 1 ? '<div class="row" style="justify-content:center;align-items:center;gap:8px;margin:12px 0" aria-label="صفحه‌های حواله">' +
+        '<button class="btn btn-outline btn-sm" onclick="changeWaybillPage_(-1)"' + (waybillPage_ === 0 ? ' disabled' : '') + '>صفحه قبل</button>' +
+        '<span aria-live="polite">صفحه ' + faNum(waybillPage_ + 1, 0) + ' از ' + faNum(pages, 0) + ' · ' + faNum(list.length, 0) + ' حواله</span>' +
+        '<button class="btn btn-outline btn-sm" onclick="changeWaybillPage_(1)"' + (waybillPage_ === pages - 1 ? ' disabled' : '') + '>صفحه بعد</button></div>' : '');
     }
 
-    function attachPhoto(e, id) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (ev) {
-        const img = new Image();
-        img.onload = function () {
-          const max = 900;
-          let w = img.width, h = img.height;
-          if (w > max || h > max) {
-            if (w > h) { h = Math.round(h * max / w); w = max; }
-            else { w = Math.round(w * max / h); h = max; }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
-          const wb = state.waybills.find(w => w.id === id);
-          if (wb) {
-            wb.photo = dataUrl;
-            saveState();
-            renderWaybills();
-            toast('عکس ذخیره شد');
-          }
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    }
-
-    // ==================== LOADING ====================
+// ==================== LOADING ====================
     function renderLoading() {
       const list = state.waybills.filter(w => getWaybillTotals(w).remain > 0);
       const container = document.getElementById('loadingList');
@@ -1218,7 +1629,7 @@
         const item = state.items.find(i => i.id === l.itemId) || {};
         const remain = l.cartons - (l.loaded || 0);
         if (remain <= 0) return;
-        html += '<div style="margin-bottom:10px;padding:8px;background:#f9fafb;border-radius:8px">' +
+        html += '<div style="margin-bottom:10px;padding:8px;background:#f9fafb;border-radius:8px;color: var(--text)">' +
           '<div style="font-size:13px">' + esc(item.code) + ' | ' + esc(item.name) + ' | ' + esc(item.size) + '</div>' +
           '<div style="font-size:12px;color:var(--muted)">مانده: ' + faNum(remain, 0) + ' کارتن</div>' +
           '<label>بارگیری امروز</label>' +
@@ -1264,6 +1675,7 @@
 
 
     function toEnNum(s) {
+      if (typeof Calc.toEnNum === 'function') return Calc.toEnNum(s);
       return String(s ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[,،٬]/g, '').trim();
     }
     function loadImportFile(input) {
@@ -1284,7 +1696,7 @@
       const head = lines[0].split(delim).map(s => s.trim().toLowerCase());
       const need = ['no', 'customer', 'code', 'qty', 'unit'];
       const miss = need.filter(k => !head.includes(k));
-      if (miss.length) { out.innerHTML = '<div style="color:#b42318">ستون‌های لازم نیست: ' + miss.join('، ') + '</div>'; return; }
+      if (miss.length) { out.innerHTML = '<div style="color:var(--danger-ink)">ستون‌های لازم نیست: ' + miss.join('، ') + '</div>'; return; }
       const errors = [];
       const groups = new Map();
       lines.slice(1).forEach((l, idx) => {
@@ -1333,7 +1745,7 @@
       if (errors.length) { plan.length = 0; }
       window._impPlan = plan;
       let html = '';
-      if (errors.length) html += '<div style="color:#b42318;font-size:12px;margin-bottom:6px">' + errors.map(esc).join('<br>') + '</div>';
+      if (errors.length) html += '<div style="color:var(--danger-ink);font-size:12px;margin-bottom:6px">' + errors.map(esc).join('<br>') + '</div>';
       plan.forEach(p => {
         const tot = p.lines.reduce((s, l) => s + l.cartons, 0);
         html += '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-bottom:6px"><b>حواله ' + esc(p.no) + '</b> · ' + esc(p.customer) + ' · ' + esc(p.city) + '<br>' + p.lines.length + ' ردیف · ' + faNum(tot, 0) + ' کارتن · ' + dateTextOf(p.date) + '</div>';
@@ -1343,21 +1755,34 @@
     }
     function commitImport() {
       const plan = window._impPlan || [];
-      if (!plan.length) return;
-      if (!confirm(plan.length + ' حواله ثبت شود؟ موجودی کم می‌شود.')) return;
-      plan.forEach(p => {
-        const wb = { id: uid(), no: p.no, date: p.date, time: p.time, customer: p.customer, phone: p.phone, city: p.city, colleague: p.colleague,
-          driverName: p.driverName, driverPhone: p.driverPhone, driverInfo: p.driverInfo, kind: 'sale', reason: '', items: p.lines, pickups: [],
-          signCustomer: '', signatures: { customer: null } };
-        p.lines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = Math.max(0, +(it.stockM2 - l.cartons * (it.m2PerCarton || 0)).toFixed(4)); });
-        state.waybills.unshift(wb);
-      });
-      saveState(); renderAll();
+      if (!Array.isArray(plan) || !plan.length) return false;
+      if (!confirm(plan.length + ' حواله ثبت شود؟ موجودی کم می‌شود.')) return false;
+      const itemById = new Map((state.items || []).map(item => [item.id, item])), requiredM2 = new Map(), numbers = new Set();
+      for (const p of plan) {
+        const no = String(p && p.no || '').trim();
+        if (!no || numbers.has(no) || (state.waybills || []).some(w => String(w.no) === no)) { toast('ثبت واردسازی رد شد؛ شماره حواله خالی یا تکراری است: ' + no); return false; }
+        numbers.add(no);
+        if (!Array.isArray(p.lines) || !p.lines.length) { toast('ثبت واردسازی رد شد؛ حواله بدون ردیف است'); return false; }
+        for (const line of p.lines) {
+          const item = itemById.get(line.itemId), cartons = Number(line.cartons);
+          if (!item || !(Number(item.m2PerCarton) > 0) || !Number.isFinite(cartons) || cartons <= 0 || item.archived) { toast('ثبت واردسازی رد شد؛ یکی از کالاها یا مقادیر نامعتبر است'); return false; }
+          const m2 = cartons * Number(item.m2PerCarton);
+          if (!Number.isFinite(m2) || m2 <= 0) { toast('ثبت واردسازی رد شد؛ متراژ یکی از ردیف‌ها نامعتبر است'); return false; }
+          requiredM2.set(item.id, (requiredM2.get(item.id) || 0) + m2);
+        }
+      }
+      for (const [itemId, amount] of requiredM2) {
+        const item = itemById.get(itemId), available = Number(item.stockM2) || 0;
+        if (amount > available + ITEM_STOCK_ZERO_EPSILON) { toast('ثبت واردسازی رد شد؛ موجودی «' + item.name + '» پس از پیش‌نمایش تغییر کرده یا کافی نیست (نیاز: ' + faNum(amount) + '، موجود: ' + faNum(available) + ')'); return false; }
+      }
+      const created = plan.map(p => ({ id: uid(), no: String(p.no).trim(), date: p.date, time: p.time, customer: p.customer, phone: p.phone, city: p.city, colleague: p.colleague, driverName: p.driverName, driverPhone: p.driverPhone, driverInfo: p.driverInfo, kind: 'sale', reason: '', items: p.lines.map(line => ({ ...line, m2PerCarton: Number(itemById.get(line.itemId).m2PerCarton) })), pickups: [], signCustomer: '', signatures: { customer: null } }));
+      requiredM2.forEach((amount, itemId) => { const item = itemById.get(itemId); const next = (Number(item.stockM2) || 0) - amount; item.stockM2 = next <= ITEM_STOCK_ZERO_EPSILON ? 0 : +next.toFixed(4); });
+      created.forEach(wb => state.waybills.unshift(wb));
+      saveStateWithAudit_({ type: 'outbound', reason: 'ثبت حواله‌های خروجی از فایل', reference: created.map(p => p.no).join('، ') }); renderAll();
       window._impPlan = null; document.getElementById('impGo').style.display = 'none';
-      document.getElementById('impPreview').innerHTML = '<div style="color:#15803d">' + plan.length + ' حواله ثبت شد.</div>';
-      toast('حواله‌ها ثبت شدند');
+      document.getElementById('impPreview').innerHTML = '<div style="color:var(--ok-ink)">' + created.length + ' حواله ثبت شد.</div>';
+      toast('حواله‌ها ثبت شدند'); return true;
     }
-
 
     function renderPick() {
       const q = (document.getElementById('pickSearch')?.value || '').trim().toLowerCase();
@@ -1443,7 +1868,12 @@
       const col = f.color || ''; // فقط وقتی کاربر رنگ را ذخیره کرده اعمال شود؛ وگرنه تم شب/روز رنگ متن را دارد
       st.textContent = 'body, input, select, textarea, button, label, td, th, div, span { font-family: ' + fam + ' !important;' + (col ? ' color: ' + col + ';' : '') + ' } body { font-size: ' + size + 'px; }';
       st.textContent += tblCss();
-      st.textContent += '.lh, .lh * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
+      st.textContent += '.lh, .lh > * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
+      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8f1d2c !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
+        ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
+        ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
+        ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
+        ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
       st.textContent += '#sigModal { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; overflow: auto !important; background: #fff !important; padding: 12px !important; z-index: 100000 !important; } #sigModal .sig-box { height: 48vh !important; }';
       st.textContent += '.header-title, .header-title * { color: ' + (state.settings.appHeaderColor || '#ffffff') + ' !important; }';
@@ -1509,24 +1939,39 @@
       const code = (document.getElementById('retCode')?.value || '').trim();
       const qty = parseFloat(toEnNum(document.getElementById('retQty')?.value || '0'));
       const unit = document.getElementById('retUnit')?.value || 'carton';
-      if (!ref) { toast('شماره حواله خروجی را بنویسید'); return; }
-      const out = state.waybills.find(w => String(w.no) === ref && (w.kind || 'sale') === 'sale');
-      if (!out) { toast('حواله خروجی با این شماره پیدا نشد'); return; }
-      const it = state.items.find(i => String(i.code) === code);
-      if (!it) { toast('کد کالا در موجودی نیست'); return; }
-      if (!(qty > 0)) { toast('تعداد را وارد کنید'); return; }
-      const cartons = unit === 'm2' ? qty / it.m2PerCarton : unit === 'sheet' ? (qty * sheetM2(it.size)) / it.m2PerCarton : qty;
-      const m2 = +(cartons * (it.m2PerCarton || 0)).toFixed(4);
-      state.returns = state.returns || [];
-      state.returns.unshift({ id: uid(), date: todayISO(), refNo: ref, customer: out.customer || '', itemId: it.id, code: it.code, name: it.name, size: it.size, cartons: +cartons.toFixed(4), m2, reason: (document.getElementById('retReason')?.value || '').trim() });
-      it.stockM2 = +(it.stockM2 + m2).toFixed(4);
-      saveState(); renderReturns(); renderAll(); toast('برگشتی ثبت شد و به موجودی برگشت');
+      if (!ref) { toast('شماره حواله خروجی را بنویسید'); return false; }
+      const matches = (state.waybills || []).filter(w => String(w.no) === ref && (w.kind || 'sale') === 'sale');
+      if (matches.length !== 1) { toast(matches.length ? 'شماره حواله تکراری است؛ برگشتی را از فهرست همان حواله ثبت کنید' : 'حواله خروجی با این شماره پیدا نشد'); return false; }
+      const out = matches[0];
+      if (!(qty > 0) || !Number.isFinite(qty)) { toast('تعداد را وارد کنید'); return false; }
+      const candidates = [...new Set((out.items || []).map(line => state.items.find(item => item.id === line.itemId)).filter(item => item && String(item.code) === code).map(item => item.id))];
+      if (candidates.length !== 1) { toast(candidates.length ? 'کد کالا در این حواله بین چند گرید مشترک است؛ از فرم برگشتی همان حواله استفاده کنید' : 'این کد کالا در حوالهٔ انتخاب‌شده نیست'); return false; }
+      const item = state.items.find(i => i.id === candidates[0]);
+      if (!(Number(item.m2PerCarton) > 0)) { toast('متراژ هر کارتن برای این کالا معتبر نیست'); return false; }
+      const cartons = unit === 'm2' ? qty / Number(item.m2PerCarton) : unit === 'sheet' ? (qty * sheetM2(item.size)) / Number(item.m2PerCarton) : unit === 'carton' ? qty : NaN;
+      const normalizedCartons = +Number(cartons).toFixed(4), m2 = +(normalizedCartons * Number(item.m2PerCarton)).toFixed(4);
+      if (!Number.isFinite(normalizedCartons) || normalizedCartons <= 0 || !Number.isFinite(m2)) { toast('واحد یا تعداد برگشتی معتبر نیست'); return false; }
+      const sold = (out.items || []).filter(line => line.itemId === item.id).reduce((sum, line) => sum + (Number(line.cartons) || 0), 0);
+      const prior = waybillReturnTotals_(out).get(item.id) || 0;
+      if (normalizedCartons + prior > sold + ITEM_STOCK_ZERO_EPSILON) { toast('مقدار برگشتی از ماندهٔ قابل‌برگشت بیشتر است (قابل برگشت: ' + faNum(Math.max(0, sold - prior), 2) + ' کارتن)'); return false; }
+      const ret = { id: uid(), date: todayISO(), refNo: ref, customer: out.customer || '', itemId: item.id, code: item.code, name: item.name, size: item.size, cartons: normalizedCartons, m2, reason: (document.getElementById('retReason')?.value || '').trim() };
+      item.stockM2 = +((Number(item.stockM2) || 0) + m2).toFixed(4);
+      revealIfStockBack_(item);
+      state.returns = state.returns || []; state.returns.unshift(ret);
+      saveStateWithAudit_({ type: 'return', reason: ret.reason || 'ثبت برگشتی از مشتری', reference: ref }); renderReturns(); renderAll(); toast('برگشتی ثبت شد و به موجودی برگشت'); return true;
     }
     function deleteReturn(id) {
       const r = (state.returns || []).find(x => x.id === id); if (!r) return;
-      if (!confirm('این برگشتی حذف شود؟ موجودی دوباره کم می‌شود.')) return;
       const it = state.items.find(i => i.id === r.itemId);
-      if (it) it.stockM2 = +(it.stockM2 - r.m2).toFixed(4);
+      if (it) {
+        const after = +((Number(it.stockM2) || 0) - (Number(r.m2) || 0)).toFixed(4);
+        if (after < -0.001) {
+          toast(negativeStockMessage_([{ item: it, after: after }], 'این متراژ قبلاً فروش رفته است؛ اول موجودی را اصلاح کنید.'));
+          return;
+        }
+      }
+      if (!confirm('این برگشتی حذف شود؟ موجودی دوباره کم می‌شود.')) return;
+      if (it) it.stockM2 = +((Number(it.stockM2) || 0) - (Number(r.m2) || 0)).toFixed(4);
       state.returns = state.returns.filter(x => x.id !== id);
       saveState(); renderReturns(); renderAll();
     }
@@ -1546,7 +1991,8 @@
         if (w.kind !== 'breakage' || !(w.date || '').startsWith(month)) return;
         (w.items || []).forEach(l => {
           const it = state.items.find(i => i.id === l.itemId) || {};
-          rowsData.push({ date: w.date, no: w.no, code: it.code || '', name: it.name || '', size: it.size || '', cartons: l.cartons, m2: l.cartons * (it.m2PerCarton || 0), value: l.cartons * (it.m2PerCarton || 0) * (it.valuePerM2 || 0), reason: w.reason || '' });
+          { const m2b = lineM2_(l, it);
+            rowsData.push({ date: w.date, no: w.no, code: it.code || '', name: it.name || '', size: it.size || '', cartons: l.cartons, m2: m2b, value: Number(l.value) > 0 ? Number(l.value) : m2b * (it.valuePerM2 || 0), reason: w.reason || '' }); }
         });
       });
       rowsData.sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -1562,22 +2008,37 @@
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">حواله</th><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th><th style="' + th + '">ارزش</th><th style="' + th + '">دلیل</th></tr></thead>' +
         '<tbody>' + (rows || '<tr><td colspan="9" style="' + td + '">شکستگی ثبت نشده</td></tr>') + '</tbody>' +
         '<tfoot><tr style="font-weight:700"><td colspan="5" style="' + td + '">جمع</td><td style="' + td + '">' + fmtC(tc) + '</td><td style="' + td + '">' + faNum(tm) + '</td><td style="' + td + '">' + faNum(tv) + '</td><td style="' + td + '"></td></tr></tfoot></table></div>';
-      printHtmlNow(html);
+      printHtmlNow(historicalM2Notice_((state.waybills || []).filter(w => w.kind === 'breakage' && (w.date || '').startsWith(month)).flatMap(w => w.items || [])) + html);
+    }
+
+    // ردیف‌های کارتکس همکار. متراژ هر ردیف با نرخ *زمان ثبت همان سطر* حساب می‌شود؛
+    // قبلاً از نرخ فعلی کالا استفاده می‌شد و با تغییر «متراژ هر کارتن»،
+    // کارتکس گذشته (و جمع آن) غلط چاپ می‌شد.
+    function buildKardexRows_(col, month, wbs) {
+      const rowsData = [];
+      (wbs || state.waybills || []).forEach(w => {
+        if ((w.colleague || '') !== col) return;
+        if (month && !(w.date || '').startsWith(month)) return;
+        (w.items || []).forEach(l => {
+          const it = state.items.find(i => i.id === l.itemId) || {};
+          rowsData.push({
+            date: w.date, no: w.no, customer: w.customer,
+            code: it.code || '', name: it.name || '', size: it.size || '', grade: it.grade || '',
+            cartons: Number(l.cartons) || 0,
+            m2: it.id ? lineM2_(l, it) : 0,
+            kg: +((Number(l.cartons) || 0) * (Number(it.weightPerCarton) || 0)).toFixed(4),
+            itemId: l.itemId
+          });
+        });
+      });
+      return rowsData;
     }
 
     function printKardex() {
       const col = document.getElementById('kardexColleague')?.value;
       if (!col) { toast('اول همکار را انتخاب کنید'); return; }
       const month = document.getElementById('kardexMonth')?.value || '';
-      const rowsData = [];
-      state.waybills.forEach(w => {
-        if ((w.colleague || '') !== col) return;
-        if (month && !(w.date || '').startsWith(month)) return;
-        (w.items || []).forEach(l => {
-          const it = state.items.find(i => i.id === l.itemId) || {};
-          rowsData.push({ date: w.date, no: w.no, customer: w.customer, code: it.code || '', name: it.name || '', size: it.size || '', grade: it.grade || '', cartons: l.cartons, m2: l.cartons * (it.m2PerCarton || 0), kg: l.cartons * (it.weightPerCarton || 0) });
-        });
-      });
+      const rowsData = buildKardexRows_(col, month);
       rowsData.sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
       let tc = 0, tm = 0, tk = 0;
@@ -1592,7 +2053,7 @@
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">حواله</th><th style="' + th + '">مشتری</th><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th><th style="' + th + '">وزن (کیلو)</th></tr></thead>' +
         '<tbody>' + (rows || '<tr><td colspan="10" style="' + td + '">حواله‌ای نیست</td></tr>') + '</tbody>' +
         '<tfoot><tr style="font-weight:700"><td colspan="7" style="' + td + '">جمع</td><td style="' + td + '">' + fmtC(tc) + '</td><td style="' + td + '">' + faNum(tm) + '</td><td style="' + td + '">' + faNum(tk) + '</td></tr></tfoot></table></div>';
-      printHtmlNow(html);
+      printHtmlNow(historicalM2Notice_((state.waybills || []).filter(w => (w.colleague || '') === col && (!month || (w.date || '').startsWith(month))).flatMap(w => w.items || [])) + html);
     }
 
     function renderKardex() {
@@ -1601,14 +2062,16 @@
       if (!col) { container.innerHTML = ''; return; }
       const newBtn = '<button class="btn btn-primary btn-sm" style="margin-bottom:8px" onclick="newWaybillFor(\'' + esc(col) + '\')">+ حواله جدید برای ' + esc(col) + '</button>';
       const map = {};
+      const itemsById = new Map(state.items.map(item => [item.id, item]));
       state.waybills.filter(w => w.colleague === col).forEach(wb => {
         wb.items.forEach(l => {
-          const item = state.items.find(i => i.id === l.itemId);
+          const item = itemsById.get(l.itemId);
           if (!item) return;
           if (!map[l.itemId]) {
-            map[l.itemId] = { item, total: 0, loaded: 0 };
+            map[l.itemId] = { item, total: 0, loaded: 0, m2: 0 };
           }
           map[l.itemId].total += l.cartons;
+          map[l.itemId].m2 += lineM2_(l, item);
           map[l.itemId].loaded += (l.loaded || 0);
         });
       });
@@ -1620,7 +2083,7 @@
       let totalC = 0, totalL = 0, totalM = 0, totalW = 0;
       let html = '<div class="table-wrap"><table><thead><tr><th>کد</th><th>نام</th><th>سایز</th><th>کل کارتن</th><th>بارگیری‌شده</th><th>متراژ</th><th>وزن</th></tr></thead><tbody>';
       rows.forEach(r => {
-        const m2 = r.total * (r.item.m2PerCarton || 0);
+        const m2 = r.m2;
         const wgt = r.total * (r.item.weightPerCarton || 0);
         totalC += r.total; totalL += r.loaded; totalM += m2; totalW += wgt;
         html += '<tr><td>' + esc(r.item.code) + '</td><td>' + esc(r.item.name) + '</td><td>' + esc(r.item.size) +
@@ -1630,20 +2093,25 @@
       html += '<tr style="font-weight:700;background:#f3ece5"><td colspan="3">جمع</td><td>' + faNum(totalC, 0) +
         '</td><td>' + faNum(totalL, 0) + '</td><td>' + faNum(totalM) + '</td><td>' + faNum(totalW) + '</td></tr>';
       html += '</tbody></table></div>';
-      container.innerHTML = newBtn + html;
+      container.innerHTML = newBtn + historicalM2Notice_((state.waybills || []).filter(w => w.colleague === col).flatMap(w => w.items || [])) + html;
     }
 
     function exportKardexExcel() {
       const col = document.getElementById('kardexColleague')?.value;
       if (!col) { toast('همکار را انتخاب کنید'); return; }
+      if (((state.waybills || []).filter(w => w.colleague === col).flatMap(w => w.items || [])).some(historicalM2Missing_) && !confirm('هشدار: نرخ تاریخی برخی ردیف‌ها ثبت نشده است؛ متراژ این ردیف‌ها با نرخ فعلی کالا محاسبه می‌شود. ادامه می‌دهید؟')) return;
+      // متراژ از ردیف‌های واقعی (با نرخ زمان ثبت) جمع می‌شود، نه کارتنِ کل × نرخ فعلی
       const map = {};
+      buildKardexRows_(col, '').forEach(r => {
+        const item = state.items.find(i => i.id === r.itemId);
+        if (!item) return;
+        if (!map[r.itemId]) map[r.itemId] = { item, total: 0, loaded: 0, m2: 0 };
+        map[r.itemId].total += r.cartons;
+        map[r.itemId].m2 += r.m2;
+      });
       state.waybills.filter(w => w.colleague === col).forEach(wb => {
-        wb.items.forEach(l => {
-          const item = state.items.find(i => i.id === l.itemId);
-          if (!item) return;
-          if (!map[l.itemId]) map[l.itemId] = { item, total: 0, loaded: 0 };
-          map[l.itemId].total += l.cartons;
-          map[l.itemId].loaded += (l.loaded || 0);
+        (wb.items || []).forEach(l => {
+          if (map[l.itemId]) map[l.itemId].loaded += (Number(l.loaded) || 0);
         });
       });
       const data = Object.values(map).map(r => ({
@@ -1652,8 +2120,8 @@
         'سایز': r.item.size,
         'کل کارتن': r.total,
         'بارگیری‌شده': r.loaded,
-        'متراژ': r.total * (r.item.m2PerCarton || 0),
-        'وزن': r.total * (r.item.weightPerCarton || 0)
+        'متراژ': +r.m2.toFixed(4),
+        'وزن': +(r.total * (r.item.weightPerCarton || 0)).toFixed(4)
       }));
       const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
@@ -1664,12 +2132,13 @@
     function exportWaybillExcel(id) {
       const wb = state.waybills.find(w => w.id === id);
       if (!wb) return;
+      if ((wb.items || []).some(historicalM2Missing_) && !confirm('هشدار: نرخ تاریخی برخی ردیف‌ها ثبت نشده است؛ متراژ این ردیف‌ها با نرخ فعلی کالا محاسبه می‌شود. ادامه می‌دهید؟')) return;
       const data = [];
       let sumC = 0, sumM = 0, sumW = 0;
       wb.items.forEach(l => {
         const item = state.items.find(i => i.id === l.itemId) || {};
-        const m2 = l.cartons * (item.m2PerCarton || 0);
-        const wgt = l.cartons * (item.weightPerCarton || 0);
+        const m2 = lineM2_(l, item);
+        const wgt = (Number(l.cartons) || 0) * (Number(item.weightPerCarton) || 0);
         sumC += l.cartons; sumM += m2; sumW += wgt;
         data.push({
           'اسم طرح': item.name,
@@ -1743,7 +2212,7 @@
 
     const DCOLS = [
       { k: 'code', t: 'کد طرح', d: true, cell: i => esc(i.code) },
-      { k: 'name', t: 'نام طرح', d: true, always: true, right: true, cell: i => esc(i.name) + ' <span style="font-size:9px;color:#666">' + esc(i.brand === 'سایر' ? (i.description || '') : i.brand) + '</span>' },
+      { k: 'name', t: 'نام طرح', d: true, always: true, right: true, cell: i => esc(i.name) + ' <span style="font-size:9px;color:var(--muted)">' + esc(i.brand === 'سایر' ? (i.description || '') : i.brand) + '</span>' },
       { k: 'size', t: 'سایز', d: true, cell: i => esc(i.size) },
       { k: 'grade', t: 'گرید', d: true, cell: i => esc(gradeShow(i.grade)) },
       { k: 'loc', t: 'جایگاه', d: false, cell: i => esc(i.location || '') },
@@ -1848,14 +2317,14 @@
         '<div style="background:#8f1d2c;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
           logos +
           '<div style="text-align:center;flex:1">' +
-            '<div style="font-size:12px;color:#f5d98a">نماینده انحصاری استان یزد</div>' +
+            '<div style="font-size:12px;color:var(--gold-ink)">نماینده انحصاری استان یزد</div>' +
             '<div style="font-size:18px;font-weight:700;margin-top:2px">موجودی انبار یزد</div>' +
             '<div style="font-size:11px;margin-top:4px;opacity:0.9">تاریخ تنظیم: ' + faDate(new Date(), true) + '</div>' +
           '</div>' +
           logos2 +
         '</div>';
 
-      let html = '<div style="position:relative">' + watermarkHtml() + '<div style="position:relative;z-index:1">' + reportHeaderHtml() + '<div style="text-align:center;color:#111;font-weight:700;font-size:18px;margin:10px 0 6px">موجودی انبار یزد</div>';
+      let html = '<div style="position:relative">' + watermarkHtml() + '<div style="position:relative;z-index:1">' + reportHeaderHtml() + '<div style="text-align:center;color:var(--text);font-weight:700;font-size:18px;margin:10px 0 6px">موجودی انبار یزد</div>';
       const order = ['ستاره', 'حافظ', 'سایر'].filter(b => list.some(i => keyOf(i) === b));
       order.forEach((b, bi) => {
         const blist = list.filter(i => keyOf(i) === b);
@@ -1884,7 +2353,7 @@
             let packStr = faNum(cartons, 0) + 'K';
             if (i.cartonsPerPallet > 0 && pallets > 0) packStr = faNum(pallets, 0) + 'P' + (remain ? ' ' + faNum(remain, 0) + 'K' : '');
             const bd = 'border-bottom:1px solid #e5e7eb;padding:5px;';
-            html += '<tr style="' + (isLow ? 'background:#fde2e2;color:#991b1b;font-weight:700;' : '') + PC + '">' +
+            html += '<tr style="' + (isLow ? 'background:#fde2e2;color: var(--danger-ink);font-weight:700;' : '') + PC + '">' +
               '<td style="' + bd + '">' + n + '</td>' +
               cols.map(c => '<td style="' + bd + (c.right ? 'text-align:right;' : '') + (c.bold ? 'font-weight:700' : '') + '">' + c.cell(i, { pack: packStr }) + '</td>').join('') + '</tr>';
           });
@@ -1989,8 +2458,8 @@
     function openFullSig(which) {
       const src = document.getElementById(which === 'customer' ? 'sigCustomer' : 'sigWarehouse');
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:100000;display:flex;flex-direction:column;padding:12px;direction:rtl';
-      ov.innerHTML = '<div style="font-weight:700;color:#8f1d2c;margin-bottom:8px">' + (which === 'customer' ? 'امضای تحویل‌گیرنده (مشتری)' : 'امضای مسئول انبار') + '</div>' +
+      ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100000;display:flex;flex-direction:column;padding:12px;direction:rtl';
+      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">' + (which === 'customer' ? 'امضای تحویل‌گیرنده (مشتری)' : 'امضای مسئول انبار') + '</div>' +
         '<canvas id="sfCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas>' +
         '<div style="display:flex;gap:8px;margin-top:10px"><button id="sfClear" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="sfOk" class="btn btn-primary" style="flex:1">تأیید امضا</button></div>';
       document.body.appendChild(ov);
@@ -2055,8 +2524,8 @@
       let rows = '';
       wb.items.forEach(l => {
         const item = state.items.find(i => i.id === l.itemId) || {};
-        const m2 = l.cartons * (item.m2PerCarton || 0);
-        const wgt = l.cartons * (item.weightPerCarton || 0);
+        const m2 = lineM2_(l, item);
+        const wgt = (Number(l.cartons) || 0) * (Number(item.weightPerCarton) || 0);
         const remain = l.cartons - (l.loaded || 0);
         if (isLoading) {
           rows += '<tr>' +
@@ -2152,19 +2621,70 @@
     }
 
     function pad2(n) { return String(n).padStart(2, '0'); }
-    function nowTime() { const d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+    function nowTime() {
+      const d = new Date();
+      const t = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      return digitsAreLatin_() ? t : toFaDigits_(t);
+    }
     function dateTextOf(iso) {
       const d = iso ? new Date(iso + 'T12:00:00') : new Date();
       return d.toLocaleDateString(calLocale(), { year: 'numeric', month: 'long', day: 'numeric' });
     }
     function watermarkHtml() { return '<img class="wm" src="./setareh-emblem-clear-512.png" alt="" aria-hidden="true" style="position:absolute;top:46%;left:50%;width:56%;transform:translate(-50%,-50%);opacity:.09;pointer-events:none;z-index:0" />'; }
+    // رنگ‌های روشن را برای چاپ روی کاغذ سفید تیره می‌کند تا خوانا بماند
+    function printInk_(hex) {
+      const h = String(hex || '').trim();
+      if (!/^#[0-9a-fA-F]{6}$/.test(h)) return '#1f2937';
+      let c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      const L = x => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(x[0]) + 0.7152 * f(x[1]) + 0.0722 * f(x[2]); };
+      let guard = 0;
+      while ((1.05 / (L(c) + 0.05)) < 4.5 && guard++ < 40) c = c.map(v => Math.floor(v * 0.85));
+      return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
+    // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
+    function paperSafeDom_(root) {
+      const hex6 = h => /^#[0-9a-fA-F]{6}$/.test(h);
+      const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      const lum = h => { const c = rgb(h).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const best = bg => ratio('#1f2937', bg) >= ratio('#ffffff', bg) ? '#1f2937' : '#ffffff';
+
+      (function walk(el, bg) {
+        const style = el.getAttribute('style') || '';
+        // رنگ‌های وابسته به تم بیرون می‌روند؛ جایشان را رنگ‌های ثابت می‌گیرد
+        const cleaned = style.replace(/(^|;)\s*color\s*:\s*var\([^)]*\)/gi, '');
+        if (cleaned !== style) el.setAttribute('style', cleaned);
+        const bgm = /(?:background|background-color)\s*:\s*(#[0-9a-fA-F]{6})/.exec(cleaned);
+        if (bgm && hex6(bgm[1])) bg = bgm[1].toLowerCase();
+        if (/gradient/i.test(cleaned)) {
+          // گرادیان: تیره‌ترین و روشن‌ترین توقف‌ها را در نظر بگیریم
+          const cols = (cleaned.match(/#[0-9a-fA-F]{6}/g) || []).filter(hex6);
+          if (cols.length) bg = cols.reduce((a, c) => lum(c.toLowerCase()) < lum(a) ? c.toLowerCase() : a, cols[0].toLowerCase());
+        }
+        const hasText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim().length > 1);
+        if (hasText) {
+          const fgm = /(^|;)\s*color\s*:\s*(#[0-9a-fA-F]{6})/.exec(cleaned);
+          const fg = (fgm && hex6(fgm[2])) ? fgm[2].toLowerCase() : null;
+          let use = fg;
+          if (!use) use = (bg === '#ffffff' || lum(bg) > 0.55) ? '#1f2937' : '#ffffff';
+          if (ratio(use, bg) < 4.5) use = best(bg);
+          el.style.setProperty('color', use, 'important');
+        }
+        Array.from(el.children).forEach(c => walk(c, bg));
+      })(root, '#ffffff');
+    }
+
     function reportHeaderHtml() {
       return '<div class="lh" style="background:' + (state.settings.letterBg || '#70101f') + ';color:#fff;border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
         '<div style="width:24%;text-align:center"><img src="' + LOGO_DATA + '" style="height:60px;width:auto;display:block;margin:0 auto" />' +
-          '<div style="color:#c9a227;font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
-        '<div style="flex:1;text-align:center"><div style="font-size:17px;font-weight:700;color:#e9c46a">' + esc((state.settings.headerMain || 'نماینده انحصاری استان یزد')) + '</div>' +
-          '<div style="font-size:11px;color:#e9c46a;margin-top:4px">' + esc((state.settings.headerSub || 'استان یزد (خالقیه)')) + '</div></div>' +
-        '<div style="width:24%;text-align:center;font-size:11px;line-height:1.8;color:' + (state.settings.dailyColor || '#e9c46a') + '"><div>تاریخ: ' + esc(state.settings.dailyDate || dateTextOf(null)) + '</div><div>ساعت: ' + esc(state.settings.dailyTime || nowTime()) + '</div></div>' +
+          '<div style="color:var(--gold-ink);font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
+        '<div style="flex:1;text-align:center"><div style="font-size:17px;font-weight:700;color:var(--gold-ink)">' + esc((state.settings.headerMain || 'نماینده انحصاری استان یزد')) + '</div>' +
+          '<div style="font-size:11px;color:var(--gold-ink);margin-top:4px">' + esc((state.settings.headerSub || 'استان یزد (خالقیه)')) + '</div></div>' +
+        '<div style="width:24%;text-align:center;font-size:11px;line-height:1.8;color:' + printInk_(state.settings.dailyColor || '#e9c46a') + '"><div>تاریخ: ' + esc(state.settings.dailyDate || dateTextOf(null)) + '</div><div>ساعت: ' + esc(state.settings.dailyTime || nowTime()) + '</div></div>' +
       '</div>';
     }
     function receiptHeaderHtml(title, dateIso, dateLabel, timeStr, showDT) {
@@ -2181,9 +2701,9 @@
     }
     function sigBlock(label, src, name) {
       return '<div style="flex:1;text-align:center"><div style="font-weight:700;font-size:12px">' + label + '</div>' +
-        (name ? '<div style="font-size:11px;color:#333;margin-top:2px">' + esc(name) + '</div>' : '') +
+        (name ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">' + esc(name) + '</div>' : '') +
         '<div style="height:60px;display:flex;align-items:center;justify-content:center">' + (src ? '<img src="' + src + '" style="max-height:60px;max-width:100%' + (window.sigJitterStyle_ ? window.sigJitterStyle_() : '') + '" />' : '') + '</div>' +
-        '<div style="border-top:1px solid #6b7280;margin-top:4px;padding-top:3px;font-size:10px;color:#444">امضا و تاریخ</div></div>';
+        '<div style="border-top:1px solid #6b7280;margin-top:4px;padding-top:3px;font-size:10px;color:var(--muted)">امضا و تاریخ</div></div>';
     }
     // ===== v2.6: بارگیری‌ها (هر ماشین با راننده، پلاک، اقلام و امضای خودش) در برگه‌ی چاپی و PDF =====
     function tripsPrintHtml_(wb) {
@@ -2217,9 +2737,10 @@
       const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
       const rows = (wb.items || []).map((l, ri) => {
         const it = state.items.find(i => i.id === l.itemId) || {};
-        const m2 = l.cartons * (it.m2PerCarton || 0);
-        const w = l.cartons * (it.weightPerCarton || 0);
-        const lv = m2 * (it.valuePerM2 || 0);
+        const m2 = lineM2_(l, it);
+        const w = (Number(l.cartons) || 0) * (Number(it.weightPerCarton) || 0);
+        // ارزش: اگر سطر ارزش ذخیره‌شده دارد همان، وگرنه با نرخ فعلی
+        const lv = (Number(l.value) > 0) ? Number(l.value) : m2 * (it.valuePerM2 || 0);
         const remain = l.cartons - (l.loaded || 0);
         c += l.cartons; m += m2; kg += w; vsum += lv;
         const ctx = { cartons: l.cartons, m2, w, lv };
@@ -2241,6 +2762,7 @@
         watermarkHtml() +
         '<div style="position:relative;z-index:1">' +
         receiptHeaderHtml(title, wb.date, 'تاریخ حواله', wb.time, false) +
+        historicalM2Notice_(wb.items) +
         '<div style="display:flex;justify-content:space-between;margin:10px 2px;font-size:13px"><span>شماره حواله: <b>' + esc(wb.no) + '</b></span><span>تاریخ حواله: <b>' + dateTextOf(wb.date) + '</b>' + (wb.time ? ' · ساعت: <b>' + esc(wb.time) + '</b>' : '') + '</span></div>' +
         '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:0 2px 8px;border:1px solid #e9e0d8;border-radius:8px;padding:7px 9px;background:#fafafa"><span>مشتری: <b>' + esc(wb.customer || '') + '</b> · تماس: ' + esc(wb.phone || wb.customerTel || '-') + ' · شهر مقصد: ' + esc(wb.city || '-') + (wb.colleague ? ' · همکار: ' + esc(wb.colleague) : '') + '</span><span>تاریخ ثبت: <b>' + dateTextOf(todayISO()) + '</b> · ساعت: <b>' + nowTime() + '</b></span></div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr>' +
@@ -2250,6 +2772,16 @@
           '<tfoot><tr style="font-weight:700;background:#f0e9e2"><td colspan="' + labelSpan + '" style="border:1px solid #d6cbc2;padding:5px;text-align:center">جمع</td>' +
           cols.slice(labelSpan).map((col, idx) => '<td style="border:1px solid #d6cbc2;padding:5px;text-align:center">' + foot[labelSpan + idx] + '</td>').join('') +
           (isLoading ? '<td colspan="2"></td>' : '') + '</tr></tfoot></table>' +
+        // خلاصه‌ی بار برای بیمه‌ی محموله: ارزش تقریبی کل در یک کادر مشخص
+        '<div style="margin-top:10px;border:1.5px solid #8f1d2c;border-radius:10px;padding:8px 10px;background:#fffdf9">' +
+          '<div style="font-weight:700;color:#8f1d2c;font-size:12.5px;margin-bottom:5px">خلاصه‌ی بار — برآورد ارزش (برای بیمه)</div>' +
+          '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px">' +
+            '<span>کارتن: <b>' + fmtC(c) + '</b></span>' +
+            '<span>متراژ: <b>' + faNum(m) + '</b></span>' +
+            '<span>وزن: <b>' + faNum(kg) + '</b> کیلو</span>' +
+            '<span>ارزش تقریبی کل: <b style="font-size:13.5px">' + (vsum > 0 ? faNum(vsum) : 'ثبت نشده') + '</b></span>' +
+          '</div>' +
+        '</div>' +
         '<div style="margin-top:10px;font-size:12px">راننده: <b>' + esc(wb.driverName || '-') + '</b> · تلفن: ' + esc(wb.driverPhone || '-') + ' · ماشین: ' + esc(wb.driverInfo || '-').replace(/\n/g, ' · ') + '</div>' +
         tripsPrintHtml_(wb) +
         '<div style="display:flex;gap:20px;margin-top:22px">' +
@@ -2264,7 +2796,7 @@
       let c = 0, m = 0;
       const rows = (rec.items || []).map(l => {
         const it = state.items.find(i => i.id === l.itemId) || {};
-        const m2 = l.m2 || (l.cartons * (it.m2PerCarton || 0));
+        const m2 = (Number(l.m2) > 0) ? Number(l.m2) : lineM2_(l, it);
         c += l.cartons; m += m2;
         const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
         return '<tr><td style="' + td + '">' + esc(l.code || it.code || '') + '</td><td style="' + td + ';text-align:right">' + esc(l.name || it.name || '') + '</td>' +
@@ -2319,27 +2851,38 @@
     }
     function itemOf_(id) { return (state.items || []).find(i => i.id === id) || null; }
     function monthlyOutgoing_(y, m) {
+      let missingHistorical = false;
       const rows = {}; let cartons = 0, m2 = 0, value = 0, bills = 0, ret = 0, retM2 = 0, brk = 0, brkM2 = 0;
       const custs = {};
       (state.waybills || []).forEach(w => {
         const k = jalaliYM(w.date); if (k.y !== y || k.m !== m) return;
-        if (w.kind === 'return') { (w.items || []).forEach(l => { const it = itemOf_(l.itemId) || {}; ret += Number(l.cartons) || 0; retM2 += (Number(l.cartons) || 0) * (Number(it.m2PerCarton) || 0); }); return; }
+        if ((w.items || []).some(historicalM2Missing_)) missingHistorical = true;
+        if (w.kind === 'return') { (w.items || []).forEach(l => { const it = itemOf_(l.itemId) || {}; ret += Number(l.cartons) || 0; retM2 += lineM2_(l, it); }); return; }
         const isBrk = w.kind === 'breakage';
         bills++;
         (w.items || []).forEach(l => {
           const it = itemOf_(l.itemId) || {};
-          const c = Number(l.cartons) || 0, mm = c * (Number(it.m2PerCarton) || 0), v = mm * (Number(it.valuePerM2) || 0);
+          const c = Number(l.cartons) || 0, mm = lineM2_(l, it), v = (Number(l.value) > 0 ? Number(l.value) : mm * (Number(it.valuePerM2) || 0));
           if (isBrk) { brk += c; brkM2 += mm; return; }
           const key = (it.name || l.name || '—') + '|' + (it.size || l.size || '') + '|' + (it.grade || '');
           rows[key] = rows[key] || { name: it.name || l.name || '—', size: it.size || l.size || '', grade: it.grade || '', c: 0, m2: 0 };
           rows[key].c += c; rows[key].m2 += mm;
           cartons += c; m2 += mm; value += v;
         });
-        if (!isBrk) { const cn = w.customer || '—'; custs[cn] = (custs[cn] || 0) + (w.items || []).reduce((s, l) => { const it = itemOf_(l.itemId) || {}; return s + (Number(l.cartons) || 0) * (Number(it.m2PerCarton) || 0); }, 0); }
+        if (!isBrk) { const cn = w.customer || '—'; custs[cn] = (custs[cn] || 0) + (w.items || []).reduce((s, l) => { const it = itemOf_(l.itemId) || {}; return s + lineM2_(l, it); }, 0); }
+      });
+      const billReturnIds = new Set((state.waybills || []).filter(w => w.kind === 'return').map(w => w.id));
+      (state.returns || []).forEach(r => {
+        if (!r.date || billReturnIds.has(r.id)) return;
+        const k = jalaliYM(r.date); if (k.y !== y || k.m !== m) return;
+        const it = itemOf_(r.itemId) || {};
+        if (!(Number(r.m2) > 0)) missingHistorical = true;
+        ret += Number(r.cartons) || 0;
+        retM2 += Number(r.m2) > 0 ? Number(r.m2) : (Number(r.cartons) || 0) * (Number(it.m2PerCarton) || 0);
       });
       const list = Object.values(rows).sort((a, b) => b.m2 - a.m2);
       const topCust = Object.keys(custs).sort((a, b) => custs[b] - custs[a]).slice(0, 3);
-      return { list, cartons, m2, value, bills, ret, retM2, brk, brkM2, topCust, customers: Object.keys(custs).length };
+      return { missingHistorical, list, cartons, m2, value, bills, ret, retM2, brk, brkM2, topCust, customers: Object.keys(custs).length };
     }
     function monthlyIncoming_(y, m) {
       const rows = {}; let cartons = 0, m2 = 0, count = 0; const sup = {};
@@ -2364,7 +2907,8 @@
       let body, summary, extra = '';
       if (kind === 'out') {
         const o = monthlyOutgoing_(p.y, p.m);
-        body = o.list.map(r => '<tr><td style="' + td + ';text-align:right">' + esc(r.name) + ' <span style="color:#888;font-size:10px">' + esc(r.size) + (r.grade ? ' · ' + esc(gradeShow(r.grade)) : '') + '</span></td><td style="' + td + '">' + fmtC(Math.round(r.c)) + '</td><td style="' + td + '">' + faNum(r.m2, 2) + '</td></tr>').join('');
+        if (o.missingHistorical) extra += '<div style="color:#9a3412;background:#fff7ed;padding:7px">هشدار: متراژ برخی اسناد قدیمی با نرخ فعلی محاسبه شده؛ با سند اصلی تطبیق دهید.</div>';
+        body = o.list.map(r => '<tr><td style="' + td + ';text-align:right">' + esc(r.name) + ' <span style="color:var(--muted);font-size:10px">' + esc(r.size) + (r.grade ? ' · ' + esc(gradeShow(r.grade)) : '') + '</span></td><td style="' + td + '">' + fmtC(Math.round(r.c)) + '</td><td style="' + td + '">' + faNum(r.m2, 2) + '</td></tr>').join('');
         summary = 'حواله‌ها: ' + faNum(o.bills, 0) + ' · جمع کارتن: ' + fmtC(Math.round(o.cartons)) + ' · جمع متراژ: ' + faNum(o.m2, 2) + ' · ارزش: ' + faNum(Math.round(o.value)) + ' · مشتری: ' + faNum(o.customers, 0);
         if (o.list.length) extra += '<div style="margin-top:8px"><b>پرفروش‌ترین طرح‌ها:</b> ' + o.list.slice(0, 3).map(r => esc(r.name) + ' (' + faNum(r.m2, 2) + ' متر)').join('، ') + '</div>';
         if (o.topCust.length) extra += '<div><b>بیشترین خرید از مشتریان:</b> ' + o.topCust.map(c => esc(c)).join('، ') + '</div>';
@@ -2376,7 +2920,7 @@
           '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="' + th + '">اسم طرح</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ خروج</th></tr></thead><tbody>' + body + '</tbody></table>' + extra;
       }
       const inc = monthlyIncoming_(p.y, p.m);
-      body = inc.list.map(r => '<tr><td style="' + td + ';text-align:right">' + esc(r.name) + ' <span style="color:#888;font-size:10px">' + esc(r.size) + (r.grade ? ' · ' + esc(gradeShow(r.grade)) : '') + '</span></td><td style="' + td + '">' + fmtC(Math.round(r.c)) + '</td><td style="' + td + '">' + faNum(r.m2, 2) + '</td></tr>').join('');
+      body = inc.list.map(r => '<tr><td style="' + td + ';text-align:right">' + esc(r.name) + ' <span style="color:var(--muted);font-size:10px">' + esc(r.size) + (r.grade ? ' · ' + esc(gradeShow(r.grade)) : '') + '</span></td><td style="' + td + '">' + fmtC(Math.round(r.c)) + '</td><td style="' + td + '">' + faNum(r.m2, 2) + '</td></tr>').join('');
       if (!inc.list.length) body = '<tr><td colspan="3" style="' + td + '">در این ماه ورودی ثبت نشده است</td></tr>';
       summary = 'رسیدهای ورودی: ' + faNum(inc.count, 0) + ' · جمع کارتن: ' + fmtC(Math.round(inc.cartons)) + ' · جمع متراژ: ' + faNum(inc.m2, 2);
       if (inc.suppliers.length) extra = '<div><b>شرکت‌ها:</b> ' + inc.suppliers.map(s => esc(s)).join('، ') + '</div>';
@@ -2431,7 +2975,7 @@
       else if (p.m >= 4 && p.m <= 6) { text = 'تابستان است؛ کاشی‌های خنک و روشن پیشنهاد می‌شوند.'; bg = '#0891b2'; }
       else if (p.m >= 7 && p.m <= 9) { text = 'پاییز است؛ روزهای خوبی برای فروش و بارگیری.'; bg = '#b45309'; }
       else { text = 'زمستان است؛ گرمای خانه با کاشی‌های گرم‌رنگ.'; bg = '#6d28d9'; }
-      el.style.cssText = 'margin:6px 0 10px;padding:10px 12px;border-radius:12px;color:#fff;font-size:13px;background:' + bg + ';box-shadow:0 4px 12px rgba(0,0,0,.12)';
+      el.style.cssText='margin:6px 0 10px;padding:10px 12px;border-radius:12px;color:#fff;font-size:13px;background:' + bg + ';box-shadow:0 4px 12px rgba(0,0,0,.12)';
       el.textContent = text;
     }
     function playSfx(kind) {
@@ -2452,11 +2996,11 @@
       const lb = Number(localStorage.getItem('lastBackupAt') || 0), ls = Number(localStorage.getItem('lastServerSendAt') || 0);
       const day = 86400000, now = Date.now();
       const tone = t => t === 0 ? '#991b1b' : (now - t < 2 * day ? '#15803d' : '#b45309');
-      const fmt = t => t ? new Date(t).toLocaleString('fa-IR') : 'هنوز نه';
+      const fmt = t => t ? new Date(t).toLocaleString(calLocale()) : 'هنوز نه';
       el.innerHTML = '<div style="font-weight:700;margin-bottom:6px">وضعیت پشتیبان</div>' +
         '<div style="font-size:13px;color:' + tone(lb) + '">● پشتیبان روی گوشی: ' + fmt(lb) + '</div>' +
         '<div style="font-size:13px;color:' + tone(ls) + ';margin-top:4px">● ارسال به سرور: ' + fmt(ls) + '</div>' +
-        '<div style="font-size:11px;color:#666;margin-top:4px">سبز یعنی در دو روز اخیر، نارنجی یعنی قدیمی است.</div>';
+        '<div style="font-size:11px;color:var(--muted);margin-top:4px">سبز یعنی در دو روز اخیر، نارنجی یعنی قدیمی است.</div>';
     }
     function nextWaybillNo() {
       const nums = (state.waybills || []).map(w => parseInt(String(w.no).replace(/[^0-9]/g, ''), 10)).filter(n => !isNaN(n));
@@ -2500,7 +3044,7 @@
       const lines = found.map(i => {
         const parts = String(i.location || '').split(/[+,،\/]/).map(s => s.trim()).filter(Boolean);
         parts.forEach(p => hl.add(p));
-        return '<div style="padding:8px 10px;border-radius:10px;background:#fff7ed;margin-bottom:6px;font-size:13px">🔎 <b>' + esc(i.name) + '</b> (' + esc(i.size) + ') ➜ ' + (parts.length ? '<b style="color:#b45309">' + esc(parts.join(' و ')) + '</b>' : 'جایگاه ثبت نشده') + '</div>';
+        return '<div style="padding:8px 10px;border-radius:10px;background:#fff7ed;margin-bottom:6px;font-size:13px;color: var(--text)">🔎 <b>' + esc(i.name) + '</b> (' + esc(i.size) + ') ➜ ' + (parts.length ? '<b style="color:var(--warn-ink)">' + esc(parts.join(' و ')) + '</b>' : 'جایگاه ثبت نشده') + '</div>';
       }).join('');
       window.__guideIds = found.map(i => i.id);
       out.innerHTML = lines + '<div style="margin-top:8px">' + locationMapHl_(hl) + '</div><button class="btn btn-outline btn-block" style="margin-top:8px" onclick="whShowFromGuide()">📍 نمایش روی نقشه انبار</button>';
@@ -2565,7 +3109,7 @@
           '<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:4px"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="vs-' + ev.k + '" style="width:auto" ' + (c.speak ? 'checked' : '') + '> بخوان</label>' +
           '<input type="file" id="va-' + ev.k + '" accept="audio/*" style="font-size:11px"></div>' +
           '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-outline" style="flex:1" onclick="previewVoice(\'' + ev.k + '\')">🔊 پیش‌نمایش</button><button class="btn btn-primary" style="flex:1" onclick="saveVoice(\'' + ev.k + '\')">ذخیره</button><button class="btn btn-outline" style="flex:1" onclick="clearVoice(\'' + ev.k + '\')">پاک</button></div>' +
-          (c.audio ? '<div style="font-size:11px;color:#15803d;margin-top:4px">● صدای فایل دارد</div>' : '') +
+          (c.audio ? '<div style="font-size:11px;color:var(--ok-ink);margin-top:4px">● صدای فایل دارد</div>' : '') +
           '</div>';
       }).join('');
     }
@@ -2603,7 +3147,7 @@
     async function renderHtmlToJpeg_(html) {
       const W = 794;
       const host = document.createElement('div');
-      host.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + W + 'px;background:#fff;direction:rtl;';
+      host.style.cssText='position:fixed;left:-10000px;top:0;width:' + W + 'px;background:#fff;direction:rtl;';
       host.innerHTML = html; document.body.appendChild(host);
       await new Promise(r => setTimeout(r, 120));
       const H = Math.max(200, Math.ceil(host.scrollHeight)); document.body.removeChild(host);
@@ -2722,7 +3266,7 @@
       const p = whPref(), vert = p.orient === 'v';
       const W = vert ? WH_WID * WH_U : WH_LEN * WH_U, H = vert ? WH_LEN * WH_U : WH_WID * WH_U;
       const PX = vert ? 14 : 46, PY = vert ? 46 : 46;
-      let s = '<svg viewBox="' + (-PX) + ' ' + (-PY) + ' ' + (W + 2 * PX) + ' ' + (H + 2 * PY) + '" style="' + (vert ? 'width:100%' : 'width:980px') + ';height:auto;direction:ltr;background:#fff;border-radius:12px;display:block" font-family="inherit">';
+      let s = '<svg viewBox="' + (-PX) + ' ' + (-PY) + ' ' + (W + 2 * PX) + ' ' + (H + 2 * PY) + '" style="' + (vert ? 'width:100%' : 'width:980px') + ';height:auto;direction:ltr;background:var(--card);border-radius:12px;display:block" font-family="inherit">';
       s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#faf6f1" stroke="#5a2233" stroke-width="2"/>';
       WH_AISLES.forEach(a => {
         const r = whRect(0, WH_LEN, a[0], a[1]); const vm = (a[0] + a[1]) / 2;
@@ -2758,33 +3302,33 @@
       const box = document.getElementById('whMapBox'); if (!box) return;
       const idx = whIndex_(), hl = whHlCodes_();
       const full = Object.keys(idx.map).length;
-      const msg = (whQuery || whHlIds.size) ? ('<div style="font-size:12px;margin:6px 0;color:#b45309">' + faNum(hl.matched, 0) + ' کالا پیدا شد، در ' + faNum(hl.set.size, 0) + ' جایگاه' + (hl.noCell ? ' (' + faNum(hl.noCell, 0) + ' کالا هنوز جایگاه معتبر ندارد)' : '') + '</div>') : '';
+      const msg = (whQuery || whHlIds.size) ? ('<div style="font-size:12px;margin:6px 0;color:var(--warn-ink)">' + faNum(hl.matched, 0) + ' کالا پیدا شد، در ' + faNum(hl.set.size, 0) + ' جایگاه' + (hl.noCell ? ' (' + faNum(hl.noCell, 0) + ' کالا هنوز جایگاه معتبر ندارد)' : '') + '</div>') : '';
       box.innerHTML = msg + '<div style="overflow-x:auto">' + whSvg_(idx, hl) + '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:8px;align-items:center">' +
         [['#f0e9e2', 'خالی'], ['#fde68a', 'تا ۱۰۰ متر'], ['#fbbf24', '۱۰۰ تا ۳۰۰'], ['#f59e0b', '۳۰۰ تا ۶۰۰'], ['#b45309', 'بیش از ۶۰۰'], ['#fef08a', 'نتیجه جستجو']].map(x => '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:' + x[0] + ';border:1px solid #a3968c;display:inline-block"></i>' + x[1] + '</span>').join('') + '</div>' +
-        '<div style="font-size:12px;margin-top:6px;color:#55483f">جایگاه‌های پر: ' + faNum(full, 0) + ' از ' + faNum(WH_ROWS.length * WH_PARTS, 0) + ' · کالای بدون جایگاه معتبر: ' + faNum(idx.unplaced.length, 0) + '</div>';
+        '<div style="font-size:12px;margin-top:6px;color:var(--muted)">جایگاه‌های پر: ' + faNum(full, 0) + ' از ' + faNum(WH_ROWS.length * WH_PARTS, 0) + ' · کالای بدون جایگاه معتبر: ' + faNum(idx.unplaced.length, 0) + '</div>';
       renderWhPanel(idx); renderWhUnplaced(idx);
     }
     function renderWhPanel(idx) {
       const el = document.getElementById('whPanel'); if (!el) return;
-      if (!whSel) { el.innerHTML = '<div style="font-size:12px;color:#6d6058;padding:8px;background:#faf6f1;border-radius:10px">یک قسمت از نقشه را لمس کنید تا کالاهای آن را ببینید و کالا اضافه کنید.</div>'; return; }
+      if (!whSel) { el.innerHTML = '<div style="font-size:12px;color: var(--muted);padding:8px;background:#faf6f1;border-radius:10px">یک قسمت از نقشه را لمس کنید تا کالاهای آن را ببینید و کالا اضافه کنید.</div>'; return; }
       const key = whSel.replace(/\d+$/, ''), num = Number(whSel.match(/\d+$/)[0]);
       const items = idx.map[whSel] || [], seg = WH_LEN / WH_PARTS;
       const dl = (state.items || []).map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
-      el.innerHTML = '<div style="border:2px solid #8f1d2c;border-radius:12px;padding:10px;background:#fdf3f4">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:16px;color:#8f1d2c">جایگاه ' + whSel + '</div><button class="btn btn-outline btn-sm" onclick="whSelect(null)">بستن ✕</button></div>' +
-        '<div style="font-size:12px;color:#55483f;margin:2px 0 8px">ردیف ' + key + ' · قسمت ' + faNum(num, 0) + ' · ' + faNum(seg, 0) + ' متر × ۳ متر · از متر ' + faNum((num - 1) * seg, 0) + ' تا ' + faNum(num * seg, 0) + ' از ورودی</div>' +
-        (items.length ? items.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3d9de"><div style="flex:1;font-size:13px"><b>' + esc(x.it.name) + '</b> <span style="color:#8f1d2c">' + esc(x.it.size || '') + '</span> · گرید ' + esc(gradeShow(x.it.grade)) + '<div style="font-size:11px;color:#6d6058">کد ' + esc(x.it.code || '') + ' · موجودی کل ' + faNum(Math.round((x.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (x.n > 1 ? ' · در ' + faNum(x.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + whSel + '\',\'' + x.it.id + '\')">حذف</button></div>').join('') : '<div style="font-size:12px;color:#6d6058;margin-bottom:6px">این جایگاه خالی است.</div>') +
+      el.innerHTML = '<div style="border:2px solid #8f1d2c;border-radius:12px;padding:10px;background:#fdf3f4;color: var(--text)">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:16px;color:var(--brand-ink)">جایگاه ' + whSel + '</div><button class="btn btn-outline btn-sm" onclick="whSelect(null)">بستن ✕</button></div>' +
+        '<div style="font-size:12px;color:var(--muted);margin:2px 0 8px">ردیف ' + key + ' · قسمت ' + faNum(num, 0) + ' · ' + faNum(seg, 0) + ' متر × ۳ متر · از متر ' + faNum((num - 1) * seg, 0) + ' تا ' + faNum(num * seg, 0) + ' از ورودی</div>' +
+        (items.length ? items.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3d9de"><div style="flex:1;font-size:13px"><b>' + esc(x.it.name) + '</b> <span style="color:var(--brand-ink)">' + esc(x.it.size || '') + '</span> · گرید ' + esc(gradeShow(x.it.grade)) + '<div style="font-size:11px;color:var(--muted)">کد ' + esc(x.it.code || '') + ' · موجودی کل ' + faNum(Math.round((x.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (x.n > 1 ? ' · در ' + faNum(x.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + whSel + '\',\'' + x.it.id + '\')">حذف</button></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">این جایگاه خالی است.</div>') +
         '<div style="display:flex;gap:6px;margin-top:8px"><input id="whAddIn" list="whItems" placeholder="نام یا کد کالا" style="flex:1"><button class="btn btn-primary" onclick="whAddItem()">افزودن</button></div><datalist id="whItems">' + dl + '</datalist></div>';
     }
     function renderWhUnplaced(idx) {
       const el = document.getElementById('whUnplaced'); if (!el) return;
-      if (!idx.unplaced.length) { el.innerHTML = '<div style="font-size:12px;color:#15803d">✔ همه کالاها جایگاه معتبر دارند.</div>'; return; }
+      if (!idx.unplaced.length) { el.innerHTML = '<div style="font-size:12px;color:var(--ok-ink)">✔ همه کالاها جایگاه معتبر دارند.</div>'; return; }
       const list = idx.unplaced.slice(0, 80);
-      el.innerHTML = '<details style="background:#faf6f1;border-radius:10px;padding:8px"><summary style="cursor:pointer;font-weight:700;font-size:13px">کالاهای بدون جایگاه روی نقشه (' + faNum(idx.unplaced.length, 0) + ')</summary>' +
-        '<div style="font-size:11px;color:#6d6058;margin:6px 0">جایگاه را با قالب A1 تا A10، BR، BL، CR، CL و D بنویسید؛ مثلاً «BR3 + BR4».</div>' +
-        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #e5e7eb"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:#6d6058">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + it.id + '\')">تعیین جایگاه</button></div>').join('') +
-        (idx.unplaced.length > list.length ? '<div style="font-size:11px;color:#6d6058;margin-top:6px">و ' + faNum(idx.unplaced.length - list.length, 0) + ' کالای دیگر؛ برای پیدا کردنشان از جستجوی بالا استفاده کنید.</div>' : '') + '</details>';
+      el.innerHTML = '<details style="background:#faf6f1;border-radius:10px;padding:8px;color: var(--text)"><summary style="cursor:pointer;font-weight:700;font-size:13px">کالاهای بدون جایگاه روی نقشه (' + faNum(idx.unplaced.length, 0) + ')</summary>' +
+        '<div style="font-size:11px;color:var(--muted);margin:6px 0">جایگاه را با قالب A1 تا A10، BR، BL، CR، CL و D بنویسید؛ مثلاً «BR3 + BR4».</div>' +
+        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #e5e7eb"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:var(--muted)">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + it.id + '\')">تعیین جایگاه</button></div>').join('') +
+        (idx.unplaced.length > list.length ? '<div style="font-size:11px;color:var(--muted);margin-top:6px">و ' + faNum(idx.unplaced.length - list.length, 0) + ' کالای دیگر؛ برای پیدا کردنشان از جستجوی بالا استفاده کنید.</div>' : '') + '</details>';
     }
     function whSelect(code) {
       whSel = code; renderWhMap();
@@ -2903,7 +3447,7 @@
       const items = idx.map[whSel] || [];
       if (!items.length) return;
       const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><input type="text" data-cell-reason="' + x.it.id + '" placeholder="دلیل اصلاح" style="width:120px;font-size:11px"><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + x.it.id + '\',\'' + whSel + '\',this.parentElement.querySelector(\'input[type=number]\').value,this.parentElement.querySelector(\'[data-cell-reason]\').value)">ذخیره</button></div>').join('');
-      el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed #e8b7c0;padding-top:8px"><div style="font-size:12px;font-weight:700;color:#8f1d2c">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
+      el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed #e8b7c0;padding-top:8px"><div style="font-size:12px;font-weight:700;color:var(--brand-ink)">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
     };
     // حذف جایگاه: متراژش به جایگاه بعدی منتقل شود (موجودی کل تغییر نکند)
     whRemove = function (code, id) {
@@ -2926,8 +3470,8 @@
     function tripRemaining_(wb, lineIdx) { const l = wb.items[lineIdx]; return Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)); }
     function openSigPad_(onOk) {
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
-      ov.innerHTML = '<div style="font-weight:700;color:#8f1d2c;margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
+      ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
+      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
       document.body.appendChild(ov);
       const c = ov.querySelector('#spCanvas'); const r = c.getBoundingClientRect();
       c.width = Math.max(300, Math.round(r.width * 2)); c.height = Math.max(200, Math.round(r.height * 2));
@@ -2946,9 +3490,9 @@
       if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
       const viewOv = (function () { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && el.style.zIndex === '100003') return el; } return null; })();
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:#1a100e;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,39,.28);color:#f5ebe6;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:#8f1d2c;font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
-        '<div style="font-size:12px;color:#555;margin:4px 0 8px">فقط تعداد همین ماشین را بنویسید؛ باقی‌مانده برای ماشین بعدی می‌ماند.</div>' +
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
+        '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px">فقط تعداد همین ماشین را بنویسید؛ باقی‌مانده برای ماشین بعدی می‌ماند.</div>' +
         '<div class="row"><input id="tpDriver" placeholder="نام راننده" value="' + esc(wb.driverName || '') + '"><input id="tpPhone" placeholder="تلفن راننده" value="' + esc(wb.driverPhone || '') + '"></div>' +
         '<input id="tpVehicle" placeholder="ماشین / پلاک" value="' + esc(wb.driverInfo || '') + '" style="margin-top:6px">' +
         lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join('') +
@@ -2985,10 +3529,10 @@
     function tripBlockHtml_(wb) {
       const trips = wb.trips || [];
       const rem = (wb.items || []).reduce((s, l) => s + Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)), 0);
-      return '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px;margin-bottom:10px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#92400e">بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + wb.id + '\')">+ ثبت بارگیری ماشین</button></div>' +
+      return '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px;margin-bottom:10px;color: var(--text)">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:var(--warn-ink)">بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + wb.id + '\')">+ ثبت بارگیری ماشین</button></div>' +
         '<div style="font-size:12px;margin-top:4px">باقی‌مانده برای بارگیری: <b>' + faNum(rem, 0) + '</b> کارتن</div>' +
-        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:#fff;border-radius:10px;border:1px solid #fde68a"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:#444">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:50px;background:#fff;border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:#555;margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:#6d6058;margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
+        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:10px;border:1px solid #fde68a"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:var(--muted)">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:50px;background:var(--card);border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
         '</div>';
     }
     (function () {
@@ -3041,16 +3585,16 @@
       state.waybills.forEach(w => { if (w.customer) { custs[w.customer] = custs[w.customer] || { phone: '' }; if (w.phone) custs[w.customer].phone = w.phone; } });
       Object.keys(book.customers || {}).forEach(n => { custs[n] = custs[n] || { phone: '' }; if ((book.customers[n] || {}).phone) custs[n].phone = book.customers[n].phone; });
       const hit = (n, extra) => !q || String(n).toLowerCase().includes(q) || String(extra || '').toLowerCase().includes(q);
-      const rowHtml = (name, phone, extra) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e5e7eb"><div><b>' + esc(name) + '</b>' + (extra ? '<div style="font-size:12px;color:#555">' + esc(extra) + '</div>' : '') + '</div>' +
-        '<div style="text-align:left;white-space:nowrap">' + (phone ? '<a href="tel:' + esc(phone) + '" style="text-decoration:none;font-weight:700">📱 ' + esc(phone) + '</a>' : '<span style="color:#999">بدون شماره</span>') + footLogoHtml() + '</div></div>';
-      let html = '<h4 style="margin:6px 0;color:#8f1d2c">مشتریان</h4>';
+      const rowHtml = (name, phone, extra) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e5e7eb"><div><b>' + esc(name) + '</b>' + (extra ? '<div style="font-size:12px;color:var(--muted)">' + esc(extra) + '</div>' : '') + '</div>' +
+        '<div style="text-align:left;white-space:nowrap">' + (phone ? '<a href="tel:' + esc(phone) + '" style="text-decoration:none;font-weight:700">📱 ' + esc(phone) + '</a>' : '<span style="color:var(--muted)">بدون شماره</span>') + footLogoHtml() + '</div></div>';
+      let html = '<h4 style="margin:6px 0;color:var(--brand-ink)">مشتریان</h4>';
       Object.keys(custs).sort().forEach(n => { if (hit(n, custs[n].phone)) html += rowHtml(n, custs[n].phone, ''); });
-      html += '<h4 style="margin:12px 0 6px;color:#8f1d2c">رانندگان</h4>';
+      html += '<h4 style="margin:12px 0 6px;color:var(--brand-ink)">رانندگان</h4>';
       Object.keys(drivers).sort().forEach(n => {
         const cities = [...drivers[n].cities].join('، ');
         if (hit(n, cities + ' ' + drivers[n].phone)) html += rowHtml(n, drivers[n].phone, cities ? 'شهرهای رفته‌شده: ' + cities : '');
       });
-      html += '<h4 style="margin:12px 0 6px;color:#8f1d2c">همکاران</h4>';
+      html += '<h4 style="margin:12px 0 6px;color:var(--brand-ink)">همکاران</h4>';
       Object.keys(cols).sort().forEach(n => { if (hit(n, cols[n].phone)) html += rowHtml(n, cols[n].phone, ''); });
       document.getElementById('bookList').innerHTML = html || '<div class="empty">چیزی پیدا نشد</div>';
     }
@@ -3107,7 +3651,7 @@
           '<div style="font-size:13px">ستون کد: <b>' + esc(head[cCode]) + '</b> · ستون متراژ: <b>' + esc(head[cM]) + '</b></div>' +
           '<div style="margin:8px 0">اختلاف‌ها: <b>' + faNum(diffs.length, 0) + '</b> کالا · جمع سیستم: <b>' + faNum(sysTotal) + '</b> · جمع حسابداری: <b>' + faNum(acctTotal) + '</b></div>' +
           (diffs.length ? '<div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:center"><thead><tr><th>کد</th><th>نام</th><th>سیستم</th><th>حسابداری</th><th>اختلاف</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' : '<div>مغایرتی نیست.</div>') +
-          (onlyAcct.length ? '<div style="margin-top:8px;color:#b42318">فقط در حسابداری: ' + esc(onlyAcct.join('، ')) + '</div>' : '') +
+          (onlyAcct.length ? '<div style="margin-top:8px;color:var(--danger-ink)">فقط در حسابداری: ' + esc(onlyAcct.join('، ')) + '</div>' : '') +
           '<button class="btn btn-primary btn-block" style="margin-top:10px" onclick="printRecon()">چاپ / PDF گزارش مغایرت</button>';
       };
       reader.readAsArrayBuffer(f);
@@ -3167,7 +3711,7 @@
         'فروش پالت خالی: <b>' + faNum(sumT('in-pallet')) + '</b> (' + faNum(palQty, 0) + ' پالت)<br>' +
         'پرداخت لیفتراک / چرثقیل: <b>' + faNum(sumT('out-forklift')) + '</b><br>' +
         'صبحانه / هزینه انبار: <b>' + faNum(sumT('out-breakfast')) + '</b><br>' +
-        '<span style="color:#15803d">جمع دریافتی ماه: <b>' + faNum(totalIn) + '</b></span> · <span style="color:#b42318">جمع پرداختی ماه: <b>' + faNum(totalOut) + '</b></span><br>' +
+        '<span style="color:var(--ok-ink)">جمع دریافتی ماه: <b>' + faNum(totalIn) + '</b></span> · <span style="color:var(--danger-ink)">جمع پرداختی ماه: <b>' + faNum(totalOut) + '</b></span><br>' +
         '<b>موجودی صندوق تا پایان ماه: ' + faNum(cashBalanceUntil(month)) + ' تومان</b></div>';
       const list = (state.cash || []).slice().sort((a, b) => b.date.localeCompare(a.date));
       document.getElementById('cashList').innerHTML = list.length ? list.map(c => '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:13px"><div>' + dateTextOf(c.date) + ' · ' + esc(CASH_LABEL[c.type] || c.type) + (c.note ? '<div class="muted" style="font-size:11px">' + esc(c.note) + '</div>' : '') + '</div><div style="white-space:nowrap;font-weight:700;color:' + (cashIsIn(c.type) ? '#15803d' : '#b42318') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + ' <button class="del" onclick="deleteCash(\'' + c.id + '\')">✕</button></div></div>').join('') : '<div class="muted">هنوز تراکنشی ثبت نشده</div>';
@@ -3249,7 +3793,14 @@
       printHtmlNow(html);
     }
 
+    function printDigits_(html) {
+      // در حالت اعداد انگلیسی، ارقامِ باقی‌مانده در سند چاپ هم لاتین می‌شوند
+      return digitsAreLatin_() ? toLatinDigits_(html) : String(html == null ? '' : html);
+    }
+    window.printDigits_ = printDigits_;
+
     function printHtmlNow(html) {
+      html = printDigits_(html);
       let st = document.getElementById('printCss');
       if (!st) { st = document.createElement('style'); st.id = 'printCss'; document.head.appendChild(st); }
       st.textContent = '@media print { body, #receipt { color: ' + ((state.settings.font && state.settings.font.color) || '#111111') + ' !important; font-family: ' + ((state.settings.font && state.settings.font.family) || 'Vazirmatn, Tahoma, sans-serif') + ' !important; font-size: ' + ((state.settings.font && state.settings.font.size) || 14) + 'px !important; }' +
@@ -3260,12 +3811,18 @@
         ' * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
         ' tr { page-break-inside: avoid; } }';
       st.textContent += tblCss();
-      st.textContent += '.lh, .lh * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
+      st.textContent += '.lh, .lh > * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
+      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8f1d2c !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
+        ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
+        ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
+        ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
+        ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
       st.textContent += '.header-title, .header-title * { color: ' + (state.settings.appHeaderColor || '#ffffff') + ' !important; }';
       st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#5c1a10') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
       const el = document.getElementById('receipt');
       el.innerHTML = '<div class="bw">' + html + '</div>';
+      paperSafeDom_(el.querySelector('.bw') || el);
       el.style.display = 'block';
       setTimeout(() => {
         window.print();
@@ -3297,7 +3854,7 @@
       const lastW = (state.waybills || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
       const lastBk = Number(localStorage.getItem('lastBackupAt') || 0);
       const lines = [
-        'خلاصه اطلاعات انبار — ' + new Date().toLocaleString('fa-IR'),
+        'خلاصه اطلاعات انبار — ' + new Date().toLocaleString(calLocale()),
         '────────────────',
         'تعداد کالاها: ' + items.length,
         'جمع متراژ موجودی: ' + totalM2.toFixed(2) + ' متر مربع',
@@ -3308,7 +3865,7 @@
         'ردیف‌های صندوق: ' + (state.cash || []).length,
         'ثبت شیفت انباردارها: ' + (state.shifts || []).length,
         'آخرین حواله: ' + (lastW ? ('#' + lastW.no + ' — ' + lastW.date) : '—'),
-        'آخرین پشتیبان: ' + (lastBk ? new Date(lastBk).toLocaleString('fa-IR') : 'هنوز پشتیبان گرفته نشده'),
+        'آخرین پشتیبان: ' + (lastBk ? new Date(lastBk).toLocaleString(calLocale()) : 'هنوز پشتیبان گرفته نشده'),
         '────────────────',
         'بعد از بازیابی، همین خلاصه را دوباره بگیرید و مقایسه کنید.'
       ];
@@ -3331,9 +3888,9 @@
       const name = 'backup-setareh-v5-' + todayISO() + '.json';
       const blob = new Blob([data], { type: 'application/json' });
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
-      ov.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px;width:100%;max-width:340px;direction:rtl">' +
-        '<div style="font-weight:700;color:#8f1d2c;margin-bottom:10px">پشتیبان کامل</div>' +
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
+      ov.innerHTML = '<div style="background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:340px;direction:rtl">' +
+        '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:10px">پشتیبان کامل</div>' +
         '<button id="bkSave" class="btn btn-primary btn-block">ذخیره روی گوشی</button>' +
         '<button id="bkShare" class="btn btn-outline btn-block" style="margin-top:8px">ارسال به ایمیل / Google Drive / تلگرام</button>' +
         '<button id="bkCancel" class="btn btn-outline btn-block" style="margin-top:8px">انصراف</button></div>';
@@ -3467,12 +4024,12 @@
       const old = document.getElementById('sendBar'); if (old) old.remove();
       const bar = document.createElement('div');
       bar.id = 'sendBar';
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#8f1d2c;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#8f1d2c;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
       const txt = document.createElement('span'); txt.textContent = 'PDF ذخیره شد';
       const btn = document.createElement('button'); btn.textContent = 'ارسال فایل';
-      btn.style.cssText = 'background:#f5d98a;color:#3d2e00;border:0;border-radius:8px;padding:10px 14px;font-weight:700';
+      btn.style.cssText='background:#f5d98a;color:#3d2e00;border:0;border-radius:8px;padding:10px 14px;font-weight:700';
       const close = document.createElement('button'); close.textContent = '✕';
-      close.style.cssText = 'background:none;border:0;color:#fff;font-size:18px';
+      close.style.cssText='background:none;border:0;color:#fff;font-size:18px';
       close.onclick = () => bar.remove();
       btn.onclick = async () => {
         const file = new File([blob], name, { type: 'application/pdf' });
@@ -3486,7 +4043,7 @@
       let msgBtn = null;
       if (typeof onShared === 'function') {
         msgBtn = document.createElement('button'); msgBtn.textContent = '💬 پیام مشتری';
-        msgBtn.style.cssText = 'background:#fff;color:#8f1d2c;border:0;border-radius:8px;padding:10px 12px;font-weight:700';
+        msgBtn.style.cssText='background:#fff;color: var(--brand-ink);border:0;border-radius:8px;padding:10px 12px;font-weight:700';
         msgBtn.onclick = () => { bar.remove(); try { onShared(); } catch (e) {} };
       }
       bar.append(txt, btn); if (msgBtn) bar.append(msgBtn); bar.append(close);
@@ -3550,7 +4107,8 @@
 
     // ==================== SETTINGS ====================
     function saveSettings() {
-      state.settings.digits = document.getElementById('setDigits')?.value || 'fa';
+      state.settings.digits = document.getElementById('setDigits')?.value || 'en';
+      try { digitsLatin_(); } catch (e) {}
       state.settings.calendar = document.getElementById('setCalendar')?.value || 'shamsi';
       state.settings.headerMain = (document.getElementById('setHeaderMain')?.value || '').trim();
       state.settings.headerSub = (document.getElementById('setHeaderSub')?.value || '').trim();
@@ -3593,7 +4151,7 @@
     }
 
     function loadSettingsToForm() {
-      { const sd = document.getElementById('setDigits'); if (sd) sd.value = (state.settings && state.settings.digits) || 'fa'; }
+      { const sd = document.getElementById('setDigits'); if (sd) sd.value = (state.settings && state.settings.digits) || 'en'; }
       { const sc = document.getElementById('setCalendar'); if (sc) sc.value = (state.settings && state.settings.calendar) || 'shamsi'; }
       { const sm = document.getElementById('setManager'); if (sm) sm.value = state.settings.manager || ''; const sa = document.getElementById('setAuditActor'); if (sa) sa.value = state.settings.auditActor || ''; const k1 = document.getElementById('setKeeper1'); if (k1) k1.value = state.settings.keeper1 || ''; const k2 = document.getElementById('setKeeper2'); if (k2) k2.value = state.settings.keeper2 || ''; }
       { const hm = document.getElementById('setHeaderMain'); if (hm) hm.value = state.settings.headerMain || ''; const hs = document.getElementById('setHeaderSub'); if (hs) hs.value = state.settings.headerSub || ''; }
@@ -3715,7 +4273,7 @@
     function buildStockText(minM2) {
       const min = Number(minM2) || 0;
       const items = (state.items || []).filter(i => (Number(i.stockM2) || 0) >= min);
-      const now = new Date().toLocaleString('fa-IR');
+      const now = new Date().toLocaleString(calLocale());
       const brandName = (state.settings && (state.settings.headerMain || '')) || 'موجودی انبار';
       const bySize = {};
       items.forEach(i => { const s = i.size || 'نامشخص'; (bySize[s] = bySize[s] || { n: 0, m2: 0 }); bySize[s].n++; bySize[s].m2 += Number(i.stockM2) || 0; });
@@ -3761,12 +4319,17 @@
             toast('فایل نامعتبر است');
             return;
           }
-          state = parsed;
-          if (!state.settings) state.settings = { ...DEFAULT_SETTINGS };
-    if (!state.settings.minStock) state.settings.minStock = {};
-    if (state.settings.letterBg === '#1b2a4a' || state.settings.letterBg === '#1b2a4b') state.settings.letterBg = '#70101f';
-    if (state.settings.sizeRowBg === '#dbeafe') delete state.settings.sizeRowBg;
-    if (state.settings.sizeRowTx === '#8f1d2c') delete state.settings.sizeRowTx;
+          const fixed = Object.assign({ items: [], waybills: [], incomings: [], stockMovements: [], shifts: [], dayNotes: {}, shiftNotes: {} }, parsed);
+          fixed.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+          fixed.settings.minStock = Object.assign({}, (DEFAULT_SETTINGS && DEFAULT_SETTINGS.minStock) || {}, fixed.settings.minStock || {});
+          if (fixed.settings.letterBg === '#1b2a4a' || fixed.settings.letterBg === '#1b2a4b') fixed.settings.letterBg = '#70101f';
+          if (fixed.settings.sizeRowBg === '#dbeafe') delete fixed.settings.sizeRowBg;
+          if (fixed.settings.sizeRowTx === '#8f1d2c') delete fixed.settings.sizeRowTx;
+          state = fixed;
+          purgeLegacyPhotos_(state);
+          // بازه‌ی مقایسه‌ی گردش موجودی باید به وضعیت جدید برگردد،
+          // وگرنه برای هر کالا یک «تغییر موجودی» جعلی ثبت می‌شد (تا سقف ۵۰۰۰ ردیف)
+          stockAuditBaseline_ = stockSnapshot_();
           saveState();
           renderAll();
           loadSettingsToForm();
@@ -3809,6 +4372,7 @@
       if (tab === 'waybills') { updateColleagueFilters(); renderWaybills(); renderKardex(); }
       if (tab === 'daily') { updateBrandFilters(); renderDaily(); }
       if (tab === 'settings') loadSettingsToForm();
+      try { digitsLatin_(); } catch (e) {}
     }
 
     function updateColleagueFilters() {
@@ -3832,15 +4396,23 @@
       if (cur) sel.value = cur;
     }
 
+    // تب فعال است؟ رندر فهرست‌های سنگین فقط وقتی معنا دارد که دیده شوند.
+    function tabIsActive_(name) {
+      const el = document.getElementById('tab-' + name);
+      return !el || el.classList.contains('active');
+    }
+
     function renderAll() {
-      renderInventory();
-      renderIncomings();
-      renderLoading();
+      // هر تب هنگام باز شدن در switchTab هم رندر می‌شود؛ رندرِ تب‌های پنهان کارِ
+      // تکراری و گران است (با ۲۰۰۰ حواله ~۱.۵ ثانیه). پس فقط تب فعال رندر می‌شود.
+      if (tabIsActive_('inventory')) { renderInventory(); renderIncomings(); }
       updateColleagueFilters();
-      renderWaybills();
+      if (tabIsActive_('waybills')) renderWaybills();
       updateBrandFilters();
-      renderDaily();
+      if (tabIsActive_('daily')) renderDaily();
+      if (tabIsActive_('loading')) renderLoading();
       if (window.renderGoalTools_) { try { window.renderGoalTools_(); } catch (e) {} }
+      try { digitsLatin_(); } catch (e) {}
     }
 
 
@@ -3909,7 +4481,7 @@
         '<td style="padding:9px">'+esc(x.code||'')+'</td><td style="padding:9px;text-align:right">'+esc(x.name||'')+'</td>'+
         '<td style="padding:9px">'+esc(x.size||'')+'</td><td style="padding:9px">'+esc(x.grade||'')+'</td>'+
         '<td style="padding:9px">'+esc(x.brand||'')+'</td><td style="padding:9px;font-weight:700">'+
-        esc(Number(x.stock_m2||0).toLocaleString('fa-IR'))+'</td></tr>').join('');
+        esc(faNum(Number(x.stock_m2||0), 2))+'</td></tr>').join('');
     }
     function showInventoryOnly(){
       document.body.classList.add('inventory-viewer-mode');
@@ -3927,7 +4499,7 @@
       if(error){cloudStatus('دریافت موجودی ناموفق: '+error.message,true);return;}
       cloudInventoryRows=data||[];
       renderCloudInventory();
-      const stamp=new Date().toLocaleString('fa-IR');
+      const stamp=new Date().toLocaleString(calLocale());
       document.getElementById('viewerUpdated').textContent='آخرین دریافت: '+stamp+' — تعداد ردیف کالا: '+cloudInventoryRows.length;
       try{localStorage.setItem('setareh_public_inventory_v1',JSON.stringify({rows:cloudInventoryRows,updatedAt:stamp}));}catch(e){}
       cloudStatus('موجودی با موفقیت دریافت شد. فقط اطلاعات موجودی در دسترس این حساب است.');
@@ -3965,6 +4537,7 @@
         document.getElementById('cloudPushBtn').style.display='inline-block';
         document.getElementById('cloudPullBtn').textContent='دریافت نسخه کامل روی گوشی مدیر';
         cloudStatus('ورود مدیر تأیید شد. ارسال موجودی برای دوستان فقط با دکمه ارسال انجام می‌شود.');
+        try { runAutoBackup_(); } catch (e) {}
       }else{
         document.body.classList.remove('manager-authenticated');
         showInventoryOnly();
@@ -3972,6 +4545,24 @@
         await cloudPullInventory();
       }
     }
+    // نسخه‌های اضطراری محلی (قبل از دریافت/بازیابی) هر کدام یک کپی کامل از state هستند.
+    // بدون سقف، حافظه‌ی localStorage پر می‌شود؛ فقط تازه‌ترین‌ها در هر دسته نگه داشته می‌شوند.
+    function pruneSafetyBackups_(keepPerGroup) {
+      try {
+        const groups = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || k.indexOf('setareh_backup_before_') !== 0) continue;
+          const g = k.replace(/_\d{4}-.*$/, '');
+          (groups[g] = groups[g] || []).push(k);
+        }
+        Object.keys(groups).forEach(function (g) {
+          const keys = groups[g].sort();
+          keys.slice(0, Math.max(0, keys.length - keepPerGroup)).forEach(function (k) { localStorage.removeItem(k); });
+        });
+      } catch (e) {}
+    }
+
     async function cloudPull(){
       await ensureHeavyLibs();
       if(cloudRole!=='manager'){await cloudPullInventory();return;}
@@ -3987,21 +4578,25 @@
       }
       try{
         const backupKey='setareh_backup_before_pull_'+new Date().toISOString().replace(/[:.]/g,'-');
+        pruneSafetyBackups_(2);
         localStorage.setItem(backupKey,JSON.stringify(state));
       }catch(e){cloudStatus('پشتیبان محلی ساخته نشد؛ دریافت لغو شد: '+e.message,true);return;}
       const fixedRemote=Object.assign({items:[],waybills:[],incomings:[],cash:[],shifts:[],dayNotes:{},shiftNotes:{}},remote);
       fixedRemote.settings=Object.assign({},DEFAULT_SETTINGS,remote.settings||{});
       fixedRemote.settings.minStock=Object.assign({},(DEFAULT_SETTINGS&&DEFAULT_SETTINGS.minStock)||{},fixedRemote.settings.minStock||{});
       state=fixedRemote;
+      purgeLegacyPhotos_(state);
       saveStateWithAudit_({ type: 'cloud-sync', reason: 'دریافت نسخه کامل از سرور' });
       renderAll();
       if(typeof refreshItemList==='function')refreshItemList();
       if(typeof loadSettingsToForm==='function')loadSettingsToForm();
-      cloudStatus('دریافت موفق بود. آخرین به‌روزرسانی سرور: '+new Date(data.updated_at).toLocaleString('fa-IR'));
+      cloudStatus('دریافت موفق بود. آخرین به‌روزرسانی سرور: '+new Date(data.updated_at).toLocaleString(calLocale()));
     }
     async function cloudPush(){
       await ensureHeavyLibs();
       if(!cloudClient||!cloudUser){cloudStatus('ابتدا وارد حساب مدیر شو.',true);return;}
+      // فقط نقش manager اجازه‌ی بازنویسی نسخه‌ی سرور را دارد (RLS هم باید همین را تضمین کند)
+      if(cloudRole!=='manager'){cloudStatus('این حساب اجازه‌ی ارسال اطلاعات را ندارد؛ فقط مدیر انبار می‌تواند.',true);return;}
       if(!confirm('نسخه فعلی این گوشی در سرور ذخیره می‌شود و اطلاعات قبلی سرور را جایگزین می‌کند. فقط اگر از صحت اطلاعات مطمئنی ادامه بده.'))return;
       cloudStatus('در حال ارسال اطلاعات به سرور...');
       const payload=JSON.parse(JSON.stringify(state));
@@ -4032,7 +4627,7 @@
         updated_at:new Date().toISOString()
       }));
       const {error:publishError}=await cloudClient.rpc('publish_inventory',{p_warehouse_id:CLOUD_WAREHOUSE_ID,p_rows:inventoryRows});
-      if(publishError){cloudStatus('ارسال موجودی ناموفق؛ هیچ تغییری روی سرور اعمال نشد: '+publishError.message,true);return;}
+      if(publishError){cloudStatus('نسخه کامل مدیر ذخیره شد، اما ارسال موجودی برای دوستان ناموفق بود (دوباره «ارسال» بزن): '+publishError.message,true);return;}
       localStorage.setItem('lastServerSendAt', String(Date.now()));
       cloudStatus('موجودی کالاها برای دوستان منتشر شد؛ نسخه کامل و خصوصی مدیر نیز ذخیره شد. دوستان فقط موجودی را می‌بینند.');
     }
@@ -4048,6 +4643,201 @@
     }
     bootCloud();
 
+    // ==================== پشتیبان خودکار ابری ====================
+    // هدف: پاک شدن حافظه‌ی مرورگر نباید یعنی از دست رفتن حواله‌ها.
+    // منطق تصمیم‌گیری در lib/backup.js است و تست دارد (test/backup.test.js).
+    var AUTO_BACKUP_INTERVAL_MS = 30 * 60 * 1000;    // حداکثر هر ۳۰ دقیقه
+    var AUTO_BACKUP_DEBOUNCE_MS = 3000;
+    var autoBackupBusy_ = false;
+    var autoBackupTimer_ = null;
+
+    function autoBackupStatusText_(msg, bad) {
+      const el = document.getElementById('autoBackupStatus');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.color = bad ? '#b42318' : '#666';
+    }
+    function autoBackupReady_() {
+      return !!(typeof cloudClient !== 'undefined' && cloudClient && cloudRole === 'manager' && window.Backup && state);
+    }
+    function buildAutoBackupPayload_() {
+      const stripped = window.Backup.stripForBackup(state);
+      const c = window.Backup.counts(stripped.snapshot);
+      return {
+        snapshot: stripped.snapshot,
+        omitted: stripped.omitted,
+        itemCount: c.itemCount,
+        waybillCount: c.waybillCount,
+        byteSize: JSON.stringify(stripped.snapshot).length,
+        signature: window.Backup.signatureOf(state)
+      };
+    }
+    // force: دکمه‌ی دستی — فاصله‌ی زمانی و «بدون تغییر» را نادیده می‌گیرد
+    // skipInterval: پشتیبان هنگام بسته‌شدن برنامه — فاصله‌ی زمانی را نادیده می‌گیرد
+    async function runAutoBackup_(force, skipInterval) {
+      if (autoBackupBusy_ || !autoBackupReady_()) return false;
+
+      // اثر انگشت و شمارش ارزان‌اند؛ کپی کامل state فقط وقتی ساخته می‌شود که لازم است
+      const now = Date.now();
+      const lastAt = Number(localStorage.getItem('setareh_auto_backup_at') || 0);
+      let signature, counts;
+      try {
+        signature = window.Backup.signatureOf(state);
+        counts = window.Backup.counts(state);
+      } catch (e) { return false; }
+
+      let decision;
+      try {
+        decision = window.Backup.shouldAutoBackup({
+          now: now,
+          lastAt: lastAt,
+          minIntervalMs: (force || skipInterval) ? 0 : AUTO_BACKUP_INTERVAL_MS,
+          signature: signature,
+          lastSignature: localStorage.getItem('setareh_auto_backup_sig') || '',
+          itemCount: counts.itemCount,
+          waybillCount: counts.waybillCount,
+          force: !!force
+        });
+      } catch (e) { return false; }
+      if (!decision.take) {
+        if (decision.reason === 'empty') autoBackupStatusText_('داده‌ای برای پشتیبان‌گیری نیست.');
+        // تغییر در فاصله‌ی کم از پشتیبان قبلی رخ داده: همان موقع دوباره بررسی شود،
+        // وگرنه تا تغییر بعدی بی‌پشتیبان می‌ماند
+        if (decision.reason === 'too-soon' && !autoBackupTimer_) {
+          scheduleAutoBackupIn_(decision.waitMs + 1000);
+        }
+        return false;
+      }
+
+      let payload;
+      try { payload = buildAutoBackupPayload_(); }
+      catch (e) { return false; }
+
+      autoBackupBusy_ = true;
+      autoBackupStatusText_('در حال پشتیبان‌گیری از داده‌ها…');
+      try {
+        const { error } = await cloudClient.from('warehouse_state_backups').insert({
+          warehouse_id: CLOUD_WAREHOUSE_ID,
+          snapshot: payload.snapshot,
+          item_count: payload.itemCount,
+          waybill_count: payload.waybillCount,
+          byte_size: payload.byteSize
+        });
+        if (error) { autoBackupStatusText_('پشتیبان‌گیری خودکار ناموفق: ' + error.message, true); return false; }
+        localStorage.setItem('setareh_auto_backup_at', String(now));
+        localStorage.setItem('setareh_auto_backup_sig', payload.signature);
+        const omitted = window.Backup.describeOmitted(payload.omitted);
+        autoBackupStatusText_('پشتیبان خودکار ثبت شد — ' + new Date(now).toLocaleString(calLocale()) + (omitted ? ' · ' + omitted : ''));
+        return true;
+      } catch (e) {
+        autoBackupStatusText_('پشتیبان‌گیری خودکار ناموفق: ' + (e && e.message ? e.message : e), true);
+        return false;
+      } finally {
+        autoBackupBusy_ = false;
+      }
+    }
+    // بعد از هر تغییر، یک‌بار (با تأخیر کوتاه) پشتیبان‌گیری را بررسی کن
+    function scheduleAutoBackupIn_(ms) {
+      if (autoBackupTimer_) clearTimeout(autoBackupTimer_);
+      autoBackupTimer_ = setTimeout(function () {
+        autoBackupTimer_ = null;
+        try { runAutoBackup_(); } catch (e) {}
+      }, ms);
+    }
+    function scheduleAutoBackup_() {
+      if (autoBackupTimer_) return;
+      scheduleAutoBackupIn_(AUTO_BACKUP_DEBOUNCE_MS);
+    }
+    async function listAutoBackups_() {
+      if (!cloudClient || cloudRole !== 'manager') { toast('ابتدا با حساب مدیر وارد شو.'); return []; }
+      const { data, error } = await cloudClient.from('warehouse_state_backups')
+        .select('id,created_at,item_count,waybill_count,byte_size')
+        .eq('warehouse_id', CLOUD_WAREHOUSE_ID)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (error) { toast('دریافت فهرست پشتیبان‌ها ناموفق: ' + error.message); return []; }
+      return data || [];
+    }
+    async function openBackupsModal_() {
+      const rows = await listAutoBackups_();
+      const ov = document.createElement('div');
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100030;display:flex;align-items:flex-end;justify-content:center';
+      const items = rows.length
+        ? rows.map(function (r) {
+            let when = '—';
+            try { when = new Date(r.created_at).toLocaleString(calLocale()); } catch (e) {}
+            const kb = Math.max(1, Math.round((Number(r.byte_size) || 0) / 1024));
+            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #3a2a26;padding:10px 0">' +
+              '<div style="font-size:13px;line-height:1.7"><b>' + esc(when) + '</b><br>' +
+              '<span style="font-size:11.5px;color:var(--muted)">' + faNum(r.item_count || 0, 0) + ' کالا · ' +
+              faNum(r.waybill_count || 0, 0) + ' حواله · ' + faNum(kb, 0) + ' کیلوبایت</span></div>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-restore="' + esc(r.id) + '">بازیابی</button></div>';
+          }).join('')
+        : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px">هنوز پشتیبانی ثبت نشده است. بعد از هر تغییر مهم، خودکار ساخته می‌شود.</div>';
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
+        '<strong style="color:var(--brand-ink);font-size:16px">پشتیبان‌های ابری (۳۰ نسخه‌ی آخر)</strong>' +
+        '<button id="bkClose" class="btn btn-outline btn-sm">بستن</button></div>' +
+        '<div style="font-size:11.5px;color:var(--muted);margin:6px 0 4px">هر پشتیبان شامل کالاها، حواله‌ها و تنظیمات است. امضاها فقط در فایل پشتیبان دستی (JSON) هستند.</div>' +
+        '<div id="bkRows">' + items + '</div>' +
+        '<button id="bkNow" class="btn btn-primary" style="width:100%;margin-top:10px">همین حالا پشتیبان بگیر</button></div>';
+      document.body.appendChild(ov);
+      const close = function () { ov.remove(); };
+      ov.querySelector('#bkClose').onclick = close;
+      ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+      ov.querySelector('#bkNow').onclick = async function () {
+        const ok = await runAutoBackup_(true);
+        if (ok) { close(); openBackupsModal_(); }
+      };
+      ov.querySelectorAll('[data-restore]').forEach(function (btn) {
+        btn.onclick = async function () {
+          const id = btn.dataset.restore;
+          close();
+          await restoreAutoBackup_(id);
+        };
+      });
+    }
+    async function restoreAutoBackup_(id) {
+      if (!cloudClient || cloudRole !== 'manager') { toast('ابتدا با حساب مدیر وارد شو.'); return; }
+      if (!confirm('وضعیت فعلی این گوشی با نسخه‌ی انتخاب‌شده جایگزین می‌شود. یک پشتیبان محلی هم از وضعیت فعلی ساخته می‌شود. ادامه؟')) return;
+      autoBackupStatusText_('در حال دریافت نسخه‌ی پشتیبان…');
+      const { data, error } = await cloudClient.from('warehouse_state_backups')
+        .select('id,created_at,snapshot').eq('id', id).maybeSingle();
+      if (error || !data) { autoBackupStatusText_('دریافت پشتیبان ناموفق: ' + (error ? error.message : 'پیدا نشد'), true); return; }
+      const snap = data.snapshot;
+      if (!snap || !Array.isArray(snap.items) || !Array.isArray(snap.waybills)) {
+        autoBackupStatusText_('ساختار این پشتیبان با برنامه سازگار نیست؛ هیچ داده‌ای تغییر نکرد.', true);
+        return;
+      }
+      try {
+        const key = 'setareh_backup_before_restore_' + new Date().toISOString().replace(/[:.]/g, '-');
+        pruneSafetyBackups_(2);
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch (e) {
+        autoBackupStatusText_('پشتیبان محلی ساخته نشد؛ بازیابی لغو شد: ' + e.message, true);
+        return;
+      }
+      const merged = window.Backup.mergeLocalBlobs(snap, state);
+      const fixed = Object.assign({ items: [], waybills: [], incomings: [], stockMovements: [] }, merged);
+      fixed.settings = Object.assign({}, DEFAULT_SETTINGS, merged.settings || {});
+      fixed.settings.minStock = Object.assign({}, (DEFAULT_SETTINGS && DEFAULT_SETTINGS.minStock) || {}, fixed.settings.minStock || {});
+      state = fixed;
+      purgeLegacyPhotos_(state);
+      stockAuditBaseline_ = stockSnapshot_();
+      saveStateWithAudit_({ type: 'cloud-sync', reason: 'بازیابی از پشتیبان ابری' });
+      renderAll();
+      if (typeof refreshItemList === 'function') refreshItemList();
+      if (typeof loadSettingsToForm === 'function') loadSettingsToForm();
+      try { localStorage.setItem('setareh_auto_backup_sig', window.Backup.signatureOf(state)); } catch (e) {}
+      autoBackupStatusText_('بازیابی انجام شد — ' + new Date(data.created_at).toLocaleString(calLocale()), false);
+      toast('بازیابی انجام شد: ' + faNum(fixed.items.length, 0) + ' کالا و ' + faNum(fixed.waybills.length, 0) + ' حواله');
+    }
+    // پشتیبان‌گیری هنگام بستن/پنهان شدن برنامه (آخرین فرصت)
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { try { runAutoBackup_(false, true); } catch (e) {} }
+    });
+    window.addEventListener('pagehide', function () { try { runAutoBackup_(); } catch (e) {} });
+
     // ==================== INIT ====================
     document.getElementById('wbDate').value = todayISO();
     updateWbDateLabel();
@@ -4060,6 +4850,18 @@
       }
     })();
     loadState();
+    // هر تغییری در صفحه (مودال، لیست تازه، رندر مجدد) ارقام را با تنظیم هماهنگ می‌کند
+    if (typeof MutationObserver === 'function' && document.body) {
+      let queued_ = false;
+      const obs_ = new MutationObserver(() => {
+        if (queued_ || !digitsAreLatin_()) return;
+        queued_ = true;
+        setTimeout(() => { queued_ = false; try { digitsLatin_(); } catch (e) {} }, 0);
+      });
+      try { obs_.observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    }
+    if (document.getElementById('wbDate') && document.getElementById('wbDate').value) updateWbDateLabel();
+    if (document.getElementById('inDate') && document.getElementById('inDate').value) updateInDateLabel();
     renderAll();
     applyFont();
     applyThemeParts();
@@ -4100,7 +4902,12 @@
     setTimeout(hideNetlifyBadge, 2000);
     // Observe DOM for late injection
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(hideNetlifyBadge).observe(document.body, { childList: true, subtree: true });
+      let badgeChecks = 0;
+      const badgeObserver = new MutationObserver(() => {
+        hideNetlifyBadge();
+        if (++badgeChecks > 40) badgeObserver.disconnect();   // بج نتفلیفی فقط در ثانیه‌های اول ظاهر می‌شود
+      });
+      badgeObserver.observe(document.body, { childList: true, subtree: true });
     }
 
     // ===== v5.6.5 — تم زمردی-طلایی + شمارنده‌ی اعداد =====
@@ -4244,8 +5051,8 @@
       return '<h3 style="margin:0 0 4px">💰 دفتر حساب مشتریان</h3>' +
         '<div class="lg-sum">' +
           '<div class="lg-chip"><b>' + faNum(list.length) + '</b><small>مشتری</small></div>' +
-          '<div class="lg-chip"><b style="color:#b91c1c">' + (debt ? faNum(debt) : '۰') + '</b><small>جمع بدهی (تومان)</small></div>' +
-          '<div class="lg-chip"><b style="color:#0a7a4a">' + (paidSum ? faNum(paidSum) : '۰') + '</b><small>جمع دریافتی</small></div>' +
+          '<div class="lg-chip"><b style="color:var(--danger-ink)">' + (debt ? faNum(debt) : '۰') + '</b><small>جمع بدهی (تومان)</small></div>' +
+          '<div class="lg-chip"><b style="color:var(--ok-ink)">' + (paidSum ? faNum(paidSum) : '۰') + '</b><small>جمع دریافتی</small></div>' +
         '</div>' +
         '<input id="ledgerSearch" type="search" placeholder="جستجو: نام مشتری یا موبایل…" value="' + esc(ledgerQuery_) + '" oninput="ledgerQuerySet_(this.value)" style="width:100%;margin-bottom:10px" />' +
         '<div id="ledgerListBody">' + ledgerRows_(ledgerFilter_()) + '</div>';
@@ -4283,7 +5090,7 @@
           '<div class="lg-stat"><b>' + faNum(c.cartons) + '</b><small>کارتن</small></div>' +
           '<div class="lg-stat"><b>' + faNum(c.m2) + '</b><small>متر مربع</small></div>' +
           '<div class="lg-stat"><b>' + faNum(c.amount) + '</b><small>مبلغ کل</small></div>' +
-          '<div class="lg-stat"><b style="color:#0a7a4a">' + faNum(c.paid) + '</b><small>دریافتی</small></div>' +
+          '<div class="lg-stat"><b style="color:var(--ok-ink)">' + faNum(c.paid) + '</b><small>دریافتی</small></div>' +
           '<div class="lg-stat"><b style="color:' + (owed ? '#b91c1c' : '#0a7a4a') + '">' + faNum(Math.abs(c.balance)) + '</b><small>' + (owed ? 'بدهکاری' : 'اعتبار') + '</small></div>' +
         '</div>';
       if (wbs.length) {
@@ -4300,7 +5107,7 @@
       if (pays.length) {
         html += '<div style="font-weight:700;margin:10px 0 4px">دریافت‌ها</div>';
         pays.forEach(p => {
-          html += '<div class="lg-pay"><span>' + faDate(p.date) + (p.note ? ' · ' + esc(p.note) : '') + '</span><span><b style="color:#0a7a4a">' + faNum(p.amount) + '</b> <button type="button" class="lg-del" onclick="delLedgerPayment_(\'' + esc(p.id) + '\')" title="حذف">✕</button></span></div>';
+          html += '<div class="lg-pay"><span>' + faDate(p.date) + (p.note ? ' · ' + esc(p.note) : '') + '</span><span><b style="color:var(--ok-ink)">' + faNum(p.amount) + '</b> <button type="button" class="lg-del" onclick="delLedgerPayment_(\'' + esc(p.id) + '\')" title="حذف">✕</button></span></div>';
         });
       }
       body.innerHTML = html;
@@ -4536,7 +5343,7 @@
       });
       return;
     }
-    let html = '<div class="goal-head"><h3 style="margin:0;color:#b91c1c">⚠️ موجودی رو به اتمام</h3><span class="goal-note">' + fa0_(lows.length) + ' قلم زیر حد هشدار</span></div>';
+    let html = '<div class="goal-head"><h3 style="margin:0;color:var(--danger-ink)">⚠️ موجودی رو به اتمام</h3><span class="goal-note">' + fa0_(lows.length) + ' قلم زیر حد هشدار</span></div>';
     lows.slice(0, 12).forEach(it => {
       const mn = minForItem_(it);
       const st = (typeof faNum === 'function') ? faNum(Number(it.stockM2) || 0) : String(it.stockM2);
@@ -4577,7 +5384,11 @@
     return String(s == null ? '' : s).replace(/[۰-۹]/g, d => FA_.indexOf(d)).replace(/[٠-٩]/g, d => AR_.indexOf(d));
   }
   function fa0_(n) { return (typeof faNum === 'function') ? faNum(n, 0) : String(n); }
-  function esc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  // یک پیاده‌سازی مشترک: تک‌کوتیشن هم escape می‌شود تا در attribute امن باشد
+  function esc_(s) {
+    if (typeof window.esc === 'function') return window.esc(s);
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
 
   /* ---------- ۱) تم خودکار: از ۱۸ تا ۶ صبح حالت شب ---------- */
   function syncAutoBtn_() {
@@ -4845,6 +5656,48 @@
     if (t === 'newwaybill') { try { renderWbChips_(); } catch (e) {} }
   };
   const __sww = window.saveWaybill;
+  // ==================== بررسی سلامت داده ====================
+  // روی داده‌ی واقعی همین گوشی اجرا می‌شود و فقط گزارش می‌دهد؛ هیچ چیزی را تغییر نمی‌دهد.
+  window.runHealthCheck_ = function () {
+    if (!window.Health || typeof window.Health.checkState !== 'function') {
+      toast('ابزار بررسی آماده نیست؛ صفحه را یک بار ببندید و باز کنید');
+      return;
+    }
+    let issues = [];
+    try { issues = window.Health.checkState(state) || []; }
+    catch (e) { toast('بررسی انجام نشد: ' + e.message); return; }
+
+    const sum = window.Health.summarize(issues);
+    const errors = issues.filter(i => i.level === 'error');
+    const warns = issues.filter(i => i.level === 'warn');
+
+    const rowHtml = it => '<div style="padding:7px 9px;border-radius:8px;margin-bottom:6px;font-size:12px;' +
+      (it.level === 'error' ? 'background:#fef2f2;border:1px solid #fecaca;color: var(--danger-ink)' : 'background:#fffbeb;border:1px solid #fde68a;color: var(--warn-ink)') +
+      '">' + (it.level === 'error' ? '⛔ ' : '⚠️ ') + esc(it.message) + '</div>';
+
+    const body = sum.ok
+      ? '<div style="background:#f0fdf4;border:1px solid #bbf7d0;color: var(--ok-ink);border-radius:10px;padding:12px;font-size:13px;text-align:center">' +
+        '✅ هیچ ایرادی پیدا نشد.<br><span style="font-size:12px">' + faNum((state.items || []).length, 0) + ' کالا · ' +
+        faNum((state.waybills || []).length, 0) + ' حواله · ' + faNum((state.incomings || []).length, 0) + ' رسید ورودی بررسی شد.</span></div>'
+      : '<div style="font-size:13px;margin-bottom:8px">' +
+        (errors.length ? '<b style="color:var(--danger-ink)">' + faNum(errors.length, 0) + ' خطا</b>' : '') +
+        (errors.length && warns.length ? ' · ' : '') +
+        (warns.length ? '<b style="color:var(--warn-ink)">' + faNum(warns.length, 0) + ' هشدار</b>' : '') + '</div>' +
+        errors.map(rowHtml).join('') + warns.map(rowHtml).join('');
+
+    const ov = document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100010;display:flex;align-items:flex-end;justify-content:center';
+    ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto;direction:rtl">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<b style="font-size:15px;color:var(--brand-ink)">🩺 بررسی سلامت داده</b>' +
+        '<button id="hcClose" class="btn btn-outline btn-sm">بستن</button></div>' +
+      '<div style="font-size:11px;color:var(--muted);margin-bottom:10px">فقط گزارش است — هیچ داده‌ای تغییر نکرد.</div>' +
+      body + '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#hcClose').onclick = () => ov.remove();
+    ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  };
+
   window.saveWaybill = function () {
     const r = __sww ? __sww.apply(this, arguments) : undefined;
     setTimeout(function () { try { renderWbChips_(); } catch (e) {} }, 250);

@@ -36,12 +36,14 @@
     </div>
     <div id="list"></div>
     <div id="status" class="msg" style="display:none"></div>
-    <p class="note">این صفحه فقط‌خواندنی است و با پایان مهلت لینک دیگر کار نمی‌کند. اعداد از موجودی منتشرشدهٔ مدیر گرفته شده‌اند.</p>
+    <p class="note">این صفحه فقط‌خواندنی است و اعداد آن از موجودی منتشرشدهٔ مدیر گرفته شده است. داده‌ها داخل خودِ لینک قرار دارند؛ مهلت نمایش‌داده‌شده فقط هشدار است و جایگزین لغو دسترسی نیست — برای قطع دسترسی، لینک جدید بسازید و لینک قبلی را باطل‌شده بدانید.</p>
   </div>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
   const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  // هر مقدار ورودی (که از لینک می‌آید) قبل از قرار گرفتن در HTML باید escape شود
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let rows = [];
 
   function status(text, isErr) {
@@ -55,7 +57,11 @@
     try {
       const raw = location.hash.replace(/^#/, '');
       if (!raw) return null;
-      const json = decodeURIComponent(escape(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))));
+      const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      // TextDecoder به‌جای escape() منسوخ‌شده — برای UTF-8 (فارسی) درست کار می‌کند
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      const json = new TextDecoder('utf-8').decode(bytes);
       return JSON.parse(json);
     } catch (e) {
       return null;
@@ -76,12 +82,12 @@
       if (r.size !== last) {
         if (body) html += table(body);
         body = '';
-        html += '<div class="size">سایز ' + r.size + '</div>';
+        html += '<div class="size">سایز ' + esc(r.size) + '</div>';
         last = r.size;
       }
-      body += '<tr><td>' + String(r.code || '').slice(-4) + '</td><td class="name">' + (r.name || '') +
-        (r.brand ? '<br><small style="color:#888">' + r.brand + '</small>' : '') +
-        '</td><td>' + (r.size || '') + '</td><td>' + (r.grade || '') + '</td><td class="stk">' + fmt(r.stock) + '</td></tr>';
+      body += '<tr><td>' + esc(String(r.code || '').slice(-4)) + '</td><td class="name">' + esc(r.name) +
+        (r.brand ? '<br><small style="color:#888">' + esc(r.brand) + '</small>' : '') +
+        '</td><td>' + esc(r.size) + '</td><td>' + esc(r.grade) + '</td><td class="stk">' + esc(fmt(r.stock)) + '</td></tr>';
     });
     if (body) html += table(body);
     $('list').innerHTML = html || '<div class="msg">کالایی پیدا نشد.</div>';
@@ -94,7 +100,7 @@
     return;
   }
   if (data.exp && Date.now() > Number(data.exp)) {
-    status('مهلت این لینک تمام شده است. از مدیر انبار لینک جدید بخواهید.', true);
+    status('مهلت این لینک به‌سر رسیده است. از مدیر انبار لینک جدید بخواهید.', true);
     $('meta').textContent = 'منقضی‌شده';
     return;
   }
@@ -106,7 +112,7 @@
     brand: r.b || r.brand || '',
     stock: Number(r.m != null ? r.m : r.stock) || 0
   }));
-  const expStr = data.exp ? new Date(Number(data.exp)).toLocaleString('fa-IR') : 'بدون انقضا';
+  const expStr = data.exp ? new Date(Number(data.exp)).toLocaleString('fa-IR-u-ca-persian-nu-latn') : 'بدون انقضا';
   $('meta').textContent = (data.title || 'موجودی عمومی') + ' — اعتبار تا ' + expStr + ' — ' + rows.length + ' کالا';
   $('filters').style.display = '';
   const sizes = [...new Set(rows.map(r => r.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fa'));

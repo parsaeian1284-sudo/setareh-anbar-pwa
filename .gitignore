@@ -1,0 +1,9 @@
+*.log
+*.tar.gz
+*.zip
+.DS_Store
+.backup/
+Thumbs.db
+node_modules
+node_modules/
+package-lock.json

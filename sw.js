@@ -1,10 +1,14 @@
-const CACHE = 'setareh-anbar-v5.7.2-dashnavypurge';
+// هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
+const CACHE = 'setareh-anbar-v5.9.1';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './addons.js',
+  './lib/calc.js',
+  './lib/backup.js',
+  './lib/health.js',
   './scanner.js',
   './html5-qrcode.min.js',
   './logo.js',
@@ -13,7 +17,12 @@ const FILES = [
   './viewer.html',
   './share.html',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  // آیکن‌هایی که index.html و CSS واقعاً استفاده می‌کنند (قبلاً کش نمی‌شدند و آفلاین لود نمی‌شدند)
+  './setareh-emblem-192.png',
+  './setareh-emblem-512.png',
+  './setareh-emblem-clear-192.png',
+  './setareh-emblem-clear-512.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -47,7 +56,7 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request).then((res) => {
       if (res && res.ok && res.type === 'basic') {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
       }
       return res;
     }).catch(() =>

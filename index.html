@@ -65,9 +65,11 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <div class="cloud-row" id="cloudActions" style="display:none">
       <button id="cloudPullBtn" type="button" onclick="cloudPull()">دریافت از سرور</button>
       <button id="cloudPushBtn" type="button" onclick="cloudPush()">ارسال نسخه فعلی به سرور</button>
+      <button id="cloudBackupsBtn" type="button" onclick="openBackupsModal_()">پشتیبان‌های ابری</button>
       <button id="cloudLogoutBtn" type="button" onclick="cloudLogout()">خروج</button>
     </div>
     <div id="cloudStatus" role="status">در حال آماده‌سازی اتصال آنلاین انبار ستاره...</div>
+    <div id="autoBackupStatus" style="font-size:12px;color:#666;margin-top:6px;line-height:1.6"></div>
   </section>
 
   <section id="inventoryViewer" dir="rtl" style="display:none;padding:14px;max-width:900px;margin:0 auto;width:100%">
@@ -125,7 +127,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
         <p style="font-size:12px;color:var(--muted);margin:0 0 10px">ثبت ورود کالا به انبار — برای کالای جدید، گزینهٔ کالای موجود را خالی بگذارید و فیلدهای ستاره‌دار را کامل کنید.</p>
         <div class="row">
           <div><label>شماره رسید / فاکتور</label><input id="inNo" placeholder="شماره" /></div>
-          <div><label>تاریخ ورود</label><input id="inDate" type="date" onchange="updateInDateLabel()" /><div id="inDateLabel" style="font-size:12px;color:var(--brand-red);font-weight:600"></div></div>
+          <div><label>تاریخ ورود</label><input id="inDate" type="date" onchange="updateInDateLabel()" /><div id="inDateLabel" style="font-size:12px;color:var(--brand-ink);font-weight:600"></div></div>
         </div>
         <div class="row">
           <div><label>شرکت / تأمین‌کننده</label><div style="display:flex;gap:6px"><input id="inSupplier" placeholder="مثلاً کاشی ستاره" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('inSupplier')">🎤</button></div></div>
@@ -145,13 +147,17 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
           <div><label>نام طرح</label><input id="mName" placeholder="نام" /></div>
         </div>
         <div class="row">
-          <div><label>سایز</label><input id="mSize" placeholder="مثلاً 60×60" /></div>
+          <div><label>سایز</label><input id="mSize" placeholder="مثلاً 60×60" oninput="syncManualSheets()" /></div>
           <div><label>گرید</label><input id="mGrade" placeholder="درجه 1" /></div>
         </div>
-        <div class="row">
-          <div><label>متراژ موجود</label><input id="mStock" type="number" step="0.01" /></div>
-          <div><label>متراژ هر کارتن</label><input id="mM2" type="number" step="0.01" oninput="calcManualFromPallets()" /></div>
-        </div>
+          <div class="row">
+            <div><label>برگ در هر کارتن (اختیاری)</label><input id="mSPC" type="number" step="1" placeholder="مثلاً ۲ یا ۱" oninput="syncManualSheets()" /></div>
+            <div><label>متراژ موجود</label><input id="mStock" type="number" step="0.01" /></div>
+          </div>
+          <div id="mSPCHint" style="font-size:11px;color:var(--muted);margin:-4px 0 6px"></div>
+          <div class="row">
+            <div><label>متراژ هر کارتن</label><input id="mM2" type="number" step="0.01" oninput="manualM2Typed()" /></div>
+          </div>
         <div class="row">
           <div><label>کارتن در پالت</label><input id="mCpp" type="number" oninput="calcManualFromPallets()" /></div>
           <div><label>تعداد پالت</label><input id="mPallets" type="number" step="0.01" placeholder="اختیاری" oninput="calcManualFromPallets()" /></div>
@@ -205,7 +211,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
           <div>
             <label>تاریخ (شمسی)</label>
             <input id="wbDate" type="date" onchange="updateWbDateLabel()" />
-            <div id="wbDateLabel" style="font-size:12px;color:var(--brand-red);font-weight:600;margin-top:2px"></div>
+            <div id="wbDateLabel" style="font-size:12px;color:var(--brand-ink);font-weight:600;margin-top:2px"></div>
             <label style="margin-top:6px">ساعت</label>
             <input id="wbTime" type="time" />
           </div>
@@ -254,6 +260,8 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
             </select>
           </div>
         </div>
+        <label for="wbSearch">جستجو در همه حواله‌های فعال</label>
+        <input id="wbSearch" type="search" placeholder="شماره، مشتری، شهر یا همکار" oninput="renderWaybills()" style="margin-bottom:8px">
         <div id="waybillsList"></div>
       </div>
       <div class="card">
@@ -337,10 +345,6 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
           </div>
           <label>شماره تلفن</label><input id="bookPhone" type="tel" placeholder="09..." />
           <button class="btn btn-primary btn-block" onclick="saveBookEntry()">ذخیره شماره</button>
-          <label style="font-weight:700;margin-top:10px">ورود گروهی شماره‌ها</label>
-          <textarea id="bookBulk" rows="4" placeholder="هر خط: نام، شماره&#10;مثلاً: آقای محمدی، 09121234567"></textarea>
-          <button class="btn btn-outline btn-block" onclick="saveBookBulk_()">ذخیره همه با یک بار زدن</button>
-          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">نام و شماره را با کاملا، ویرگول یا فاصله جدا کنید؛ با نوعِ انتخاب‌شده در منوی بالا ذخیره می‌شوند.</p>
           <label style="font-weight:700;margin-top:10px">ورود گروهی شماره‌ها</label>
           <textarea id="bookBulk" rows="4" placeholder="هر خط: نام، شماره&#10;مثلاً: آقای محمدی، 09121234567"></textarea>
           <button class="btn btn-outline btn-block" onclick="saveBookBulk_()">ذخیره همه با یک بار زدن</button>
@@ -625,6 +629,8 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
         <button class="btn btn-outline btn-block" onclick="backupJSON()">دانلود پشتیبان JSON</button>
         <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="document.getElementById('restoreFile2').click()">بازیابی از JSON</button>
         <input type="file" id="restoreFile2" accept=".json" style="display:none" onchange="restoreJSON(event)" />
+        <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="runHealthCheck_()">🩺 بررسی سلامت داده</button>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">موجودی منفی، عدد خراب، اختلاف جایگاه‌ها و ناسازگاری حواله‌ها را پیدا می‌کند. تغییری در داده نمی‌دهد.</div>
         <button class="btn btn-danger btn-block" style="margin-top:8px" onclick="clearAllData()">پاک کردن همه داده‌ها</button>
       </div>
       <div class="card">
@@ -641,7 +647,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <!-- فوتر داخلی برنامه -->
     <footer class="app-footer" id="appFooter">
       <div class="fbrand">✦ ستاره میبد ✦</div>
-      <div>مدیریت انبار کاشی — نسخه ۵.۷.۲</div>
+      <div>مدیریت انبار کاشی — نسخه ۵.۸.۷</div>
     </footer>
 <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -741,15 +747,12 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   }
   </script>
 
+  <script src="./lib/calc.js" defer></script>
+  <script src="./lib/backup.js" defer></script>
+  <script src="./lib/health.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./addons.js" defer></script>
   <script src="./scanner.js" defer></script>
-  <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
-    });
-  }
-  </script>
+  <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>
 </html>

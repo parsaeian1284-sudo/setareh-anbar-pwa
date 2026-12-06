@@ -1,0 +1,20 @@
+{
+  "name": "setareh-anbar-pwa",
+  "version": "5.9.1",
+  "private": true,
+  "description": "انبار ستاره یزد — PWA مدیریت موجودی، حواله و بارگیری",
+  "scripts": {
+    "test": "node scripts/run-unit-tests.js test",
+    "test:e2e": "node scripts/run-unit-tests.js e2e",
+    "check": "node --check app.js && node --check addons.js && node --check scanner.js && node --check sw.js && node --check lib/calc.js && node --check lib/backup.js && node --check lib/health.js && node --check logo.js",
+    "serve": "python3 -m http.server 8080",
+    "verify": "npm run check && npm test",
+    "verify:all": "npm run check && npm test && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}

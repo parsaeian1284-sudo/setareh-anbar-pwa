@@ -71,6 +71,7 @@ let WH = 'setareh';
 const configured = typeof CFG.anonKey === 'string' && CFG.anonKey.trim() !== '' && !/PASTE_/.test(CFG.anonKey);
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let client = null, rows = [];
 
 function show(which) {
@@ -82,6 +83,13 @@ function status(text, isErr) {
   s.textContent = text || ''; s.className = 'msg' + (isErr ? ' err' : '');
 }
 function sk(s) { const p = String(s).split('×'); return parseFloat(p[0]) * parseFloat(p[1]); }
+// ساخت گزینه با DOM: هیچ رشته‌ای به‌عنوان HTML تفسیر نمی‌شود
+function addOption(sel, value) {
+  const o = document.createElement('option');
+  o.value = String(value == null ? '' : value);
+  o.textContent = o.value;
+  sel.appendChild(o);
+}
 
 function render() {
   const q = $('q').value.trim(), fs = $('fSize').value, fg = $('fGrade').value, so = $('sort').value;
@@ -93,10 +101,10 @@ function render() {
   let html = '', last = null, body = '';
   const table = b => `<table><thead><tr><th>کد</th><th>نام طرح</th><th>سایز</th><th>گرید</th><th>کارتن موجود</th><th>متراژ موجودی</th><th>متراژ کارتن / پالت</th></tr></thead><tbody>${b}</tbody></table>`;
   list.forEach(r => {
-    if (r.size !== last) { if (body) html += table(body); body = ''; html += `<div class="size">سایز ${r.size}</div>`; last = r.size; }
+    if (r.size !== last) { if (body) html += table(body); body = ''; html += `<div class="size">سایز ${esc(r.size)}</div>`; last = r.size; }
     const cartons = r.m2c ? Math.round(r.stock / r.m2c) : '';
     const pallet = r.cpp ? r.cpp * r.m2c : '';
-    body += `<tr><td>${r.code.slice(-3)}</td><td class="name">${r.name}<small>${r.brand || ''}</small></td><td>${r.size}</td><td>${r.grade}</td><td>${fmt(cartons)}</td><td class="stk">${fmt(r.stock)}</td><td>${r.m2c ? fmt(r.m2c) + ' / ' + fmt(pallet) : ''}</td></tr>`;
+    body += `<tr><td>${esc(r.code.slice(-3))}</td><td class="name">${esc(r.name)}<small>${esc(r.brand || '')}</small></td><td>${esc(r.size)}</td><td>${esc(r.grade)}</td><td>${esc(fmt(cartons))}</td><td class="stk">${esc(fmt(r.stock))}</td><td>${r.m2c ? esc(fmt(r.m2c)) + ' / ' + esc(fmt(pallet)) : ''}</td></tr>`;
   });
   if (body) html += table(body);
   $('list').innerHTML = html || '<div class="msg">کالایی پیدا نشد.</div>';
@@ -110,9 +118,9 @@ async function load() {
   if (error) { status('خطا در دریافت موجودی: ' + error.message, true); return; }
   rows = (data || []).map(r => ({ code: String(r.code || ''), name: String(r.name || ''), size: String(r.size || ''), grade: String(r.grade || ''), stock: Number(r.stock_m2 || 0), m2c: Number(r.m2_per_carton || 0), cpp: Number(r.cartons_per_pallet || 0), brand: r.brand || '' }));
   const last = (data || []).map(r => r.updated_at).filter(Boolean).sort().pop();
-  $('upd').innerHTML = last ? 'آخرین به‌روزرسانی<br>' + new Date(last).toLocaleString('fa-IR') : '';
-  [...new Set(rows.map(r => r.size))].sort((a, b) => sk(a) - sk(b)).forEach(v => $('fSize').insertAdjacentHTML('beforeend', `<option value="${v}">${v}</option>`));
-  [...new Set(rows.map(r => r.grade))].forEach(v => $('fGrade').insertAdjacentHTML('beforeend', `<option value="${v}">${v}</option>`));
+  $('upd').innerHTML = last ? 'آخرین به‌روزرسانی<br>' + new Date(last).toLocaleString('fa-IR-u-ca-persian-nu-latn') : '';
+  [...new Set(rows.map(r => r.size))].sort((a, b) => sk(a) - sk(b)).forEach(v => addOption($('fSize'), v));
+  [...new Set(rows.map(r => r.grade))].forEach(v => addOption($('fGrade'), v));
   status(rows.length ? '' : 'برای این انبار موجودی منتشر نشده است یا شما دسترسی ندارید.', !rows.length);
   show('app'); render();
 }
