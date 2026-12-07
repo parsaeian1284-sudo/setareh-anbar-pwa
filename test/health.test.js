@@ -53,6 +53,19 @@ test('دو دفتر موجودی: اختلاف جایگاه‌ها با کل گ�
   assert.ok(found[0].message.indexOf('10') !== -1 && found[0].message.indexOf('7') !== -1);
 });
 
+test('موجودی خراب یا منفی در یک جایگاه (BAD_CELL_STOCK) خطاست', () => {
+  const bad = Health.checkState(base({ items: [item({ stockM2: 10, cellStock: { A1: 'abc', A2: 10 } })] }));
+  const found = bad.filter(i => i.code === 'BAD_CELL_STOCK');
+  assert.strictEqual(found.length, 1, JSON.stringify(bad));
+  assert.strictEqual(found[0].level, 'error');
+
+  const neg = Health.checkState(base({ items: [item({ stockM2: 10, cellStock: { A1: -4, A2: 14 } })] }));
+  assert.strictEqual(codes(neg).includes('BAD_CELL_STOCK'), true);
+
+  const ok = Health.checkState(base({ items: [item({ stockM2: 10, cellStock: { A1: 4, A2: 6 } })] }));
+  assert.strictEqual(codes(ok).includes('BAD_CELL_STOCK'), false);
+});
+
 test('کالای بایگانی‌شده با موجودی گزارش می‌شود', () => {
   const issues = Health.checkState(base({ items: [item({ archived: true, stockM2: 2.88 })] }));
   assert.strictEqual(codes(issues).includes('ARCHIVED_WITH_STOCK'), true);
@@ -108,6 +121,84 @@ test('رسید ورودی که متراژش با کارتن × نرخ نمی‌�
     incomings: [{ id: 'in1', no: 'IN-1', items: [{ itemId: 'i1', cartons: 10, m2: 99 }] }]
   }));
   assert.strictEqual(codes(issues).includes('INCOMING_MISMATCH'), true);
+});
+
+test('رسید ورودی با نرخ تاریخی خودش (نه نرخ فعلی کالا) سنجیده می‌شود', () => {
+  // کالا الان ۱٫۴۴ متر است، ولی رسید با نرخ تاریخی ۱٫۶ ثبت شده بود.
+  const issues = Health.checkState(base({
+    items: [item({ m2PerCarton: 1.44 })],
+    incomings: [{ id: 'in1', no: 'IN-1', items: [{ itemId: 'i1', cartons: 10, m2: 16, m2PerCarton: 1.6 }] }]
+  }));
+  assert.strictEqual(codes(issues).includes('INCOMING_MISMATCH'), false, JSON.stringify(issues));
+});
+
+test('ردیف ورودی بدون نرخ تاریخی با نرخ فعلی کالا مقایسه می‌شود', () => {
+  const issues = Health.checkState(base({
+    items: [item({ m2PerCarton: 1.6 })],
+    incomings: [{ id: 'in1', no: 'IN-1', items: [{ itemId: 'i1', cartons: 10, m2: 16 }] }]
+  }));
+  assert.strictEqual(codes(issues).includes('INCOMING_MISMATCH'), false, JSON.stringify(issues));
+});
+
+test('ردیف بدون شناسه‌ی کالا در حواله، رسید و برگشتی گزارش می‌شود', () => {
+  const waybill = Health.checkState(base({
+    waybills: [{ id: 'w1', no: 'WB-1', date: '2026-11-01', items: [{ cartons: 2, m2PerCarton: 1.44 }] }]
+  }));
+  assert.strictEqual(codes(waybill).includes('MISSING_ITEM_ID'), true);
+
+  const incoming = Health.checkState(base({
+    incomings: [{ id: 'in1', no: 'IN-1', items: [{ cartons: 2, m2: 2.88 }] }]
+  }));
+  assert.strictEqual(codes(incoming).includes('MISSING_ITEM_ID'), true);
+
+  const ret = Health.checkState(base({
+    returns: [{ id: 'r1', refNo: 'WB-1', m2: 1.44 }]
+  }));
+  assert.strictEqual(codes(ret).includes('MISSING_ITEM_ID'), true);
+});
+
+test('برگشتی کامل (حواله‌ی kind=return) بیش از فروش مبدأ گزارش می‌شود', () => {
+  const over = Health.checkState(base({
+    waybills: [
+      { id: 'w1', no: 'WB-1', date: '2026-11-01', items: [{ itemId: 'i1', cartons: 2, m2PerCarton: 1.44 }] },
+      { id: 'w2', no: 'WB-1-R1', date: '2026-11-05', kind: 'return', returnOf: 'w1', items: [{ itemId: 'i1', cartons: 5, m2PerCarton: 1.44, m2: 7.2 }] }
+    ]
+  }));
+  assert.strictEqual(codes(over).includes('OVER_RETURN'), true);
+
+  const ok = Health.checkState(base({
+    waybills: [
+      { id: 'w1', no: 'WB-1', date: '2026-11-01', items: [{ itemId: 'i1', cartons: 2, m2PerCarton: 1.44 }] },
+      { id: 'w2', no: 'WB-1-R1', date: '2026-11-05', kind: 'return', returnOf: 'w1', items: [{ itemId: 'i1', cartons: 1, m2PerCarton: 1.44, m2: 1.44 }] }
+    ]
+  }));
+  assert.strictEqual(codes(ok).includes('OVER_RETURN'), false, JSON.stringify(ok));
+});
+
+test('جمع برگشتی هر دو دفتر (جزئی + کامل) با هم سنجیده می‌شود', () => {
+  const issues = Health.checkState(base({
+    waybills: [
+      { id: 'w1', no: 'WB-1', date: '2026-11-01', items: [{ itemId: 'i1', cartons: 2, m2PerCarton: 1.44 }] },
+      { id: 'w2', no: 'WB-1-R1', date: '2026-11-05', kind: 'return', returnOf: 'w1', items: [{ itemId: 'i1', cartons: 1, m2PerCarton: 1.44, m2: 1.44 }] }
+    ],
+    returns: [{ id: 'r1', refNo: 'WB-1', itemId: 'i1', cartons: 2, m2: 2.88 }]
+  }));
+  assert.strictEqual(codes(issues).includes('OVER_RETURN'), true);
+});
+
+test('شماره‌ی حواله‌ی مبدأ برگشتی درست استخراج می‌شود', () => {
+  assert.strictEqual(Health.saleNoOf({ no: 'WB-12-R3' }), 'WB-12');
+  assert.strictEqual(Health.saleNoOf({ no: 'WB-12' }), 'WB-12');
+  assert.strictEqual(Health.saleNoOf({}), '');
+});
+
+test('متراژ ردیف ورودی منفی خطاست', () => {
+  const issues = Health.checkState(base({
+    incomings: [{ id: 'in1', no: 'IN-1', items: [{ itemId: 'i1', cartons: 1, m2: -14.4, m2PerCarton: 1.44 }] }]
+  }));
+  const found = issues.filter(i => i.code === 'NEGATIVE_STOCK');
+  assert.strictEqual(found.length, 1);
+  assert.strictEqual(found[0].level, 'error');
 });
 
 test('شناسه‌ی تکراری کالا خطاست', () => {

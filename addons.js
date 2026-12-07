@@ -188,6 +188,7 @@
 /* --- addon block --- */
 /* ===== v2.7: مرحله‌ی ۱ — بارگیری کامل‌تر، برگه‌ی جدا برای هر ماشین، وضعیت، جلوگیری از تکرار، حواله بدون راننده ===== */
 (function () {
+  const escJ = escJsAttrGlobal; // امن‌سازی مقدار درون on*="..." این بلوک
   const VEH = [
     { k: 'وانت بار', i: '🛻' }, { k: 'نیسان', i: '🚐' }, { k: 'تک محور', i: '🚚' },
     { k: 'دو محور', i: '🚛' }, { k: 'تریلی', i: '🚚' }, { k: 'نیمه‌تریلی', i: '🚛' }
@@ -201,52 +202,6 @@
     return { k: 'نیمه‌بارگیری', c: '#b45309' };
   };
   const sameTrip = (a, b) => a.plate && b.plate && a.plate === b.plate && a.driver === b.driver && a.date === b.date && a.time === b.time;
-
-  // ---- ثبت بارگیری: راننده، شهر، نوع ماشین، پلاک، تحویل‌گیرنده، تعداد و امضا ----
-  window.openTripModal = function (wbId) {
-    const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
-    const lines = (wb.items || []).map((l, idx) => ({ l, idx, rem: tripRemaining_(wb, idx) })).filter(x => x.rem > 0);
-    if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
-    const __viewOv = (function () { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && (el.style.zIndex === '100003' || el.style.zIndex === '100005')) return el; } return null; })();
-    const viewOv = __viewOv;
-    const ov = document.createElement('div');
-    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
-    const vopts = VEH.map(v => '<option value="' + v.k + '">' + v.i + ' ' + v.k + '</option>').join('');
-    ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl">' +
-      '<div style="font-weight:700;color:var(--brand-ink);font-size:16px">بارگیری ماشین — حواله ' + esc(wb.no) + '</div>' +
-      '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px">مشخصات این ماشین و تعداد بارگیری آن. باقی‌مانده برای ماشین بعدی می‌ماند.</div>' +
-      '<div class="row"><input id="tpDriver" placeholder="نام کامل راننده"><input id="tpPhone" placeholder="تلفن راننده"></div>' +
-      '<div class="row" style="margin-top:6px"><input id="tpCity" placeholder="شهر"><select id="tpVt"><option value="">نوع ماشین</option>' + vopts + '</select></div>' +
-      '<div class="row" style="margin-top:6px"><input id="tpVehicle" placeholder="پلاک ماشین"><input id="tpReceiver" placeholder="نام تحویل‌گیرنده"></div>' +
-      lines.map(x => '<div class="tp-line" data-li="' + x.idx + '" style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input class="tp-qty" type="number" min="0" max="' + x.rem + '" step="1" value="0" style="width:90px"></div><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px"><input class="tp-check" type="checkbox" style="width:auto"> این ردیف را با حواله تطبیق کردم</label><input class="tp-reason" placeholder="دلیل مانده/بارگیری کمتر (الزامی در صورت ناقص بودن)" style="width:100%;margin-top:3px;font-size:11px"></div>').join('') +
-      '<div style="display:flex;gap:8px;margin-top:12px"><button id="tpSave" class="btn btn-primary" style="flex:1">امضا و ثبت بارگیری</button><button id="tpCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
-    document.body.appendChild(ov);
-    ov.querySelector('#tpCancel').onclick = () => ov.remove();
-    ov.querySelector('#tpSave').onclick = () => {
-      const picks = []; let bad = false;
-      ov.querySelectorAll('input[data-li]').forEach(inp => {
-        const idx = Number(inp.dataset.li), n = Math.floor(Number(inp.value) || 0);
-        if (n > 0) { if (n > tripRemaining_(wb, idx)) bad = true; picks.push({ idx: idx, n: n }); }
-      });
-      if (bad) { toast('تعداد بیشتر از باقی‌مانده است'); return; }
-      if (!picks.length) { toast('تعداد بارگیری این ماشین را وارد کنید'); return; }
-      const v = id => ov.querySelector(id).value.trim();
-      const driver = v('#tpDriver'), phone = v('#tpPhone'), city = v('#tpCity'), vt = v('#tpVt'), plate = v('#tpVehicle'), receiver = v('#tpReceiver');
-      if (!driver) { toast('نام راننده را بنویسید'); return; }
-      if (!plate) { toast('پلاک ماشین را بنویسید'); return; }
-      const probe = { plate: plate, driver: driver, date: todayISO(), time: nowTime() };
-      if ((wb.trips || []).some(t => sameTrip(t, probe))) { toast('این بارگیری همین الان ثبت شده است؛ تکراری ثبت نشد'); return; }
-      ov.remove();
-      openSigPad_(sig => {
-        wb.trips = wb.trips || [];
-        const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: driver, phone: phone, city: city, vt: vt, plate: plate, vehicle: plate, receiver: receiver, lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId })), sig: sig };
-        picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
-        wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
-        if (viewOv && viewOv.parentNode) viewOv.remove();
-        openWaybillView(wb.id);
-      });
-    };
-  };
 
   // ---- برگه‌ی جدا برای هر بارگیری ----
   window.loadingReceiptHtml_ = function (wb, trip) {
@@ -313,13 +268,13 @@
     const st = wbStatus(wb);
     return '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px;margin-bottom:10px;color: var(--text)">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b style="color:var(--warn-ink)">🚚 بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><span style="font-size:11px;padding:3px 8px;border-radius:99px;background:' + st.c + ';color:#fff">' + st.k + '</span></div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="font-size:12px">باقی‌مانده برای بارگیری: <b>' + faNum(rem, 0) + '</b> کارتن</span><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + wb.id + '\')">+ ثبت بارگیری ماشین</button></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="font-size:12px">باقی‌مانده برای بارگیری: <b>' + faNum(rem, 0) + '</b> کارتن</span><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + escJ(wb.id) + '\')">+ ثبت بارگیری ماشین</button></div>' +
       (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:10px;border:1px solid #fde68a">' +
         '<div style="display:flex;justify-content:space-between;font-size:12px"><b>' + vIcon(t.vt) + ' ماشین ' + faNum(i + 1, 0) + (t.vt ? ' · ' + esc(t.vt) : '') + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div>' +
         '<div style="font-size:12px;color:var(--muted);margin-top:2px">راننده: ' + esc(t.driver || '—') + (t.phone ? ' · ' + esc(t.phone) : '') + ' · پلاک: ' + esc(t.plate || t.vehicle || '—') + (t.city ? ' · شهر: ' + esc(t.city) : '') + (t.receiver ? ' · تحویل‌گیرنده: ' + esc(t.receiver) : '') + '</div>' +
         '<div style="font-size:12px;margin-top:3px">' + tripLinesSummaryHtml_(t) + '</div>' +
         (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:44px;background:var(--card);border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') +
-        '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn btn-outline btn-sm" onclick="printLoadingReceipt(\'' + wb.id + '\',\'' + t.id + '\')">🖨️ چاپ برگه</button><button class="btn btn-outline btn-sm" onclick="pdfLoadingReceipt(\'' + wb.id + '\',\'' + t.id + '\')">PDF و ارسال</button><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
+        '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn btn-outline btn-sm" onclick="printLoadingReceipt(\'' + escJ(wb.id) + '\',\'' + escJ(t.id) + '\')">🖨️ چاپ برگه</button><button class="btn btn-outline btn-sm" onclick="pdfLoadingReceipt(\'' + escJ(wb.id) + '\',\'' + escJ(t.id) + '\')">PDF و ارسال</button><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + escJ(wb.id) + '\',\'' + escJ(t.id) + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
       '</div>';
   };
 
@@ -339,6 +294,7 @@
 /* --- addon block --- */
 /* ===== v2.8: مرحله‌های ۲ تا ۴ — دفترچه‌ی رانندگان با فیلتر، ورودی با پالت/وزن/ارزش و ویرایش، رسیدها با آرشیو ماهانه، نقشه‌ی تمام‌صفحه ===== */
 (function () {
+  const escJ = escJsAttrGlobal; // امن‌سازی مقدار درون on*="..." این بلوک
   const $ = id => document.getElementById(id);
   const VEH = [{ k: 'وانت بار', i: '🛻' }, { k: 'نیسان', i: '🚐' }, { k: 'تک محور', i: '🚚' }, { k: 'دو محور', i: '🚛' }, { k: 'تریلی', i: '🚚' }, { k: 'نیمه‌تریلی', i: '🚛' }];
   const vIcon = n => (VEH.find(v => v.k === n) || { i: '🚚' }).i;
@@ -356,7 +312,7 @@
     box.innerHTML = '<div class="row"><input id="drvQ" placeholder="جستجوی راننده، تلفن یا پلاک" value="' + esc(q) + '"></div>' +
       '<div class="row" style="margin-top:6px"><select id="drvCity">' + cityOpts(fc, true) + '</select><select id="drvVt">' + vOpts(fv, true) + '</select></div>' +
       '<div style="font-size:12px;color:var(--muted);margin:6px 0">' + faNum(list.length, 0) + ' راننده' + (fc || fv ? ' (با فیلتر)' : '') + '</div>' +
-      (list.length ? list.map(d => '<div style="display:flex;gap:6px;align-items:center;padding:8px;margin-bottom:6px;background:var(--card);border-radius:10px;border:1px solid #e5e7eb"><div style="flex:1"><b>' + esc(d.name) + '</b> <span style="color:var(--muted);font-size:12px">' + esc(d.phone || '') + '</span><div style="font-size:12px">' + vIcon(d.vt) + ' ' + esc(d.vt || '—') + ' · پلاک ' + esc(d.plate || '—') + ' · ' + esc(d.city || '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="drvEdit(\'' + d.id + '\')">ویرایش</button><button class="btn btn-outline btn-sm" onclick="drvDelete(\'' + d.id + '\')">حذف</button></div>').join('') : '<div class="empty">راننده‌ای با این فیلتر پیدا نشد</div>');
+      (list.length ? list.map(d => '<div style="display:flex;gap:6px;align-items:center;padding:8px;margin-bottom:6px;background:var(--card);border-radius:10px;border:1px solid #e5e7eb"><div style="flex:1"><b>' + esc(d.name) + '</b> <span style="color:var(--muted);font-size:12px">' + esc(d.phone || '') + '</span><div style="font-size:12px">' + vIcon(d.vt) + ' ' + esc(d.vt || '—') + ' · پلاک ' + esc(d.plate || '—') + ' · ' + esc(d.city || '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="drvEdit(\'' + escJ(d.id) + '\')">ویرایش</button><button class="btn btn-outline btn-sm" onclick="drvDelete(\'' + escJ(d.id) + '\')">حذف</button></div>').join('') : '<div class="empty">راننده‌ای با این فیلتر پیدا نشد</div>');
     ['drvQ', 'drvCity', 'drvVt'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', renderDriverRegistry); });
   }
   function drvForm(d) {
@@ -436,7 +392,13 @@
       const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId, checked: true, remainingBefore: p.before, remainingAfter: p.after, reason: p.reason })), sig: '' };
       ovx.remove();
       openSigPad_(sig => {
-        trip.sig = sig; const recv = (window.__recvName || '');
+        // نام تحویل‌گیرنده واقعاً روی خود بارگیری ذخیره می‌شود
+        // (قبلاً در فرم خوانده می‌شد ولی هیچ‌وقت روی trip نمی‌نشست و
+        // برگه‌ی چاپ «—» نشان می‌داد). اولویت با فیلد فرم است.
+        trip.sig = sig;
+        const recvName = String(receiver || (window.__recvName || '') || '').trim();
+        trip.receiver = recvName;
+        window.__recvName = '';
         wb.trips = wb.trips || [];
         picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
         wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
@@ -470,7 +432,64 @@
   }
   window.incEdit = function (id) {
     const rec = (state.incomings || []).find(r => r.id === id); if (!rec) return;
-    editingIncId = id; fillIncomingForm_(rec); switchTab('loading'); toast('ویرایش رسید #' + rec.no + ' — بعد از تغییر دوباره «ثبت» را بزنید');
+    editingIncId = id;
+    // فرم رسید ورودی در تب «موجودی» است، نه «بارگیری»؛ قبلاً کاربر به تب
+    // اشتباه می‌رفت و فرم ورود کالا را نمی‌دید (ویرایش عملاً انجام نمی‌شد).
+    switchTab('inventory');
+    try { fillIncomingForm_(rec); } catch (e) {}
+    // پنل ثبت ورودی ممکن است بسته باشد؛ در آن حالت بازش می‌کنیم
+    try {
+      const panel = $('inItems') && $('inItems').closest('.card, section, details');
+      if (panel) { panel.style.display = ''; panel.open = true; }
+      const inNo = $('inNo');
+      if (inNo) {
+        const sec = inNo.closest('.card, section');
+        if (sec) sec.style.display = '';
+      }
+    } catch (e) {}
+    try { renderEditIncBanner_(rec); } catch (e) {}
+    toast('ویرایش رسید #' + (rec.no || '') + ' — بعد از تغییر دوباره «ثبت» را بزنید');
+  };
+
+  // بنر «در حال ویرایش» با دکمه‌ی لغو؛ بدون آن کاربر نمی‌دانست فرم در حالت ویرایش است
+  function renderEditIncBanner_(rec) {
+    const host = $('inItems') ? $('inItems').parentElement : $('tab-inventory');
+    if (!host) return;
+    let bar = $('incEditBanner');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'incEditBanner';
+      bar.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fffbeb;border:1px solid #fde68a;color:#7c2d12;border-radius:10px;padding:8px;margin:6px 0;font-size:12px';
+      host.insertBefore(bar, host.firstChild);
+    }
+    bar.textContent = '';
+    const txt = document.createElement('span');
+    txt.textContent = '✏️ در حال ویرایش رسید ' + (rec && rec.no ? '#' + rec.no : '') + ' — پس از تغییر «ثبت» را بزنید.';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-outline btn-sm';
+    btn.textContent = 'لغو ویرایش';
+    btn.onclick = () => { if (typeof window.cancelIncEdit === 'function') window.cancelIncEdit(); };
+    bar.appendChild(txt);
+    bar.appendChild(btn);
+    bar.style.display = 'flex';
+  }
+  function removeEditIncBanner_() {
+    const bar = $('incEditBanner');
+    if (bar) bar.style.display = 'none';
+  }
+  // لغو ویرایش: فرم به حالت «ثبت رسید تازه» برمی‌گردد و بنر پاک می‌شود
+  window.cancelIncEdit = function () {
+    editingIncId = null;
+    removeEditIncBanner_();
+    try {
+      if ($('inNo')) $('inNo').value = '';
+      if ($('inSupplier')) $('inSupplier').value = '';
+      if ($('inNotes')) $('inNotes').value = '';
+      if ($('inItems')) $('inItems').innerHTML = '';
+      if (typeof addIncomingItemRow === 'function') addIncomingItemRow();
+    } catch (e) {}
+    toast('ویرایش رسید لغو شد');
   };
   const __saveIncOrig = window.saveIncoming;
   window.saveIncoming = function () {
@@ -504,7 +523,7 @@
       }
       const rec = state.incomings[0];
       rec.id = old.id; rec.createdAt = createdAt; Object.assign(rec, extra);
-      editingIncId = null; saveState(); renderAll(); toast('رسید ورودی ویرایش شد (بدون تکرار)');
+      editingIncId = null; removeEditIncBanner_(); saveState(); renderAll(); toast('رسید ورودی ویرایش شد (بدون تکرار)');
       return ok;
     }
     const ok = __saveIncOrig();
@@ -515,7 +534,7 @@
   function incomingRowsHtml_() {
     return (state.incomings || []).filter(r => !r.archived).slice(0, 40).map(r => {
       const c = (r.items || []).reduce((s, i) => s + (i.cartons || 0), 0), m = (r.items || []).reduce((s, i) => s + (i.m2 || 0), 0);
-      return '<div style="padding:8px;background:#f0fdf4;border-radius:10px;margin-bottom:6px;border:1px solid #bbf7d0;font-size:12px;color: var(--text)"><b>#' + esc(r.no) + '</b> · ' + faDate(r.date) + (r.supplier ? ' · ' + esc(r.supplier) : '') + '<div>کارتن ' + faNum(c, 0) + ' · متراژ ' + faNum(m, 2) + (r.pallets ? ' · پالت ' + faNum(r.pallets, 0) : '') + (r.weight ? ' · وزن ' + faNum(r.weight, 0) + ' کیلو' : '') + (r.value ? ' · ارزش ' + faNum(r.value, 0) + ' ت' : '') + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px"><button class="btn btn-outline btn-sm" onclick="incView(\'' + r.id + '\')">مشاهده/چاپ</button><button class="btn btn-outline btn-sm" onclick="incEdit(\'' + r.id + '\')">ویرایش</button><button class="btn btn-outline btn-sm" onclick="archiveIncoming(\'' + r.id + '\')">📁 به آرشیو</button><button class="btn btn-danger btn-sm" onclick="deleteIncoming(\'' + r.id + '\')">حذف</button></div></div>';
+      return '<div style="padding:8px;background:#f0fdf4;border-radius:10px;margin-bottom:6px;border:1px solid #bbf7d0;font-size:12px;color: var(--text)"><b>#' + esc(r.no) + '</b> · ' + faDate(r.date) + (r.supplier ? ' · ' + esc(r.supplier) : '') + '<div>کارتن ' + faNum(c, 0) + ' · متراژ ' + faNum(m, 2) + (r.pallets ? ' · پالت ' + faNum(r.pallets, 0) : '') + (r.weight ? ' · وزن ' + faNum(r.weight, 0) + ' کیلو' : '') + (r.value ? ' · ارزش ' + faNum(r.value, 0) + ' ت' : '') + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px"><button class="btn btn-outline btn-sm" onclick="incView(\'' + escJ(r.id) + '\')">مشاهده/چاپ</button><button class="btn btn-outline btn-sm" onclick="incEdit(\'' + escJ(r.id) + '\')">ویرایش</button><button class="btn btn-outline btn-sm" onclick="archiveIncoming(\'' + escJ(r.id) + '\')">📁 به آرشیو</button><button class="btn btn-danger btn-sm" onclick="deleteIncoming(\'' + escJ(r.id) + '\')">حذف</button></div></div>';
     }).join('');
   }
   window.incView = function (id) { const r = (state.incomings || []).find(x => x.id === id); if (r) printIncoming(r); };
@@ -532,17 +551,33 @@
   }
   function renderArchive() {
     const box = $('recArchive'); if (!box) return;
+    // نود جستجو حفظ می‌شود؛ اگر هر بار innerHTML بازنویسی شود، فوکوس و
+    // مکان‌نما هنگام تایپ می‌پرد و کاربر عملاً نمی‌تواند جستجو کند.
+    const prevSearch = $('recSearch');
+    const prevValue = prevSearch ? prevSearch.value : '';
+    const hadFocus = !!(prevSearch && document.activeElement === prevSearch);
+    const caret = hadFocus && typeof prevSearch.selectionStart === 'number' ? prevSearch.selectionStart : null;
+    if (prevSearch) prevSearch.remove();
     const list = recEntries_(); const groups = {};
     list.forEach(e => { const k = jalaliYM(e.date); const key = k.y + '-' + String(k.m).padStart(2, '0'); (groups[key] = groups[key] || { y: k.y, m: k.m, items: [] }).items.push(e); });
     const keys = Object.keys(groups).sort().reverse();
     const tabs = '<div class="row" style="margin-bottom:8px"><button class="btn ' + (recView === 'out' ? 'btn-primary' : 'btn-outline') + '" onclick="recSwitch(\'out\')">📦 خروجی</button><button class="btn ' + (recView === 'in' ? 'btn-primary' : 'btn-outline') + '" onclick="recSwitch(\'in\')">📥 ورودی</button></div>' +
-      '<input id="recSearch" placeholder="جستجوی شماره، مشتری یا شرکت" value="' + esc($('recSearch') ? $('recSearch').value : '') + '" style="margin-bottom:8px">';
+      '<input id="recSearch" placeholder="جستجوی شماره، مشتری یا شرکت" value="' + esc(prevValue) + '" style="margin-bottom:8px">';
     box.innerHTML = tabs + (keys.length ? keys.map((k, i) => {
       const g = groups[k];
       return '<details' + (i === 0 ? ' open' : '') + ' style="background:var(--card);border:1px solid #e5e7eb;border-radius:12px;margin-bottom:8px;padding:8px"><summary style="cursor:pointer;font-weight:700;color:var(--brand-ink)">📁 ' + MONTHS[g.m - 1] + ' ' + faNum(g.y, 0) + ' <span style="font-weight:400;color:var(--muted);font-size:12px">(' + faNum(g.items.length, 0) + ' رسید)</span></summary>' +
-        g.items.map(e => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f4efe9;font-size:13px"><div style="flex:1"><b>#' + esc(e.no) + '</b> · ' + esc(e.who) + '<div style="font-size:11px;color:var(--muted)">' + faDate(e.date) + ' · ' + e.sub + '</div></div><button class="btn btn-outline btn-sm" onclick="recOpen(\'' + e.kind + '\',\'' + e.id + '\')">باز کردن</button></div>').join('') + '</details>';
+        g.items.map(e => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f4efe9;font-size:13px"><div style="flex:1"><b>#' + esc(e.no) + '</b> · ' + esc(e.who) + '<div style="font-size:11px;color:var(--muted)">' + faDate(e.date) + ' · ' + e.sub + '</div></div><button class="btn btn-outline btn-sm" onclick="recOpen(\'' + escJ(e.kind) + '\',\'' + escJ(e.id) + '\')">باز کردن</button></div>').join('') + '</details>';
     }).join('') : '<div class="empty">رسیدی پیدا نشد</div>');
-    const s = $('recSearch'); if (s) s.addEventListener('input', renderArchive);
+    const s = $('recSearch');
+    if (s) {
+      s.addEventListener('input', renderArchive);
+      if (hadFocus) {
+        try {
+          s.focus({ preventScroll: true });
+          if (caret != null) s.setSelectionRange(caret, caret);
+        } catch (e) { try { s.focus(); } catch (e2) {} }
+      }
+    }
   }
   window.recSwitch = function (v) { recView = v; renderArchive(); };
   window.recOpen = function (kind, id) { if (kind === 'out') openWaybillView(id); else incView(id); };
@@ -618,14 +653,22 @@
 /* --- addon block --- */
 /* ===== v2.9: حذف کامل حواله (از نمایش حواله و از آرشیو)، متراژ به موجودی برمی‌گردد ===== */
 (function () {
+  // حذف کامل حواله: خودِ همین تابع پشت قفل رمز است، پس deleteWaybill را بدون
+  // پرسش دوباره صدا می‌زند (قبلاً کاربر برای یک حذف دو بار رمز می‌داد).
   function removeWaybillCompletely(id, after) {
     if (!(state.waybills || []).some(w => w.id === id)) return false;
     if (typeof window.deleteWaybill !== 'function') { toast('مسیر امن حذف حواله در دسترس نیست'); return false; }
-    window.deleteWaybill(id);
+    const doDelete = () => window.deleteWaybill(id);
+    if (typeof window.__withoutPinPrompt === 'function') window.__withoutPinPrompt('deleteWaybill', doDelete);
+    else doDelete();
     const removed = !(state.waybills || []).some(w => w.id === id);
     if (removed && after) after();
     return removed;
   }
+  // بررسی ارزان پیش از پرسیدن رمز: حذف چیزی که وجود ندارد نباید جعبه‌ی رمز باز کند
+  removeWaybillCompletely.__pinPrecheck = function (id) {
+    return (state.waybills || []).some(w => w.id === id);
+  };
 
   window.removeWaybillCompletely = removeWaybillCompletely;
 
@@ -975,8 +1018,10 @@
   /* ========== ۱۳) لینک عمومی موجودی با انقضا ========== */
   function buildPublicPayload(hours) {
     const exp = Date.now() + hours * 3600 * 1000;
+    // کالاهای بایگانی‌شده در خروجی عمومی نمی‌آیند؛ لینک عمومی نباید موجودی
+    // کالاهای حذف‌شده/بایگانی را به بیرون نشان بدهد.
     const rows = (state.items || [])
-      .filter(i => Number(i.stockM2) > 0)
+      .filter(i => !i.archived && Number(i.stockM2) > 0)
       .map(i => ({
         c: String(i.code || ''),
         n: String(i.name || ''),
@@ -994,8 +1039,20 @@
 
   function encodeShare(obj) {
     const json = JSON.stringify(obj);
-    // unicode-safe base64
-    const b64 = btoa(unescape(encodeURIComponent(json)));
+    // base64 ایمن برای یونیکد. unescape() منقضی و غیرقابل‌اعتماد است؛
+    // TextEncoder مسیر استاندارد و سریع‌تر است (فالبک برای مرورگر قدیمی).
+    let b64;
+    try {
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      const CHUNK = 0x8000;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      }
+      b64 = btoa(bin);
+    } catch (e) {
+      b64 = btoa(encodeURIComponent(json).replace(/%([0-9A-F]{2})/g, (_, p) => String.fromCharCode(parseInt(p, 16))));
+    }
     return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
@@ -1152,6 +1209,7 @@
 
 /* --- addon: today queue + low stock + customer suggest + sensitive PIN --- */
 (function () {
+  const escJ = escJsAttrGlobal; // امن‌سازی مقدار درون on*="..." این بلوک
   const $ = id => document.getElementById(id);
 
   /* ---------- helpers ---------- */
@@ -1253,7 +1311,7 @@
             '<div><b>#' + esc(wb.no) + '</b> — ' + esc(wb.customer || '') +
             '<div class="meta">' + (typeof faDate === 'function' ? faDate(wb.date) : wb.date) +
             ' · مانده ' + t.remain + ' کارتن از ' + t.totalCartons + ' (' + pct + '%)</div></div>' +
-            '<button class="btn btn-primary btn-sm" type="button" onclick="event.stopPropagation();switchTab(\'loading\');setTimeout(function(){ if(window.openLoadModal) openLoadModal(\'' + wb.id + '\'); else if(window.openTripModal) openTripModal(\'' + wb.id + '\'); }, 50)">بارگیری</button>' +
+            '<button class="btn btn-primary btn-sm" type="button" onclick="event.stopPropagation();switchTab(\'loading\');setTimeout(function(){ if(window.openLoadModal) openLoadModal(\'' + escJ(wb.id) + '\'); else if(window.openTripModal) openTripModal(\'' + escJ(wb.id) + '\'); }, 50)">بارگیری</button>' +
             '</div>';
         })
       ) : '<div style="margin-top:10px;font-size:13px;color:var(--ok-ink)">✓ حواله مانده‌داری برای بارگیری نیست</div>') +
@@ -1265,7 +1323,7 @@
             '<div><b>' + esc(it.name) + '</b> <span class="meta">' + esc(it.code) + ' · ' + esc(it.size) + '</span>' +
             '<div class="meta">موجود ' + (typeof faNum === 'function' ? faNum(it.stockM2) : it.stockM2) +
             ' متر — حداقل ' + min + '</div></div>' +
-            '<button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation();goItem && goItem(\'' + esc(it.code) + '\')">برو</button>' +
+            '<button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation();goItem && goItem(\'' + escJ(it.code) + '\')">برو</button>' +
             '</div>';
         })
       ) : '') +
@@ -1440,49 +1498,268 @@
   }
 
   /* ---------- ۵) قفل عملیات حساس ---------- */
-  function getPin() {
-    return localStorage.getItem('setareh_ops_pin') || '';
+  /* ---------- ۵) قفل عملیات حساس ----------
+     رمز هرگز به‌صورت متن ذخیره نمی‌شود: فقط «نمک + هش SHA-256» در localStorage
+     می‌ماند. رمز متنی نسخه‌های قدیمی هنگام اولین استفاده به‌طور خودکار مهاجرت
+     می‌کند. مقایسه با زمان ثابت انجام می‌شود و ورودی فارسی/عربی هم پذیرفته است. */
+  const PIN_KEY = 'setareh_ops_pin';
+  const PIN_SALT_KEY = 'setareh_ops_pin_salt';
+  const PIN_ITERATIONS = 20000;
+  const PIN_HASH_RE = /^sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/;
+
+  // ارقام فارسی/عربی → لاتین؛ همان چیزی که کاربر روی صفحه‌کلید گوشی می‌بیند
+  function pinDigits_(v) {
+    const FA = '۰۱۲۳۴۵۶۷۸۹', AR = '٠١٢٣٤٥٦٧٨٩';
+    return String(v == null ? '' : v)
+      .replace(/[۰-۹]/g, ch => String(FA.indexOf(ch)))
+      .replace(/[٠-٩]/g, ch => String(AR.indexOf(ch)))
+      .replace(/[\s\u200c\u200f\u200e]/g, '');
   }
-  function setPin(pin) {
-    if (!pin) localStorage.removeItem('setareh_ops_pin');
-    else localStorage.setItem('setareh_ops_pin', String(pin));
+  function pinValid_(v) { return /^\d{4,8}$/.test(pinDigits_(v)); }
+  window.pinDigits_ = pinDigits_;
+
+  function pinToHex_(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), b => ('0' + b.toString(16)).slice(-2)).join('');
+  }
+  // SHA-256 با تکرار (stretching) تا جست‌وجوی کامل ۸ رقمی گران شود
+  function pinSha256_(text) {
+    let hex = '';
+    try {
+      const enc = new TextEncoder();
+      let data = enc.encode('setareh-ops-pin$' + String(text));
+      if (!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest)) return null;
+      // WebCrypto فقط async است؛ نسخه‌ی همگام کوچک زیر به‌عنوان پشتیبان است.
+      return (async () => {
+        let out = data;
+        for (let i = 0; i < PIN_ITERATIONS; i++) {
+          const digest = await window.crypto.subtle.digest('SHA-256', out);
+          out = new Uint8Array(digest);
+        }
+        return pinToHex_(out);
+      })();
+    } catch (e) { return null; }
+  }
+  // SHA-256 همگام (بدون WebCrypto) — برای دستگاه‌های قدیمی و زمان‌هایی که
+  // subtle در دسترس نیست. الگوریتم استاندارد FIPS 180-4 است.
+  const SHA256_K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  function sha256HexSync_(str) {
+    const bytes = [];
+    for (let i = 0; i < str.length; i++) {
+      let c = str.charCodeAt(i);
+      if (c < 0x80) bytes.push(c);
+      else if (c < 0x800) { bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+      else if (c < 0xd800 || c >= 0xe000) { bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+      else {
+        c = 0x10000 + (((c & 0x3ff) << 10) | (str.charCodeAt(++i) & 0x3ff));
+        bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      }
+    }
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    // طول پیام به‌صورت ۶۴ بیتی (بایت‌های بالا صفر)
+    bytes.push(0, 0, 0, 0, (bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const w = new Array(64);
+    const rr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < bytes.length; off += 64) {
+      for (let i = 0; i < 16; i++) {
+        w[i] = ((bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = (rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3)) >>> 0;
+        const s1 = (rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10)) >>> 0;
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) >>> 0;
+        const ch = ((e & f) ^ (~e & g)) >>> 0;
+        const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+        const S0 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) >>> 0;
+        const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    return H.map(x => ('00000000' + (x >>> 0).toString(16)).slice(-8)).join('');
+  }
+  function randomSalt_() {
+    try {
+      const buf = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+      else for (let i = 0; i < 16; i++) buf[i] = Math.floor(Math.random() * 256);
+      return pinToHex_(buf.buffer);
+    } catch (e) {
+      return String(Date.now()) + Math.random().toString(16).slice(2);
+    }
+  }
+  // قالب ذخیره‌شده: sha256$<salt>$<hash>  — هش همگام و قابل محاسبه در هر مرورگری
+  function hashPin_(pin, salt) {
+    return 'sha256$' + salt + '$' + sha256HexSync_(salt + '$' + pinDigits_(pin));
+  }
+  function pinHashOf_(pin, salt) {
+    const p = pinSha256_(salt + '$' + pinDigits_(pin));
+    return p; // Promise یا null
+  }
+  function safeEqual_(a, b) {
+    const x = String(a || ''), y = String(b || '');
+    if (x.length !== y.length) return false;
+    let diff = 0;
+    for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+    return diff === 0;
   }
 
-  window.askOpsPin = function (title, onOk) {
-    const pin = getPin();
-    if (!pin) { onOk(); return; } // no pin configured → free
+  // وضعیت: '' (خاموش) یا قالب هش. متن قدیمی فقط تا مهاجرت می‌ماند.
+  function getPinRecord() {
+    try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function hasPin() { return !!getPinRecord(); }
+  function getPin() { return getPinRecord(); } // سازگاری با کد قدیمی
+  function getSalt() {
+    try { return localStorage.getItem(PIN_SALT_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setPin(pin) {
+    try {
+      if (!pin) {
+        localStorage.removeItem(PIN_KEY);
+        localStorage.removeItem(PIN_SALT_KEY);
+        return;
+      }
+      const salt = randomSalt_();
+      localStorage.setItem(PIN_SALT_KEY, salt);
+      localStorage.setItem(PIN_KEY, hashPin_(pin, salt));
+    } catch (e) { /* حافظه در دسترس نیست */ }
+  }
+  function isLegacyPin_(rec) { return !!rec && !PIN_HASH_RE.test(rec); }
+  // رمز متنی قدیمی → هش. بدون این، کاربری که رمز داشت یک‌بار رمزش را
+  // از دست می‌داد و قفل باز می‌شد.
+  function migrateLegacyPin_(legacyPlain) {
+    try {
+      if (!pinValid_(legacyPlain)) { localStorage.removeItem(PIN_KEY); return ''; }
+      setPin(legacyPlain);
+      return getPinRecord();
+    } catch (e) { return ''; }
+  }
+  function recordFor_(plainPin) {
+    let rec = getPinRecord();
+    if (isLegacyPin_(rec)) rec = migrateLegacyPin_(rec);
+    return rec;
+  }
+  function verifyPin(entered) {
+    let rec = getPinRecord();
+    if (!rec) return true;                        // قفل خاموش است
+    if (!pinValid_(entered)) return false;
+    const pin = pinDigits_(entered);
+    if (isLegacyPin_(rec)) {
+      // مهاجرت خودکار: رمز درست، متنی بود → همان لحظه هش می‌شود
+      if (safeEqual_(pin, pinDigits_(rec))) { setPin(pin); return true; }
+      return false;
+    }
+    const parts = rec.split('$');
+    return safeEqual_(hashPin_(pin, parts[1]), rec);
+  }
+  window.verifyPin = verifyPin;
+  window.hasPin = hasPin;
+
+  function askOpsPin(title, onOk) {
+    if (!hasPin() && !isLegacyPin_(getPinRecord())) { onOk(); return; } // رمزی تنظیم نشده → آزاد
+    // فقط یک جعبه‌ی رمز در صفحه: جعبه‌ی قبلی (اگر باز مانده) بسته می‌شود تا
+    // شناسه‌های تکراری و تمرکز گم‌شده پیش نیاید.
+    document.querySelectorAll('.pin-overlay').forEach(el => el.remove());
     const ov = document.createElement('div');
     ov.className = 'pin-overlay';
-    ov.innerHTML = '<div class="pin-box">' +
-      '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">' + (title || 'تأیید عملیات') + '</div>' +
-      '<p style="font-size:13px;color:var(--muted);margin:0 0 10px">برای ادامه، رمز کوتاه انبار را وارد کنید.</p>' +
-      '<input id="opsPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="رمز" style="width:100%;padding:12px;font-size:18px;letter-spacing:4px;text-align:center" />' +
-      '<div style="display:flex;gap:8px;margin-top:12px">' +
+    ov.innerHTML = '<div class="pin-box" dir="rtl">' +
+      '<div class="pin-title" style="font-weight:700;color:var(--brand-ink);margin-bottom:8px"></div>' +
+      '<p style="font-size:13px;color:var(--muted);margin:0 0 10px">برای ادامه، رمز کوتاه انبار را وارد کنید. رمز فقط روی همین گوشی بررسی می‌شود.</p>' +
+      '<input id="opsPinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="رمز ۴ تا ۸ رقمی" style="width:100%;padding:12px;font-size:18px;letter-spacing:4px;text-align:center" />' +
+      '<div class="pin-err" id="opsPinErr" style="color:var(--danger-ink);font-size:12px;min-height:16px;margin-top:6px"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:6px">' +
       '<button class="btn btn-primary" style="flex:1" id="opsPinOk">تأیید</button>' +
       '<button class="btn btn-outline" style="flex:1" id="opsPinCancel">انصراف</button></div></div>';
     document.body.appendChild(ov);
+    // عنوان از داده/فراخوان می‌آید؛ با textContent می‌نشیند تا HTML تفسیر نشود
+    const titleEl = ov.querySelector('.pin-title');
+    if (titleEl) titleEl.textContent = String(title || 'تأیید عملیات');
     const input = ov.querySelector('#opsPinInput');
-    setTimeout(() => input.focus(), 50);
+    const errEl = ov.querySelector('#opsPinErr');
+    if (!ov.querySelector('#opsPinCancel') || !ov.querySelector('#opsPinOk') || !input) {
+      console.warn('[opsPin] pin box could not be built', ov.innerHTML.slice(0, 120));
+    }
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 50);
     const done = ok => { ov.remove(); if (ok) onOk(); };
     ov.querySelector('#opsPinCancel').onclick = () => done(false);
-    ov.querySelector('#opsPinOk').onclick = () => {
-      if (input.value === pin) done(true);
-      else { toast('رمز اشتباه است'); input.value = ''; input.focus(); }
+    const submit = () => {
+      if (verifyPin(input.value)) { done(true); return; }
+      if (errEl) errEl.textContent = 'رمز اشتباه است';
+      input.value = ''; input.focus();
     };
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('#opsPinOk').click(); });
+    ov.querySelector('#opsPinOk').onclick = submit;
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
     ov.addEventListener('click', e => { if (e.target === ov) done(false); });
-  };
+  }
+  window.askOpsPin = askOpsPin;
 
-  function guard(fnName) {
+  // فهرست توابعی که قفل عملیات روی آن‌ها می‌نشیند (حذف، بازیابی، ایمپورت و ارسال به سرور)
+  // PIN_KEY و هم‌نوع‌هایش در همین اسکوپ تعریف شده‌اند تا جای دیگری هم قابل پاک‌سازی باشد
+  const GUARDED = [
+    'deleteWaybill', 'deleteItem', 'deleteIncoming', 'removeWaybillCompletely', 'cloudPush',
+    'clearAllData', 'restoreJSON', 'handleExcelImport', 'deleteReturn'
+  ];
+
+  // فراخوانی داخلی یک تابع قفل‌شده از دل تابع قفل‌شده‌ی دیگر (مثل
+  // removeWaybillCompletely → deleteWaybill) نباید رمز را دوباره بپرسد.
+  let pinBypass_ = null;
+  function withoutPinPrompt_(fnName, fn) {
+    const prev = pinBypass_;
+    pinBypass_ = fnName;
+    try { return fn(); } finally { pinBypass_ = prev; }
+  }
+  window.__withoutPinPrompt = withoutPinPrompt_;
+
+  async function guard(fnName) {
     const orig = window[fnName];
     if (typeof orig !== 'function' || orig.__pinGuarded) return;
     window[fnName] = function () {
       const args = arguments;
       const self = this;
-      askOpsPin('تأیید: ' + fnName, function () { orig.apply(self, args); });
+      const label = GUARD_LABELS[fnName] || fnName;
+      // مقدار بازگشتی حفظ می‌شود: در حالت بدون رمز، onOk همگام اجرا می‌شود و
+      // نتیجه‌ی تابع اصلی (مثلاً false یعنی «حذف انجام نشد») به فراخوان برمی‌گردد.
+      if (!hasPin() || pinBypass_ === fnName) return orig.apply(self, args);
+      const pre = orig.__pinPrecheck;
+      if (typeof pre === 'function' && pre.apply(self, args) === false) return false;
+      let result;
+      askOpsPin(label, function () { result = orig.apply(self, args); });
+      return result;
     };
     window[fnName].__pinGuarded = true;
+    if (orig.__pinPrecheck) window[fnName].__pinPrecheck = orig.__pinPrecheck;
   }
+  const GUARD_LABELS = {
+    deleteWaybill: 'حذف حواله',
+    deleteItem: 'حذف کالا',
+    deleteIncoming: 'حذف رسید ورودی',
+    removeWaybillCompletely: 'حذف کامل حواله',
+    cloudPush: 'ارسال به سرور',
+    clearAllData: 'پاک کردن همهٔ داده‌ها',
+    restoreJSON: 'بازیابی از فایل پشتیبان',
+    handleExcelImport: 'ورود موجودی از اکسل',
+    deleteReturn: 'حذف برگشتی'
+  };
 
   function mountPinSettings() {
     const tab = $('tab-settings');
@@ -1490,36 +1767,53 @@
     const card = document.createElement('div');
     card.className = 'card';
     card.id = 'opsPinCard';
-    const has = !!getPin();
+    const has = hasPin();
     card.innerHTML =
       '<h3>قفل عملیات حساس</h3>' +
-      '<p style="font-size:12px;color:var(--muted);margin:0 0 8px">حذف حواله/کالا و ارسال به سرور با رمز کوتاه محلی محافظت می‌شود. رمز فقط روی همین گوشی است.</p>' +
-      '<div style="font-size:13px;margin-bottom:8px">وضعیت: <b id="opsPinStatus">' + (has ? 'فعال' : 'خاموش') + '</b></div>' +
-      '<div class="row"><input id="opsPinNew" type="password" inputmode="numeric" maxlength="8" placeholder="رمز جدید (۴ تا ۸ رقم)" /></div>' +
+      '<p style="font-size:12px;color:var(--muted);margin:0 0 8px">حذف حواله/کالا، پاک کردن داده‌ها، بازیابی پشتیبان، ورود موجودی از اکسل، حذف برگشتی و ارسال به سرور با رمز کوتاه محلی محافظت می‌شود. رمز فقط روی همین گوشی و به‌صورت هش‌شده (SHA-256 + نمک) نگهداری می‌شود.</p>' +
+      '<div style="font-size:13px;margin-bottom:8px">وضعیت قفل: <b id="opsPinStatus">' + (has ? 'فعال' : 'خاموش') + '</b></div>' +
+      '<div class="row"><input id="opsPinNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="رمز جدید (۴ تا ۸ رقم)" /></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
       '<button class="btn btn-primary btn-sm" type="button" onclick="saveOpsPin()">ذخیره رمز</button>' +
-      '<button class="btn btn-outline btn-sm" type="button" onclick="clearOpsPin()">خاموش کردن</button></div>';
+      '<button class="btn btn-outline btn-sm" type="button" onclick="clearOpsPin()">خاموش کردن قفل</button></div>';
     tab.appendChild(card);
   }
 
+  // تغییر یا خاموش کردن قفل بدون تأیید رمز فعلی ممکن نیست
   window.saveOpsPin = function () {
-    const v = ($('opsPinNew') && $('opsPinNew').value || '').trim();
-    if (!/^\d{4,8}$/.test(v)) { toast('رمز باید ۴ تا ۸ رقم باشد'); return; }
-    setPin(v);
-    if ($('opsPinNew')) $('opsPinNew').value = '';
-    const st = $('opsPinStatus'); if (st) st.textContent = 'فعال';
-    toast('قفل عملیات فعال شد');
+    const v = pinDigits_(($('opsPinNew') && $('opsPinNew').value) || '');
+    if (!pinValid_(v)) { toast('رمز باید ۴ تا ۸ رقم باشد (ارقام فارسی هم قبول است)'); return; }
+    const apply = () => {
+      setPin(v);
+      if ($('opsPinNew')) $('opsPinNew').value = '';
+      const st = $('opsPinStatus'); if (st) st.textContent = 'فعال';
+      toast('قفل عملیات فعال شد');
+    };
+    if (hasPin()) { askOpsPin('تأیید رمز فعلی برای تغییر رمز', apply); return; }
+    apply();
   };
   window.clearOpsPin = function () {
-    if (!confirm('قفل عملیات خاموش شود؟')) return;
-    setPin('');
-    const st = $('opsPinStatus'); if (st) st.textContent = 'خاموش';
-    toast('قفل خاموش شد');
+    const apply = () => {
+      setPin('');
+      const st = $('opsPinStatus'); if (st) st.textContent = 'خاموش';
+      toast('قفل خاموش شد');
+    };
+    if (!hasPin()) { apply(); return; }
+    askOpsPin('تأیید رمز فعلی برای خاموش کردن قفل', apply);
   };
 
   function applyGuards() {
-    ['deleteWaybill', 'deleteItem', 'deleteIncoming', 'removeWaybillCompletely', 'cloudPush'].forEach(guard);
+    GUARDED.forEach(guard);
   }
+
+  /* ---------- تنظیمات: پاک کردن رمز/نمک قدیمی همراه با داده ---------- */
+  function forgetPin_() {
+    try {
+      localStorage.removeItem(PIN_KEY);
+      localStorage.removeItem(PIN_SALT_KEY);
+    } catch (e) {}
+  }
+  window.__forgetOpsPin = forgetPin_;
 
   /* ---------- wire renderAll / switchTab ---------- */
   function wrapAll() {
@@ -1909,12 +2203,34 @@
 
 
 /* --- addon: management dashboard --- */
+/* امن‌سازی مقدارِ رشته‌ی جاوااسکریپتِ داخل on*="..." درون‌خطی.
+   نسخه‌ی app.js اگر لود شده باشد استفاده می‌شود؛ وگرنه همین پیاده‌سازی. */
+function escJsAttrGlobal(v) {
+  if (typeof window.escJsAttr === 'function') return window.escJsAttr(v);
+  if (typeof window.escJsAttrGlobal === 'function') return window.escJsAttrGlobal(v);
+  if (v == null) return '';
+  const s = String(v);
+  // همان تابع app.js؛ فقط پشتیبان است اگر app.js دیرتر بار شده باشد.
+  // CSS.escape اینجا هم به‌کار نمی‌رود (برای attribute امن نیست).
+  return s
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/</g, '\\u003C')
+    .replace(/>/g, '\\u003E')
+    .replace(/&/g, '\\u0026');
+}
+window.escJsAttrGlobal = escJsAttrGlobal;
+
 (function () {
   const $ = id => document.getElementById(id);
   const esc = (s) => {
     if (typeof window.esc === 'function') return window.esc(s);
     return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   };
+  const escJ = escJsAttrGlobal;
   const fa0 = (n) => (typeof faNum === 'function' ? faNum(n, 0) : String(Math.round(Number(n)||0)));
   const fa2 = (n) => (typeof faNum === 'function' ? faNum(n, 2) : String(Number(n)||0));
   const brandTitle = () => (/امین/.test(document.title || '') ? 'داشبورد مدیریت امین' : 'داشبورد مدیریت ستاره');
@@ -2104,6 +2420,7 @@
 
 /* --- addon: phonebook cards + cash hero/quick --- */
 (function () {
+  const escJ = escJsAttrGlobal; // امن‌سازی مقدار درون on*="..." این بلوک
   const $ = id => document.getElementById(id);
   const esc_ = (s) => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
   const fa0 = n => (typeof faNum === 'function' ? faNum(n, 0) : String(Math.round(Number(n)||0)));
@@ -2203,9 +2520,13 @@
       '<div style="font-size:12px;color:var(--muted);margin:8px 0">' + fa0(list.length) + ' راننده' + (fc||fv ? ' (فیلتر)' : '') + '</div>' +
       (list.length ? list.map(d => {
         const star = topIds.has(d.id);
+        // فقط ارقام مجاز است (همان phoneHref_ در app.js)؛ متن آزاد دفترچه
+        // نباید داخل href بنشیند.
         const phone = String(d.phone || '').replace(/\s/g, '');
-        const tel = phone ? ('tel:' + phone) : '';
-        const sms = phone ? ('sms:' + phone) : '';
+        const telHref = typeof window.phoneHref_ === 'function' ? window.phoneHref_('tel', phone) : '';
+        const smsHref = typeof window.phoneHref_ === 'function' ? window.phoneHref_('sms', phone) : '';
+        const tel = telHref;
+        const sms = smsHref;
         const lastTxt = d._last
           ? ('آخرین بار: ' + (typeof faDate === 'function' ? faDate(d._last) : d._last) + (d._month ? ' · این ماه ' + d._month + ' سفر' : ''))
           : 'هنوز در بارگیری ثبت نشده';
@@ -2222,9 +2543,9 @@
           '<div class="drv-actions">' +
           (tel ? '<a class="btn btn-primary btn-sm" href="' + tel + '">📞 تماس</a>' : '') +
           (sms ? '<a class="btn btn-outline btn-sm" href="' + sms + '">💬 پیام</a>' : '') +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="copyDriverCard(\'' + d.id + '\')">کپی</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="drvEdit(\'' + d.id + '\')">ویرایش</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="drvDelete(\'' + d.id + '\')">حذف</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="copyDriverCard(\'' + escJ(d.id) + '\')">کپی</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="drvEdit(\'' + escJ(d.id) + '\')">ویرایش</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="drvDelete(\'' + escJ(d.id) + '\')">حذف</button>' +
           '</div></div>';
       }).join('') : '<div class="empty">راننده‌ای پیدا نشد</div>');
 
@@ -2372,11 +2693,15 @@
   // wrap saveState to pulse indicator
   function hookSave() {
     const o = window.saveState;
-    if (typeof o !== 'function' || o.__reliab) return;
+    if (typeof o !== 'function') return;
+    // اگر قبلاً یک hook دیگر (مثلاً همگام‌سازی جایگاه‌ها) پیچیده شده،
+    // همان زنجیره ادامه می‌یابد ولی دیگر دوباره پیچیده نمی‌شود.
+    if (window.saveState.__reliab) return;
     window.saveState = function () {
       const r = o.apply(this, arguments);
       try { flashSaved(); } catch (e) {}
-      return r;
+      // مقدار بازگشتی تابع اصلی حفظ می‌شود (قبلاً همیشه undefined بود)
+      return r !== false ? r : false;
     };
     window.saveState.__reliab = true;
   }
@@ -2401,12 +2726,25 @@
           bar.className = 'sw-update-bar';
           bar.innerHTML = '<span>نسخه جدید برنامه آماده است</span><button type="button" id="swUpdateBtn">بروزرسانی</button>';
           document.body.appendChild(bar);
+          // هماهنگی با sw.js: حالا skipWaiting فقط با پیام کاربر انجام می‌شود،
+          // پس صفحه باید تا فعال‌شدن نسخه‌ی جدید صبر کند و بعد یک‌بار reload کند.
           bar.querySelector('#swUpdateBtn').onclick = () => {
-            if (worker && worker.state === 'installed') {
-              worker.postMessage && worker.postMessage({ type: 'SKIP_WAITING' });
-            }
-            // force activate path used by our SW (skipWaiting already on install)
-            window.location.reload();
+            try { bar.classList.remove('show'); } catch (e) {}
+            if (!worker || worker.state !== 'installed') { window.location.reload(); return; }
+            let reloaded = false;
+            const doReload = () => {
+              if (reloaded) return;
+              reloaded = true;
+              window.location.reload();
+            };
+            try {
+              if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+                navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
+              }
+              worker.postMessage({ type: 'SKIP_WAITING' });
+            } catch (e) { doReload(); return; }
+            // اگر controllerchange نیامد، پس از کمی صبر یک‌بار reload می‌کنیم
+            setTimeout(doReload, 1500);
           };
         }
         bar.classList.add('show');
@@ -2449,14 +2787,18 @@
   });
 
   // Safety: flush state on page hide (mobile backgrounding)
+  // فقط وقتی چیزی از آخرین ذخیره تغییر کرده باشد؛ در غیر این صورت هر بار
+  // جابه‌جایی تب/بازگشت به خانه یک نوشتن اضافی در localStorage می‌شد.
+  function flushIfDirty_(why) {
+    try {
+      if (typeof window.stateIsDirty_ === 'function' && !window.stateIsDirty_()) return;
+      if (typeof saveState === 'function') saveState();
+    } catch (e) {}
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      try { if (typeof saveState === 'function') saveState(); } catch (e) {}
-    }
+    if (document.visibilityState === 'hidden') flushIfDirty_('hidden');
   });
-  window.addEventListener('pagehide', () => {
-    try { if (typeof saveState === 'function') saveState(); } catch (e) {}
-  });
+  window.addEventListener('pagehide', () => flushIfDirty_('pagehide'));
 
   document.addEventListener('DOMContentLoaded', () => {
     hookSave();

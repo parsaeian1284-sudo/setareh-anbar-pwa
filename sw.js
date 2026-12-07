@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v5.9.4';
+const CACHE = 'setareh-anbar-v5.9.5';
 const FILES = [
   './',
   './index.html',
@@ -26,25 +26,37 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
+  // بدون skipWaiting اجباری: نسخه‌ی جدید فقط وقتی فعال می‌شود که کاربر
+  // دکمه‌ی «بروزرسانی» را بزند. وگرنه نیمه‌کاره‌بودن کش/نسخه‌ها باعث
+  // ناسازگاری app.js و addons.js می‌شد.
   e.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       await Promise.all(FILES.map((url) =>
-        cache.add(url).catch(() => {})
+        cache.add(url).catch((err) => {
+          // خطای هر فایل جدا لاگ می‌شود؛ قبلاً بی‌صدا رد می‌شد و کش ناقص می‌ماند
+          console.warn('[sw] cache add failed:', url, err && err.message ? err.message : err);
+        })
       ));
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k).catch((err) => {
+        console.warn('[sw] cache delete failed:', k, err && err.message ? err.message : err);
+        return false;
+      }))))
       .then(() => self.clients.claim())
+      .catch((err) => console.warn('[sw] activate failed:', err && err.message ? err.message : err))
   );
 });
 
 self.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting().catch((err) => console.warn('[sw] skipWaiting failed:', err && err.message ? err.message : err));
+  }
 });
 
 self.addEventListener('fetch', (e) => {
@@ -56,13 +68,15 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request).then((res) => {
       if (res && res.ok && res.type === 'basic') {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch((err) => {
+          console.warn('[sw] cache put failed:', e.request.url, err && err.message ? err.message : err);
+        });
       }
       return res;
     }).catch(() =>
       caches.match(e.request).then((m) =>
-        m || (e.request.mode === 'navigate' ? caches.match('./index.html') : Promise.reject())
-      )
+        m || (e.request.mode === 'navigate' ? caches.match('./index.html') : Promise.reject(new Error('offline')))
+      ).catch(() => caches.match('./index.html'))
     )
   );
 });

@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '5.9.4';
+const APP_VERSION = '5.9.5';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -125,8 +125,10 @@ const APP_VERSION = '5.9.4';
     if (state.settings.sizeRowBg === '#dbeafe') delete state.settings.sizeRowBg;
             // v5.9.1: اعداد پیش‌فرض انگلیسی شد. یک‌بار برای داده‌های قبلی هم اعمال می‌شود؛
             // بعد از آن، انتخاب خود کاربر در تنظیمات دست‌نخورده می‌ماند.
+            // v5.9.5: مهاجرت فقط وقتی مقدار پیش‌فرضِ قبلی روی «fa» نبوده اعمال می‌شود؛
+            // انتخاب صریح کاربر ('fa' یا 'en') هرگز بازنویسی نمی‌شود.
             if (!state.settings.digitsDefaultV591) {
-              state.settings.digits = 'en';
+              if (state.settings.digits !== 'fa' && state.settings.digits !== 'en') state.settings.digits = 'en';
               state.settings.digitsDefaultV591 = true;
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             }
@@ -192,6 +194,17 @@ const APP_VERSION = '5.9.4';
         return String(Math.max(1, Math.round(freed / 1024)));
       } catch (e) { return '0'; }
     }
+    // پرچم «تغییر ذخیره‌نشده». visibilitychange/pagehide فقط وقتی ذخیره می‌کنند
+    // که چیزی از آخرین ذخیره تغییر کرده باشد؛ وگرنه هر بار پنهان‌شدن تب یک
+    // نوشتن سنگین بی‌فایده در localStorage داشت.
+    let stateDirty_ = false;
+    function markDirty_() { stateDirty_ = true; }
+    function stateIsDirty_() { return stateDirty_; }
+    function markStateSaved_() { stateDirty_ = false; }
+    window.markDirty_ = markDirty_;
+    window.stateIsDirty_ = stateIsDirty_;
+    window.markStateSaved_ = markStateSaved_;
+
     function saveState() {
       const previousMovements = Array.isArray(state.stockMovements) ? state.stockMovements.slice() : null;
       try {
@@ -220,6 +233,7 @@ const APP_VERSION = '5.9.4';
           if (state.stockMovements.length > 5000) state.stockMovements.length = 5000;
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        markStateSaved_();
         stockAuditBaseline_ = stockSnapshot_();
         // اگر قبلاً هشدار «ذخیره نشد» نشان داده شده و حالا ذخیره موفق شد، پاک شود
         try { if (localStorage.getItem('setareh_last_save_failed')) markUnsaved_(false); } catch (e) {}
@@ -227,13 +241,27 @@ const APP_VERSION = '5.9.4';
       } catch (e) {
         state.stockMovements = previousMovements || [];
         if (e.name === 'QuotaExceededError') {
-          // ۱) پشتیبان‌های خودکار قدیمی پاک می‌شوند  ۲) یک‌بار دیگر تلاش می‌کنیم
+          // ترتیب نجات: ۱) پشتیبان‌های خودکار قدیمی پاک می‌شوند  ۲) دوباره تلاش می‌شود
+          //            ۳) فقط اگر باز هم جا نشد، قدیمی‌ترین گردش‌ها قربانی می‌شوند.
+          // گردش موجودی در تلاش اول دست‌نخورده می‌ماند تا سابقه بی‌دلیل از دست نرود.
           const freed = pruneOldBackups_();
           let retried = false;
-          if (freed !== '0') {
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); retried = true; } catch (e2) {}
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); retried = true; } catch (e2) {}
+          if (!retried) {
+            const movements = Array.isArray(state.stockMovements) ? state.stockMovements : [];
+            if (movements.length > 500) {
+              const keep = movements.slice(0, 500);
+              try {
+                state.stockMovements = keep;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                retried = true;
+              } catch (e3) {
+                state.stockMovements = movements;
+              }
+            }
           }
           if (retried) {
+            markStateSaved_();
             stockAuditBaseline_ = stockSnapshot_();
             markUnsaved_(false);
             toast('حافظه پر شده بود؛ پشتیبان قدیمی پاک شد (' + freed + ' کیلوبایت) و اطلاعات ذخیره شد.');
@@ -301,10 +329,49 @@ const APP_VERSION = '5.9.4';
         .replace(/'/g, '&#39;');
     }
 
+    // امن‌سازی مقداری که داخل رشته‌ی جاوااسکریپتِ یک on*="..." درون‌خطی می‌نشیند.
+    // یک نقل‌قول یا بک‌اسلش در داده (مثل نام مشتری) می‌توانست از رشته بیرون بزند و
+    // کد دلخواه اجرا کند. این تابع لایه‌ی جاوااسکریپت را می‌بندد و esc() لایه‌ی HTML را.
+    // توجه: برخلاف esc()، کوتیشن‌ها را به نویسه‌نمایی جاوااسکریپت تبدیل می‌کند.
+    // فرار دادن رشته برای نشستن داخل یک attribute همنوع «'...'» در HTML.
+    // عمداً از CSS.escape استفاده نمی‌شود: آن برای انتخابگر CSS است و
+    // کاراکترهای «"»، «<»، «>» و «&» را فرار نمی‌دهد، پس برای attribute
+    // امن نیست (و در بعضی مرورگرها مسیر دیگری می‌رفت که تست نمی‌دید).
+    function escJsAttr(v) {
+      if (v == null) return '';
+      const s = String(v);
+      return s
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n')
+        .replace(/</g, '\\u003C')
+        .replace(/>/g, '\\u003E')
+        .replace(/&/g, '\\u0026');
+    }
+    window.escJsAttr = escJsAttr;
+
+    // لینک tel:/sms: فقط از ارقام ساخته می‌شود. شماره از دفترچه‌ی رانندگان یا
+    // حواله می‌آید و هر نویسه‌ای (فاصله، نقل‌قول، اسکیمه‌ی دوم) می‌توانست
+    // آدرس را بشکند یا لینک را به جای دیگری ببرد.
+    function phoneHref_(scheme, phone) {
+      const sch = String(scheme || '').toLowerCase();
+      if (sch !== 'tel' && sch !== 'sms') return '';
+      let raw = toLatinDigits_(String(phone == null ? '' : phone)).replace(/[^0-9+]/g, '');
+      const plus = raw.startsWith('+');
+      const digits = raw.replace(/\D/g, '');
+      if (digits.length < 4 || digits.length > 15) return '';
+      return sch + ':' + (plus ? '+' : '') + digits;
+    }
+    window.phoneHref_ = phoneHref_;
+
     function calLocale() {
       const en = state.settings && state.settings.digits === 'en';
       const miladi = state.settings && state.settings.calendar === 'miladi';
-      if (miladi) return en ? 'en-US' : 'fa-IR-u-nu-latn';
+      // تقویم میلادی باید ارقام فارسی را هم نگه دارد: فقط تقویم عوض می‌شود،
+      // نه سیستم ارقام (قبلاً fa-IR-u-nu-latn ارقام فارسی را می‌شکست).
+      if (miladi) return en ? 'en-US' : 'fa-IR-u-ca-gregory';
       return en ? 'fa-IR-u-ca-persian-nu-latn' : 'fa-IR-u-ca-persian';
     }
     function faNum(n, digits = 2) {
@@ -757,7 +824,7 @@ const APP_VERSION = '5.9.4';
       if (brandFilters) {
         const activeBrand = brandFilters.dataset.active || '';
         brandFilters.innerHTML = '<button class="chip ' + (!activeBrand ? 'active' : '') + '" onclick="setBrandFilter(\'\',this)">همه</button>' +
-          brands.map(b => '<button class="chip ' + (activeBrand === b ? 'active' : '') + '" onclick="setBrandFilter(\'' + esc(b) + '\',this)">' + esc(b) + '</button>').join('');
+          brands.map(b => '<button class="chip ' + (activeBrand === b ? 'active' : '') + '" onclick="setBrandFilter(\'' + escJsAttr(b) + '\',this)">' + esc(b) + '</button>').join('');
       }
       const activeBrand = brandFilters?.dataset.active || '';
       const archiveFilters = document.getElementById('invArchiveFilters');
@@ -829,6 +896,8 @@ const APP_VERSION = '5.9.4';
         return;
       }
       const reader = new FileReader();
+      const resetInput = () => { try { e.target.value = ''; } catch (_) {} };
+      reader.onerror = function () { resetInput(); toast('خواندن فایل ناموفق بود'); };
       reader.onload = function (ev) {
         try {
           const data = new Uint8Array(ev.target.result);
@@ -838,28 +907,35 @@ const APP_VERSION = '5.9.4';
           const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
           if (!rows.length) {
             toast('شیت خالی است');
+            resetInput();
             return;
           }
           const items = [];
+          let negativeRows = 0;
           rows.forEach((row, idx) => {
             let code = row['کد طرح'] ?? row['کد'] ?? row['code'] ?? '';
             let name = row['نام طرح'] ?? row['نام'] ?? row['name'] ?? '';
             // handle Excel date-converted codes
-            if (code instanceof Date || (typeof code === 'object' && code && code.getFullYear)) {
-              const y = code.getFullYear();
-              const m = code.getMonth() + 1;
-              const d = code.getDate();
-              if (y === 2026) code = m + '-' + d;
-              else code = y + '-' + m;
-            } else if (typeof code === 'number') {
-              // sometimes serial date
-              try {
-                const dt = XLSX.SSF.parse_date_code(code);
-                if (dt) {
-                  if (dt.y === 2026) code = dt.m + '-' + dt.d;
-                  else code = dt.y + '-' + dt.m;
-                }
-              } catch (_) {}
+            // سال جاری پویاست؛ «2026» ثابت فقط برای همان سال درست بود و از
+            // سال بعد کدها اشتباه ساخته می‌شدند.
+            {
+              const IMPORT_YEAR = new Date().getFullYear();
+              if (code instanceof Date || (typeof code === 'object' && code && code.getFullYear)) {
+                const y = code.getFullYear();
+                const m = code.getMonth() + 1;
+                const d = code.getDate();
+                if (y === IMPORT_YEAR) code = m + '-' + d;
+                else code = y + '-' + m;
+              } else if (typeof code === 'number') {
+                // sometimes serial date
+                try {
+                  const dt = XLSX.SSF.parse_date_code(code);
+                  if (dt) {
+                    if (dt.y === IMPORT_YEAR) code = dt.m + '-' + dt.d;
+                    else code = dt.y + '-' + dt.m;
+                  }
+                } catch (_) {}
+              }
             }
             code = String(code).trim();
             name = String(name).trim();
@@ -877,7 +953,10 @@ const APP_VERSION = '5.9.4';
             const stockRaw = pickCol(row, ['موجودی نهایی (متراژ)', 'موجودی نهایی', 'موجودی', 'متراژ کل']);
             const cartonsRaw = pickCol(row, ['کل کارتن']);
             if (stockRaw === '' && cartonsRaw === '') return; // no stock column in this row: never overwrite stock with zero
-            const stock = stockRaw !== '' ? (parseFloat(numFa(stockRaw)) || 0) : ((parseFloat(numFa(cartonsRaw)) || 0) * m2c);
+            let stock = stockRaw !== '' ? (parseFloat(numFa(stockRaw)) || 0) : ((parseFloat(numFa(cartonsRaw)) || 0) * m2c);
+            // موجودی منفی در فایل یعنی ستون اشتباه انتخاب شده؛ مقدار صفر می‌نشیند
+            // تا موجودی انبار منفی نشود (و در هشدارها دیده می‌شود).
+            if (!Number.isFinite(stock) || stock < 0) { negativeRows++; stock = 0; }
             let loc = String(row['جایگاه نهایی'] ?? row['جایگاه'] ?? '').trim();
             let desc = String(row['توضیحات'] ?? '').trim();
 
@@ -895,19 +974,28 @@ const APP_VERSION = '5.9.4';
             });
           });
 
+          // تطبیق کالا با «کد + گرید»: یک کد طرح می‌تواند چند گرید داشته باشد و
+          // تطبیق فقط با کد، موجودی گریدهای دیگر را با هم قاطی می‌کرد.
           const oldItems = state.items || [];
-          items.forEach(ni => { const o = oldItems.find(x => String(x.code) === String(ni.code)); if (o) ni.id = o.id; });
-          const keptOld = oldItems.filter(o => !items.some(ni => String(ni.code) === String(o.code)));
+          const keyOf = (x) => String(x.code == null ? '' : x.code).trim() + '|' + String(x.grade == null ? '' : x.grade).trim();
+          const usedIds = new Set();
+          items.forEach(ni => {
+            const o = oldItems.find(x => keyOf(x) === keyOf(ni) && !usedIds.has(x.id))
+              || oldItems.find(x => String(x.code) === String(ni.code) && !usedIds.has(x.id));
+            if (o) { ni.id = o.id; if (o.archived) { ni.archived = o.archived; ni.archiveType = o.archiveType; } usedIds.add(o.id); }
+          });
+          const keptOld = oldItems.filter(o => !usedIds.has(o.id));
           state.items = items.concat(keptOld);
           state.incomings = [];
           saveStateWithAudit_({ type: 'import', reason: 'ورود/به‌روزرسانی موجودی از فایل اکسل' });
           renderAll();
-          toast(faNum(items.length, 0) + ' کالا وارد شد');
+          toast(faNum(items.length, 0) + ' کالا وارد شد' + (negativeRows ? ' — ' + faNum(negativeRows, 0) + ' ردیف موجودی منفی داشت و صفر ثبت شد' : ''));
         } catch (err) {
           console.error(err);
           toast('خطا در خواندن فایل: ' + err.message);
         }
-        e.target.value = '';
+        // ورودی فایل پاک می‌شود؛ وگرنه انتخاب دوباره‌ی همان فایل رویداد نمی‌دهد
+        resetInput();
       };
       reader.readAsArrayBuffer(file);
     }
@@ -1073,10 +1161,10 @@ const APP_VERSION = '5.9.4';
             '<br>کارتن: ' + faNum(totalC, 0) + ' | متراژ: ' + faNum(totalM) +
             (r.notes ? '<br><span style="color:var(--muted)">' + esc(r.notes) + '</span>' : '') +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
-            '<button class="btn btn-outline btn-sm" onclick="incView && incView(\'' + r.id + '\')">مشاهده</button>' +
-            '<button class="btn btn-outline btn-sm" onclick="incEdit && incEdit(\'' + r.id + '\')">ویرایش</button>' +
-            '<button class="btn btn-outline btn-sm" onclick="archiveIncoming(\'' + r.id + '\')">📁 به آرشیو</button>' +
-            '<button class="btn btn-danger btn-sm" onclick="deleteIncoming(\'' + r.id + '\')">حذف</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="incView && incView(\'' + escJsAttr(r.id) + '\')">مشاهده</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="incEdit && incEdit(\'' + escJsAttr(r.id) + '\')">ویرایش</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="archiveIncoming(\'' + escJsAttr(r.id) + '\')">📁 به آرشیو</button>' +
+            '<button class="btn btn-danger btn-sm" onclick="deleteIncoming(\'' + escJsAttr(r.id) + '\')">حذف</button>' +
             '</div></div>';
         }).join('');
     }
@@ -1451,7 +1539,7 @@ const APP_VERSION = '5.9.4';
       };
       ov.querySelector('#wlSave').onclick = () => {
         if (waybillHasReturns_(wb) || (wb.trips || []).length || (wb.items || []).some(l => (Number(l.loaded) || 0) > ITEM_STOCK_ZERO_EPSILON)) { toast('ویرایش رد شد؛ حواله دارای برگشتی یا بارگیری است'); return; }
-        const newLines = []; let invalidLine = false;
+        const newLines = []; let invalidLine = false; let archivedLine = false;
         const prevLoaded = {};
         (wb.items || []).forEach(l => { prevLoaded[l.itemId] = (prevLoaded[l.itemId] || 0) + (Number(l.loaded) || 0); });
         ov.querySelectorAll('.wl').forEach(row => {
@@ -1463,13 +1551,30 @@ const APP_VERSION = '5.9.4';
           if (c === 0) return;
           const selected = state.items.find(i => i.id === id2);
           if (!selected || !(Number(selected.m2PerCarton) > 0)) { invalidLine = true; return; }
+          // کالای بایگانی‌شده را نمی‌توان به حواله اضافه کرد (موجودی‌اش در
+          // فهرست انبار دیده نمی‌شود و ردیابی آن ممکن نیست)
+          if (selected.archived) { archivedLine = true; return; }
           if (id2 && c > 0) {
             const keep = Math.min(c, prevLoaded[id2] || 0);
             prevLoaded[id2] = Math.max(0, (prevLoaded[id2] || 0) - keep);
-            const it2 = state.items.find(i => i.id === id2);
-            newLines.push({ itemId: id2, cartons: c, loaded: keep, m2PerCarton: Number(it2 && it2.m2PerCarton) || 0, value: 0 });
+            const it2 = state.items.find(i => i.id === id2) || selected;
+            const m2PerCarton = Number(it2.m2PerCarton) || 0;
+            const valuePerM2 = Number(it2.valuePerM2) || 0;
+            // اندازه و ارزش واحد همان لحظه‌ی ثبت حفظ می‌شود (سند نباید بعد از
+            // تغییر کالا بی‌صدا عوض شود) و ارزش ردیف واقعاً حساب می‌شود.
+            newLines.push({
+              itemId: id2,
+              cartons: c,
+              loaded: keep,
+              m2PerCarton: m2PerCarton,
+              m2: +(c * m2PerCarton).toFixed(4),
+              size: it2.size || '',
+              valuePerM2: valuePerM2,
+              value: Math.round(c * m2PerCarton * valuePerM2 * 100) / 100
+            });
           }
         });
+        if (archivedLine) { toast('کالای بایگانی‌شده را نمی‌توان به حواله اضافه کرد؛ اول آن را از بایگانی خارج کنید'); return; }
         if (invalidLine) { toast('تعداد یا کالای یکی از ردیف‌ها یا متراژ کارتن معتبر نیست؛ ویرایش انجام نشد'); return; }
         if (!newLines.length) { toast('حداقل یک کالا با تعداد لازم است'); return; }
 
@@ -1494,7 +1599,14 @@ const APP_VERSION = '5.9.4';
         }
 
         (wb.items || []).forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) it.stockM2 = +((Number(it.stockM2) || 0) + lineM2_(l, it)).toFixed(4); });
-        newLines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it) { l.value = l.cartons * l.m2PerCarton * (it.valuePerM2 || 0); it.stockM2 = +((Number(it.stockM2) || 0) - l.cartons * l.m2PerCarton).toFixed(4); } });
+        newLines.forEach(l => {
+          const it = state.items.find(i => i.id === l.itemId);
+          if (!it) return;
+          // ارزش با نرخ همین ردیف محاسبه می‌شود، نه نرخ فعلی کالا
+          const rate = Number(l.valuePerM2 != null ? l.valuePerM2 : (it.valuePerM2 || 0)) || 0;
+          l.value = Math.round(l.cartons * l.m2PerCarton * rate * 100) / 100;
+          it.stockM2 = +((Number(it.stockM2) || 0) - l.cartons * l.m2PerCarton).toFixed(4);
+        });
         const revealedEdit = [];
         newLines.forEach(l => { const it = state.items.find(i => i.id === l.itemId); if (it && revealIfStockBack_(it)) revealedEdit.push(it.name || it.code || ''); });
         wb.items = newLines; saveStateWithAudit_({ type: 'waybill-edit', reason: 'ویرایش اقلام حواله', reference: wb.no }); ov.remove(); renderAll();
@@ -1521,6 +1633,20 @@ const APP_VERSION = '5.9.4';
       const dupBtn = document.createElement('button'); dupBtn.className = 'btn btn-outline'; dupBtn.style.flex = '1'; dupBtn.textContent = 'حواله تکراری'; dupBtn.onclick = () => { ov.remove(); duplicateWaybill(id); }; ov.querySelector('#wvClose').parentElement.insertBefore(dupBtn, ov.querySelector('#wvClose'));
       const wl = document.createElement('button'); wl.className = 'btn btn-outline'; wl.style.flex = '1'; wl.textContent = 'ویرایش کالاها'; wl.onclick = () => { ov.remove(); editWaybillLines(id); }; ov.querySelector('#wvClose').parentElement.insertBefore(wl, ov.querySelector('#wvClose'));
     }
+
+    // اولین شماره‌ی آزاد «WB-x-Rn» را پیدا می‌کند؛ هر دو دفتر برگشتی لحاظ می‌شوند.
+    function nextReturnNo_(baseNo, list) {
+      const base = String(baseNo || '');
+      const taken = new Set();
+      ((list || state.waybills) || []).forEach(w => {
+        const no = String(w.no || '');
+        if (no.indexOf(base + '-R') === 0) taken.add(no);
+      });
+      let n = 1;
+      while (taken.has(base + '-R' + n)) n++;
+      return base + '-R' + n;
+    }
+    window.nextReturnNo_ = nextReturnNo_;
 
     function openReturn(id) {
       const wb = state.waybills.find(w => w.id === id);
@@ -1558,8 +1684,9 @@ const APP_VERSION = '5.9.4';
           stockDelta.set(itemId, (stockDelta.get(itemId) || 0) + m2);
           items.push({ itemId, cartons: +cartons.toFixed(4), loaded: 0, m2PerCarton: Number(item.m2PerCarton), value: 0 });
         }
-        const count = (state.waybills || []).filter(r => r.kind === 'return' && r.returnOf === wb.id).length + (state.returns || []).filter(r => String(r.refNo) === String(wb.no)).length + 1;
-        const ret = { id: uid(), no: wb.no + '-R' + count, date: todayISO(), time: nowTime(), customer: wb.customer, phone: wb.phone, city: wb.city, colleague: wb.colleague, driverName: '', driverPhone: '', driverInfo: '', kind: 'return', returnOf: wb.id, reason, items, pickups: [], signCustomer: '', signatures: {} };
+        // شماره‌ی یکتا: شمارش تعداد برگشتی‌های موجود کافی نبود؛ اگر برگشتی قبلی
+        // حذف می‌شد، شماره دوباره تکرار می‌شد و دو سند با یک شماره می‌ماند.
+        const ret = { id: uid(), no: nextReturnNo_(wb.no), date: todayISO(), time: nowTime(), customer: wb.customer, phone: wb.phone, city: wb.city, colleague: wb.colleague, driverName: '', driverPhone: '', driverInfo: '', kind: 'return', returnOf: wb.id, reason, items, pickups: [], signCustomer: '', signatures: {} };
         stockDelta.forEach((m2, itemId) => { const item = itemById.get(itemId); item.stockM2 = +((Number(item.stockM2) || 0) + m2).toFixed(4); revealIfStockBack_(item); });
         state.waybills.unshift(ret); saveStateWithAudit_({ type: 'return', reason: reason || 'ثبت برگشتی از مشتری', reference: ret.no }); ov.remove(); renderAll(); toast('برگشتی ثبت شد و به موجودی برگشت');
       };
@@ -1619,7 +1746,7 @@ const APP_VERSION = '5.9.4';
           '<span class="badge badge-done">امضا دارد</span>' : '<span class="badge badge-pending">بدون امضا</span>';
         return '<div class="card" style="padding:12px;margin-bottom:10px">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px">' +
-          '<div><strong style="cursor:pointer;text-decoration:underline" onclick="openWaybillView(\'' + wb.id + '\')">#' + esc(wb.no) + '</strong> — ' + esc(wb.customer) +
+          '<div><strong style="cursor:pointer;text-decoration:underline" onclick="openWaybillView(\'' + escJsAttr(wb.id) + '\')">#' + esc(wb.no) + '</strong> — ' + esc(wb.customer) +
           '<br><span style="font-size:12px;color:var(--muted)">' + faDate(wb.date) + ' | ' + esc(wb.city) +
           (wb.colleague ? ' | ' + esc(wb.colleague) : '') + '</span></div>' +
           '<div>' + typeBadge + ' ' + status + ' ' + signed + '</div></div>' +
@@ -1628,15 +1755,15 @@ const APP_VERSION = '5.9.4';
           ' | مانده: ' + faNum(t.remain, 0) +
           ' | وزن: ' + faNum(t.totalWgt) + ' کیلو</div>' +
           '<div class="row" style="margin-top:8px;gap:4px;align-items:center">' +
-          '<button class="btn btn-outline btn-sm" onclick="printReceipt(\'' + wb.id + '\')">چاپ رسید</button>' +
-          '<button class="btn btn-outline btn-sm" onclick="editWaybillInfo(\'' + wb.id + '\')">ویرایش</button>' +
-          '<button class="btn btn-outline btn-sm" onclick="openSigModal(\'' + wb.id + '\')">امضا</button>' +
-          '<button class="btn btn-outline btn-sm cm-btn" onclick="if(window.openCustMsg_)window.openCustMsg_(\'' + wb.id + '\')">💬 پیام مشتری</button>' +
+          '<button class="btn btn-outline btn-sm" onclick="printReceipt(\'' + escJsAttr(wb.id) + '\')">چاپ رسید</button>' +
+          '<button class="btn btn-outline btn-sm" onclick="editWaybillInfo(\'' + escJsAttr(wb.id) + '\')">ویرایش</button>' +
+          '<button class="btn btn-outline btn-sm" onclick="openSigModal(\'' + escJsAttr(wb.id) + '\')">امضا</button>' +
+          '<button class="btn btn-outline btn-sm cm-btn" onclick="if(window.openCustMsg_)window.openCustMsg_(\'' + escJsAttr(wb.id) + '\')">💬 پیام مشتری</button>' +
           '<details class="wb-more"><summary>سایر گزینه‌ها ▾</summary><div class="wb-more-body">' +
-          (wb.kind !== 'return' ? '<button class="btn btn-outline btn-sm" onclick="openReturn(\'' + wb.id + '\')">برگشتی</button>' : '') +
-          '<button class="btn btn-outline btn-sm" onclick="shareWaybillPDF(\'' + wb.id + '\')">PDF</button>' +
-          '<button class="btn btn-outline btn-sm" onclick="exportWaybillExcel(\'' + wb.id + '\')">اکسل</button>' +
-          '<button class="btn btn-danger btn-sm" onclick="deleteWaybill(\'' + wb.id + '\')">حذف</button>' +
+          (wb.kind !== 'return' ? '<button class="btn btn-outline btn-sm" onclick="openReturn(\'' + escJsAttr(wb.id) + '\')">برگشتی</button>' : '') +
+          '<button class="btn btn-outline btn-sm" onclick="shareWaybillPDF(\'' + escJsAttr(wb.id) + '\')">PDF</button>' +
+          '<button class="btn btn-outline btn-sm" onclick="exportWaybillExcel(\'' + escJsAttr(wb.id) + '\')">اکسل</button>' +
+          '<button class="btn btn-danger btn-sm" onclick="deleteWaybill(\'' + escJsAttr(wb.id) + '\')">حذف</button>' +
           '</div></details>' +
           '</div></div>';
       }).join('') + (pages > 1 ? '<div class="row" style="justify-content:center;align-items:center;gap:8px;margin:12px 0" aria-label="صفحه‌های حواله">' +
@@ -1658,7 +1785,7 @@ const APP_VERSION = '5.9.4';
         return '<div class="card" style="padding:12px;margin-bottom:8px">' +
           '<strong>#' + esc(wb.no) + '</strong> — ' + esc(wb.customer) +
           '<br><span style="font-size:12px">مانده: ' + faNum(t.remain, 0) + ' کارتن از ' + faNum(t.totalCartons, 0) + '</span>' +
-          '<br><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="openLoadModal(\'' + wb.id + '\')">ثبت بارگیری</button>' +
+          '<br><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="openLoadModal(\'' + escJsAttr(wb.id) + '\')">ثبت بارگیری</button>' +
           '</div>';
       }).join('');
     }
@@ -2026,7 +2153,7 @@ const APP_VERSION = '5.9.4';
       const list = state.returns || [];
       box.innerHTML = list.length ? list.map(r => '<div style="border-bottom:1px solid #eee;padding:6px 0;font-size:12px">' +
         '<b>برگشتی از حواله ' + esc(r.refNo) + '</b> · ' + esc(r.customer) + ' · ' + esc(r.code) + ' ' + esc(r.name) + ' · ' + fmtC(r.cartons) + ' کارتن (' + faNum(r.m2) + ' متر)' + (r.reason ? ' · ' + esc(r.reason) : '') +
-        ' <button class="btn btn-outline btn-sm" onclick="deleteReturn(\'' + r.id + '\')">حذف</button></div>').join('') : '<div class="muted">برگشتی ثبت نشده</div>';
+        ' <button class="btn btn-outline btn-sm" onclick="deleteReturn(\'' + escJsAttr(r.id) + '\')">حذف</button></div>').join('') : '<div class="muted">برگشتی ثبت نشده</div>';
     }
 
     function printBreakage() {
@@ -2106,7 +2233,7 @@ const APP_VERSION = '5.9.4';
       const col = document.getElementById('kardexColleague')?.value;
       const container = document.getElementById('kardexTable');
       if (!col) { container.innerHTML = ''; return; }
-      const newBtn = '<button class="btn btn-primary btn-sm" style="margin-bottom:8px" onclick="newWaybillFor(\'' + esc(col) + '\')">+ حواله جدید برای ' + esc(col) + '</button>';
+      const newBtn = '<button class="btn btn-primary btn-sm" style="margin-bottom:8px" onclick="newWaybillFor(\'' + escJsAttr(col) + '\')">+ حواله جدید برای ' + esc(col) + '</button>';
       const map = {};
       const itemsById = new Map(state.items.map(item => [item.id, item]));
       state.waybills.filter(w => w.colleague === col).forEach(wb => {
@@ -2564,107 +2691,6 @@ const APP_VERSION = '5.9.4';
     }
 
     // ==================== RECEIPT / PDF ====================
-    function buildReceiptHtmlOld(wb, isLoading = false) {
-      const t = getWaybillTotals(wb);
-      const settings = state.settings;
-      let rows = '';
-      wb.items.forEach(l => {
-        const item = state.items.find(i => i.id === l.itemId) || {};
-        const m2 = lineM2_(l, item);
-        const wgt = (Number(l.cartons) || 0) * (Number(item.weightPerCarton) || 0);
-        const remain = l.cartons - (l.loaded || 0);
-        if (isLoading) {
-          rows += '<tr>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.code) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.name) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.grade || '') + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.size) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + fmtC(l.cartons) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + faNum(m2) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + faNum(wgt) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + faNum(remain, 0) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + faNum(l.loaded || 0, 0) + '</td>' +
-            '</tr>';
-        } else {
-          rows += '<tr>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.code) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.name) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.grade || '') + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px">' + esc(item.size) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + fmtC(l.cartons) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + faNum(m2) + '</td>' +
-            '<td style="border:1px solid #ccc;padding:6px;text-align:center">' + faNum(wgt) + '</td>' +
-            '</tr>';
-        }
-      });
-      const title = isLoading ? 'رسید بارگیری مانده' : 'رسید خروجی / حواله';
-      return `
-        <div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;width:100%;background:#fff;color:#1f2937;padding:12px;box-sizing:border-box">
-          <div style="background:#8f1d2c;color:#fff;padding:12px 16px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between">
-            <div style="width:52px;height:52px;border-radius:10px;overflow:hidden;border:none;background:transparent;flex-shrink:0"><img src="${LOGO_DATA}" style="width:100%;height:100%;object-fit:contain;display:block" alt="لوگو" /></div>
-            <div style="text-align:center;flex:1">
-              <div style="font-size:16px;font-weight:700">نماینده انحصاری استان یزد</div>
-              <div style="font-size:12px;opacity:.9;margin-top:2px">انبار یزد</div>
-              <div style="font-size:10px;color:#c9a227;font-weight:700;margin-top:2px;letter-spacing:1px;direction:ltr">SETAREH</div>${state.settings.phone ? '<div style="font-size:11px;margin-top:3px">شماره مسئول انبار: ' + esc(state.settings.phone) + '</div>' : ''}
-            </div>
-            <div style="width:50px"></div>
-          </div>
-          <div style="text-align:center;margin:14px 0 10px;font-size:18px;font-weight:700;color:#8f1d2c">${title}</div>
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;margin-bottom:12px">
-            <div>شماره حواله: <strong>${esc(wb.no)}</strong></div>
-            <div>تاریخ حواله: <strong>${faDate(wb.date)}</strong></div>
-            <div>تاریخ تنظیم سند: ${faDate(new Date(), true)}</div>
-          </div>
-          <div style="font-size:13px;margin-bottom:10px">
-            مشتری: <strong>${esc(wb.customer)}</strong>
-            ${wb.phone ? ' | تماس: ' + esc(wb.phone) : ''}
-            ${wb.city ? ' | شهر: ' + esc(wb.city) : ''}
-            ${wb.colleague ? ' | همکار: ' + esc(wb.colleague) : ''}
-          </div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px">
-            <thead>
-              <tr style="background:#8f1d2c;color:#fff">
-                <th style="border:1px solid #8f1d2c;padding:6px">کد</th>
-                <th style="border:1px solid #8f1d2c;padding:6px">نام طرح</th>
-                <th style="border:1px solid #8f1d2c;padding:6px">گرید/درجه</th>
-                <th style="border:1px solid #8f1d2c;padding:6px">سایز</th>
-                <th style="border:1px solid #8f1d2c;padding:6px">تعداد کارتن</th>
-                <th style="border:1px solid #8f1d2c;padding:6px">متراژ</th>
-                <th style="border:1px solid #8f1d2c;padding:6px">وزن (کیلو)</th>
-                ${isLoading ? '<th style="border:1px solid #8f1d2c;padding:6px">مانده</th><th style="border:1px solid #8f1d2c;padding:6px">بارگیری</th>' : ''}
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-          <div style="font-size:13px;margin-bottom:10px;padding:10px;background:#f5f0ea;border-radius:8px;border:1px solid #c9a227">
-            <div><strong>متراژ کل:</strong> ${faNum(t.totalM2)} متر مربع</div>
-            <div style="margin-top:4px;font-size:15px;color:#8f1d2c"><strong>وزن کل بار:</strong> ${faNum(t.totalWgt)} کیلوگرم <span style="font-size:11px;color:#6b7280">(برای انتخاب وسیله حمل)</span></div>
-            <div style="margin-top:2px"><strong>تعداد کارتن کل:</strong> ${faNum(t.totalCartons, 0)}</div>
-          </div>
-          ${wb.driverInfo ? '<div style="font-size:12px;margin-bottom:10px;padding:8px;background:#f4f1ec;border-radius:6px"><strong>مشخصات راننده:</strong> ' + esc(wb.driverInfo) + '</div>' : ''}
-          <div style="display:flex;gap:20px;margin-top:20px;justify-content:space-around">
-            <div style="text-align:center;flex:1">
-              <div style="font-size:12px;margin-bottom:6px">امضای تحویل‌گیرنده</div>
-              <div style="border:1px solid #ccc;height:80px;border-radius:6px;display:flex;align-items:center;justify-content:center">
-                ${wb.signatures?.customer ? '<img src="' + wb.signatures.customer + '" style="max-height:76px;max-width:100%" />' : ''}
-              </div>
-            </div>
-            <div style="text-align:center;flex:1">
-              <div style="font-size:12px;margin-bottom:6px">امضای مسئول انبار</div>
-              <div style="border:1px solid #ccc;height:80px;border-radius:6px;display:flex;align-items:center;justify-content:center">
-                ${wb.signatures?.warehouse ? '<img src="' + wb.signatures.warehouse + '" style="max-height:76px;max-width:100%" />' : ''}
-              </div>
-            </div>
-          </div>
-          <div style="margin-top:16px;font-size:11px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:8px">
-            آدرس: ${esc(settings.address || '')}<br>
-            ${settings.phone ? 'تلفن انبار: ' + esc(settings.phone) + '<br>' : ''}
-            ${settings.mapLink ? 'لوکیشن: ' + esc(settings.mapLink) + '<br>' : ''}
-            تنظیم‌کننده: ${esc(settings.preparer || 'Parsaeian')}
-            ${settings.receiptFooter ? '<div style="margin-top:8px;padding:8px;background:#fffbeb;border-radius:6px;color:#92400e;font-size:12px">' + esc(settings.receiptFooter) + '</div>' : ''}
-          </div>
-        </div>`;
-    }
 
     function pad2(n) { return String(n).padStart(2, '0'); }
     function nowTime() {
@@ -2873,7 +2899,9 @@ const APP_VERSION = '5.9.4';
     // ==================== گزارش ماهانه (شمسی) ====================
     const PERSIAN_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
     function jalaliYM(iso) {
-      const d = new Date(String(iso) + 'T12:00:00');
+      // T12:00:00Z (نه نیمه‌شب محلی و نه ظهر محلی) تا در هر منطقه‌ی زمانی
+      // تاریخ شمسی همان روز بماند و یک روز جلو/عقب نیفتد.
+      const d = new Date(String(iso) + 'T12:00:00Z');
       const p = new Intl.DateTimeFormat('en-u-ca-persian', { year: 'numeric', month: 'numeric', timeZone: 'Asia/Tehran' }).formatToParts(d);
       return { y: Number(p.find(x => x.type === 'year').value), m: Number(p.find(x => x.type === 'month').value) };
     }
@@ -2882,6 +2910,8 @@ const APP_VERSION = '5.9.4';
       const add = iso => { if (iso) { const k = jalaliYM(iso); set[k.y + '-' + k.m] = k; } };
       (state.waybills || []).forEach(w => add(w.date));
       (state.incomings || []).forEach(x => add(x.date));
+      // برگشتی‌های جزئی در state.returns تاریخ جدا دارند و باید در فهرست ماه‌ها دیده شوند
+      (state.returns || []).forEach(r => add(r.date));
       const now = jalaliYM(todayISO());
       set[now.y + '-' + now.m] = now;
       return Object.values(set).sort((a, b) => (b.y - a.y) || (b.m - a.m));
@@ -3154,7 +3184,7 @@ const APP_VERSION = '5.9.4';
           '<input id="vt-' + ev.k + '" value="' + esc(c.text || '') + '" placeholder="مثلاً: امضا گرفته شد، خوشه خو!" style="margin-top:4px">' +
           '<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:4px"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="vs-' + ev.k + '" style="width:auto" ' + (c.speak ? 'checked' : '') + '> بخوان</label>' +
           '<input type="file" id="va-' + ev.k + '" accept="audio/*" style="font-size:11px"></div>' +
-          '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-outline" style="flex:1" onclick="previewVoice(\'' + ev.k + '\')">🔊 پیش‌نمایش</button><button class="btn btn-primary" style="flex:1" onclick="saveVoice(\'' + ev.k + '\')">ذخیره</button><button class="btn btn-outline" style="flex:1" onclick="clearVoice(\'' + ev.k + '\')">پاک</button></div>' +
+          '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-outline" style="flex:1" onclick="previewVoice(\'' + escJsAttr(ev.k) + '\')">🔊 پیش‌نمایش</button><button class="btn btn-primary" style="flex:1" onclick="saveVoice(\'' + escJsAttr(ev.k) + '\')">ذخیره</button><button class="btn btn-outline" style="flex:1" onclick="clearVoice(\'' + escJsAttr(ev.k) + '\')">پاک</button></div>' +
           (c.audio ? '<div style="font-size:11px;color:var(--ok-ink);margin-top:4px">● صدای فایل دارد</div>' : '') +
           '</div>';
       }).join('');
@@ -3333,7 +3363,7 @@ const APP_VERSION = '5.9.4';
           const stroke = isSel ? '#8f1d2c' : (isHl ? '#dc2626' : '#6d6058'), sw = isSel ? 3 : (isHl ? 3 : 1);
           const fill = isHl ? '#fef08a' : col[0];
           const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-          s += '<g data-cell="' + code + '" data-n="' + arr.length + '" data-hl="' + (isHl ? 1 : 0) + '" onclick="whSelect(\'' + code + '\')" style="cursor:pointer">' +
+          s += '<g data-cell="' + code + '" data-n="' + arr.length + '" data-hl="' + (isHl ? 1 : 0) + '" onclick="whSelect(\'' + escJsAttr(code) + '\')" style="cursor:pointer">' +
             '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" rx="2"/>' +
             '<text x="' + cx + '" y="' + (arr.length ? cy - 4 : cy) + '" font-size="10" font-weight="700" fill="' + (isHl ? '#1f2937' : col[1]) + '" text-anchor="middle" dy=".35em">' + code + '</text>' +
             (arr.length ? '<text x="' + cx + '" y="' + (cy + 8) + '" font-size="7.5" fill="' + (isHl ? '#1f2937' : col[1]) + '" text-anchor="middle" dy=".35em">' + faNum(arr.length, 0) + ' کالا</text>' : '') + '</g>';
@@ -3364,7 +3394,7 @@ const APP_VERSION = '5.9.4';
       el.innerHTML = '<div style="border:2px solid #8f1d2c;border-radius:12px;padding:10px;background:#fdf3f4;color: var(--text)">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:16px;color:var(--brand-ink)">جایگاه ' + whSel + '</div><button class="btn btn-outline btn-sm" onclick="whSelect(null)">بستن ✕</button></div>' +
         '<div style="font-size:12px;color:var(--muted);margin:2px 0 8px">ردیف ' + key + ' · قسمت ' + faNum(num, 0) + ' · ' + faNum(seg, 0) + ' متر × ۳ متر · از متر ' + faNum((num - 1) * seg, 0) + ' تا ' + faNum(num * seg, 0) + ' از ورودی</div>' +
-        (items.length ? items.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3d9de"><div style="flex:1;font-size:13px"><b>' + esc(x.it.name) + '</b> <span style="color:var(--brand-ink)">' + esc(x.it.size || '') + '</span> · گرید ' + esc(gradeShow(x.it.grade)) + '<div style="font-size:11px;color:var(--muted)">کد ' + esc(x.it.code || '') + ' · موجودی کل ' + faNum(Math.round((x.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (x.n > 1 ? ' · در ' + faNum(x.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + whSel + '\',\'' + x.it.id + '\')">حذف</button></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">این جایگاه خالی است.</div>') +
+        (items.length ? items.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3d9de"><div style="flex:1;font-size:13px"><b>' + esc(x.it.name) + '</b> <span style="color:var(--brand-ink)">' + esc(x.it.size || '') + '</span> · گرید ' + esc(gradeShow(x.it.grade)) + '<div style="font-size:11px;color:var(--muted)">کد ' + esc(x.it.code || '') + ' · موجودی کل ' + faNum(Math.round((x.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (x.n > 1 ? ' · در ' + faNum(x.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + escJsAttr(whSel) + '\',\'' + escJsAttr(x.it.id) + '\')">حذف</button></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">این جایگاه خالی است.</div>') +
         '<div style="display:flex;gap:6px;margin-top:8px"><input id="whAddIn" list="whItems" placeholder="نام یا کد کالا" style="flex:1"><button class="btn btn-primary" onclick="whAddItem()">افزودن</button></div><datalist id="whItems">' + dl + '</datalist></div>';
     }
     function renderWhUnplaced(idx) {
@@ -3373,7 +3403,7 @@ const APP_VERSION = '5.9.4';
       const list = idx.unplaced.slice(0, 80);
       el.innerHTML = '<details style="background:#faf6f1;border-radius:10px;padding:8px;color: var(--text)"><summary style="cursor:pointer;font-weight:700;font-size:13px">کالاهای بدون جایگاه روی نقشه (' + faNum(idx.unplaced.length, 0) + ')</summary>' +
         '<div style="font-size:11px;color:var(--muted);margin:6px 0">جایگاه را با قالب A1 تا A10، BR، BL، CR، CL و D بنویسید؛ مثلاً «BR3 + BR4».</div>' +
-        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #e5e7eb"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:var(--muted)">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + it.id + '\')">تعیین جایگاه</button></div>').join('') +
+        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #e5e7eb"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:var(--muted)">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + escJsAttr(it.id) + '\')">تعیین جایگاه</button></div>').join('') +
         (idx.unplaced.length > list.length ? '<div style="font-size:11px;color:var(--muted);margin-top:6px">و ' + faNum(idx.unplaced.length - list.length, 0) + ' کالای دیگر؛ برای پیدا کردنشان از جستجوی بالا استفاده کنید.</div>' : '') + '</details>';
     }
     function whSelect(code) {
@@ -3465,7 +3495,9 @@ const APP_VERSION = '5.9.4';
     }
     (function () {
       const orig = saveState;
-      saveState = function () { try { syncCells(); } catch (e) {} orig(); };
+      // مقدار بازگشتی حفظ می‌شود؛ قبلاً wrapper همیشه undefined می‌داد و
+      // هر جا نتیجه‌ی ذخیره بررسی می‌شد (r !== false) بی‌اثر بود.
+      saveState = function () { try { syncCells(); } catch (e) {} return orig(); };
     })();
     function setCellM2(id, code, val, reason) {
       const it = (state.items || []).find(i => i.id === id); if (!it) return;
@@ -3492,7 +3524,7 @@ const APP_VERSION = '5.9.4';
       const el = document.getElementById('whPanel'); if (!el || !whSel) return;
       const items = idx.map[whSel] || [];
       if (!items.length) return;
-      const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><input type="text" data-cell-reason="' + x.it.id + '" placeholder="دلیل اصلاح" style="width:120px;font-size:11px"><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + x.it.id + '\',\'' + whSel + '\',this.parentElement.querySelector(\'input[type=number]\').value,this.parentElement.querySelector(\'[data-cell-reason]\').value)">ذخیره</button></div>').join('');
+      const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><input type="text" data-cell-reason="' + x.it.id + '" placeholder="دلیل اصلاح" style="width:120px;font-size:11px"><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + escJsAttr(x.it.id) + '\',\'' + escJsAttr(whSel) + '\',this.parentElement.querySelector(\'input[type=number]\').value,this.parentElement.querySelector(\'[data-cell-reason]\').value)">ذخیره</button></div>').join('');
       el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed #e8b7c0;padding-top:8px"><div style="font-size:12px;font-weight:700;color:var(--brand-ink)">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
     };
     // حذف جایگاه: متراژش به جایگاه بعدی منتقل شود (موجودی کل تغییر نکند)
@@ -3576,9 +3608,9 @@ const APP_VERSION = '5.9.4';
       const trips = wb.trips || [];
       const rem = (wb.items || []).reduce((s, l) => s + Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)), 0);
       return '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px;margin-bottom:10px;color: var(--text)">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:var(--warn-ink)">بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + wb.id + '\')">+ ثبت بارگیری ماشین</button></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:var(--warn-ink)">بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + escJsAttr(wb.id) + '\')">+ ثبت بارگیری ماشین</button></div>' +
         '<div style="font-size:12px;margin-top:4px">باقی‌مانده برای بارگیری: <b>' + faNum(rem, 0) + '</b> کارتن</div>' +
-        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:10px;border:1px solid #fde68a"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:var(--muted)">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:50px;background:var(--card);border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + wb.id + '\',\'' + t.id + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
+        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:10px;border:1px solid #fde68a"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:var(--muted)">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:50px;background:var(--card);border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + escJsAttr(wb.id) + '\',\'' + escJsAttr(t.id) + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
         '</div>';
     }
     (function () {
@@ -3632,7 +3664,7 @@ const APP_VERSION = '5.9.4';
       Object.keys(book.customers || {}).forEach(n => { custs[n] = custs[n] || { phone: '' }; if ((book.customers[n] || {}).phone) custs[n].phone = book.customers[n].phone; });
       const hit = (n, extra) => !q || String(n).toLowerCase().includes(q) || String(extra || '').toLowerCase().includes(q);
       const rowHtml = (name, phone, extra) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e5e7eb"><div><b>' + esc(name) + '</b>' + (extra ? '<div style="font-size:12px;color:var(--muted)">' + esc(extra) + '</div>' : '') + '</div>' +
-        '<div style="text-align:left;white-space:nowrap">' + (phone ? '<a href="tel:' + esc(phone) + '" style="text-decoration:none;font-weight:700">📱 ' + esc(phone) + '</a>' : '<span style="color:var(--muted)">بدون شماره</span>') + footLogoHtml() + '</div></div>';
+        '<div style="text-align:left;white-space:nowrap">' + (phone ? '<a href="' + esc(phoneHref_('tel', phone)) + '" style="text-decoration:none;font-weight:700">📱 ' + esc(phone) + '</a>' : '<span style="color:var(--muted)">بدون شماره</span>') + footLogoHtml() + '</div></div>';
       let html = '<h4 style="margin:6px 0;color:var(--brand-ink)">مشتریان</h4>';
       Object.keys(custs).sort().forEach(n => { if (hit(n, custs[n].phone)) html += rowHtml(n, custs[n].phone, ''); });
       html += '<h4 style="margin:12px 0 6px;color:var(--brand-ink)">رانندگان</h4>';
@@ -3760,7 +3792,7 @@ const APP_VERSION = '5.9.4';
         '<span style="color:var(--ok-ink)">جمع دریافتی ماه: <b>' + faNum(totalIn) + '</b></span> · <span style="color:var(--danger-ink)">جمع پرداختی ماه: <b>' + faNum(totalOut) + '</b></span><br>' +
         '<b>موجودی صندوق تا پایان ماه: ' + faNum(cashBalanceUntil(month)) + ' تومان</b></div>';
       const list = (state.cash || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-      document.getElementById('cashList').innerHTML = list.length ? list.map(c => '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:13px"><div>' + dateTextOf(c.date) + ' · ' + esc(CASH_LABEL[c.type] || c.type) + (c.note ? '<div class="muted" style="font-size:11px">' + esc(c.note) + '</div>' : '') + '</div><div style="white-space:nowrap;font-weight:700;color:' + (cashIsIn(c.type) ? '#15803d' : '#b42318') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + ' <button class="del" onclick="deleteCash(\'' + c.id + '\')">✕</button></div></div>').join('') : '<div class="muted">هنوز تراکنشی ثبت نشده</div>';
+      document.getElementById('cashList').innerHTML = list.length ? list.map(c => '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:13px"><div>' + dateTextOf(c.date) + ' · ' + esc(CASH_LABEL[c.type] || c.type) + (c.note ? '<div class="muted" style="font-size:11px">' + esc(c.note) + '</div>' : '') + '</div><div style="white-space:nowrap;font-weight:700;color:' + (cashIsIn(c.type) ? '#15803d' : '#b42318') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + ' <button class="del" onclick="deleteCash(\'' + escJsAttr(c.id) + '\')">✕</button></div></div>').join('') : '<div class="muted">هنوز تراکنشی ثبت نشده</div>';
     }
     function deleteCash(id) {
       if (!confirm('این تراکنش حذف شود؟')) return;
@@ -3799,7 +3831,7 @@ const APP_VERSION = '5.9.4';
       if (!document.getElementById('shiftReportDate').value) document.getElementById('shiftReportDate').value = todayISO();
       const d = document.getElementById('shiftReportDate').value;
       const list = (state.shifts || []).filter(s => s.date === d);
-      document.getElementById('shiftList').innerHTML = list.length ? list.map(s => '<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:13px"><b>' + esc(s.keeper) + '</b> · ورود ' + esc(s.tin) + ' · خروج ' + esc(s.tout) + ' · ' + faNum(hoursBetween(s.tin, s.tout) / 60) + ' ساعت · بارگیری: ' + faNum(s.loads, 0) + ' <button class="del" onclick="deleteShift(\'' + s.id + '\')">✕</button></div>').join('') : '<div class="muted">برای این روز ثبتی نیست</div>';
+      document.getElementById('shiftList').innerHTML = list.length ? list.map(s => '<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:13px"><b>' + esc(s.keeper) + '</b> · ورود ' + esc(s.tin) + ' · خروج ' + esc(s.tout) + ' · ' + faNum(hoursBetween(s.tin, s.tout) / 60) + ' ساعت · بارگیری: ' + faNum(s.loads, 0) + ' <button class="del" onclick="deleteShift(\'' + escJsAttr(s.id) + '\')">✕</button></div>').join('') : '<div class="muted">برای این روز ثبتی نیست</div>';
     }
     function deleteShift(id) { state.shifts = (state.shifts || []).filter(s => s.id !== id); saveState(); renderShifts(); }
     function saveShiftNote() {
@@ -4126,7 +4158,9 @@ const APP_VERSION = '5.9.4';
         .replace(/\{no\}/g, wb.no || '')
         .replace(/\{address\}/g, state.settings.address || '')
         .replace(/\{map\}/g, state.settings.mapLink || '');
-      const url = 'sms:' + wb.phone + '?body=' + encodeURIComponent(text);
+      const smsBase = phoneHref_('sms', wb.phone);
+      if (!smsBase) { toast('شماره‌ی معتبر برای پیام‌رسانی ثبت نشده است'); return; }
+      const url = smsBase + '?body=' + encodeURIComponent(text);
       window.location.href = url;
     }
 
@@ -4285,9 +4319,9 @@ const APP_VERSION = '5.9.4';
       const wbs = state.waybills.filter(w => hit(w.no) || hit(w.customer) || hit(w.colleague) || hit(w.city)).slice(0, 8);
       const cols = [...new Set(state.waybills.map(w => w.colleague).filter(Boolean))].filter(c => hit(c)).slice(0, 5);
       let html = '';
-      items.forEach(i => { html += '<div class="wb-item" style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="goItem(\'' + esc(i.code) + '\')">کالا: ' + esc(i.code) + ' · ' + esc(i.name) + ' · ' + esc(i.size) + ' · ' + faNum(i.stockM2) + ' متر</div>'; });
+      items.forEach(i => { html += '<div class="wb-item" style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="goItem(\'' + escJsAttr(i.code) + '\')">کالا: ' + esc(i.code) + ' · ' + esc(i.name) + ' · ' + esc(i.size) + ' · ' + faNum(i.stockM2) + ' متر</div>'; });
       wbs.forEach(w => { html += '<div style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="switchTab(\'waybills\')">حواله ' + esc(w.no) + ' · ' + esc(w.customer) + '</div>'; });
-      cols.forEach(c => { html += '<div style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="goColleague(\'' + esc(c) + '\')">همکار: ' + esc(c) + '</div>'; });
+      cols.forEach(c => { html += '<div style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="goColleague(\'' + escJsAttr(c) + '\')">همکار: ' + esc(c) + '</div>'; });
       box.innerHTML = html || '<div class="muted">چیزی پیدا نشد</div>';
     }
     function goItem(code) {
@@ -4343,9 +4377,16 @@ const APP_VERSION = '5.9.4';
     }
 
     function sendToChannel(payload) {
-      const url = state.settings && state.settings.webhookUrl;
-      if (!url) return;
-      fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) }).catch(() => {});
+      // فقط https: آدرس http یا اسکیمه‌های دیگر (javascript:، data:، file:) پذیرفته نمی‌شوند
+      const raw = String((state.settings && state.settings.webhookUrl) || '').trim();
+      if (!raw) return;
+      let url = null;
+      try { url = new URL(raw, location.href); } catch (e) { url = null; }
+      if (!url || url.protocol !== 'https:') {
+        try { if (typeof toast === 'function') toast('آدرس وب‌هوک باید با https شروع شود؛ ارسال انجام نشد'); } catch (e) {}
+        return;
+      }
+      fetch(url.href, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) }).catch(() => {});
     }
 
         function backupJSON() { backupChoice(); }
@@ -4357,12 +4398,16 @@ const APP_VERSION = '5.9.4';
         e.target.value = '';
         return;
       }
+      // ورودی فایل در همه‌ی مسیرها (موفق، نامعتبر، انصراف بعدی) پاک می‌شود
+      const resetInput = () => { try { e.target.value = ''; } catch (_) {} };
       const reader = new FileReader();
+      reader.onerror = function () { resetInput(); toast('خواندن فایل ناموفق بود'); };
       reader.onload = function (ev) {
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.waybills)) {
             toast('فایل نامعتبر است');
+            resetInput();
             return;
           }
           const fixed = Object.assign({ items: [], waybills: [], incomings: [], stockMovements: [], shifts: [], dayNotes: {}, shiftNotes: {} }, parsed);
@@ -4383,7 +4428,7 @@ const APP_VERSION = '5.9.4';
         } catch (err) {
           toast('خطا در خواندن فایل');
         }
-        e.target.value = '';
+        resetInput();
       };
       reader.readAsText(file);
     }
@@ -4391,8 +4436,11 @@ const APP_VERSION = '5.9.4';
     function clearAllData() {
       if (!confirm('همه داده‌ها پاک شود؟ این عمل غیرقابل بازگشت است.')) return;
       if (!confirm('مطمئن هستید؟')) return;
-      state = { items: [], waybills: [], incomings: [], stockMovements: [], settings: { ...DEFAULT_SETTINGS } };
+      state = { items: [], waybills: [], incomings: [], returns: [], stockMovements: [], settings: { ...DEFAULT_SETTINGS } };
       stockAuditBaseline_ = stockSnapshot_();
+      // رمز قفل با پاک شدن داده هم پاک می‌شود؛ «شروع تازه» نباید رمز قدیمی را
+      // روی گوشی باقی بگذارد (و کاربر نتواند رمزش را به یاد بیاورد).
+      try { if (typeof window.__forgetOpsPin === 'function') window.__forgetOpsPin(); } catch (e) {}
       saveState();
       renderAll();
       loadSettingsToForm();
@@ -4510,10 +4558,41 @@ const APP_VERSION = '5.9.4';
       cloudStatus('در حال ورود...');
       const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
       if(error){cloudStatus('ورود ناموفق: '+error.message,true);return;}
+      // رمز بعد از ورود موفق نباید در فیلد بماند (افشا در نگاه/عکس صفحه)
+      try { const pf=document.getElementById('cloudPassword'); if(pf) pf.value=''; } catch (e) {}
       await cloudVerifyMembership();
     }
     let cloudRole = null;
     let cloudInventoryRows = [];
+    // نقش کاربر برای دسترسی آفلاین کش می‌شود. بدون آن، هر بار که اینترنت قطع
+    // می‌شد cloudVerifyMembership شکست می‌خورد و نقش null می‌شد: دکمه‌ی ارسال
+    // ناپدید و «فقط‌خواندنی» فعال می‌شد، در حالی که مدیر روی همان گوشی بود.
+    const CLOUD_ROLE_CACHE_KEY = 'setareh_cloud_role_v1';
+    function saveCachedRole_(role, userId) {
+      if (!role) return;
+      try { localStorage.setItem(CLOUD_ROLE_CACHE_KEY, JSON.stringify({ role: role, userId: userId || '', at: Date.now() })); } catch (e) {}
+    }
+    function readCachedRole_() {
+      try {
+        const raw = localStorage.getItem(CLOUD_ROLE_CACHE_KEY);
+        if (!raw) return null;
+        const o = JSON.parse(raw);
+        return o && o.role ? o : null;
+      } catch (e) { return null; }
+    }
+    function clearCachedRole_() {
+      try { localStorage.removeItem(CLOUD_ROLE_CACHE_KEY); } catch (e) {}
+    }
+    function applyRoleUi_(role) {
+      try {
+        if (role === 'manager') {
+          document.body.classList.remove('inventory-viewer-mode');
+          document.body.classList.add('manager-authenticated');
+          if (document.getElementById('inventoryViewer')) document.getElementById('inventoryViewer').style.display = 'none';
+          if (document.getElementById('cloudPushBtn')) document.getElementById('cloudPushBtn').style.display = 'inline-block';
+        }
+      } catch (e) {}
+    }
     function renderCloudInventory(){
       const body=document.getElementById('viewerInventoryRows');
       if(!body)return;
@@ -4563,6 +4642,16 @@ const APP_VERSION = '5.9.4';
       const {data:membership,error}=await cloudClient.from('warehouse_memberships')
         .select('role').eq('warehouse_id',CLOUD_WAREHOUSE_ID).eq('user_id',user.id).maybeSingle();
       if(error){
+        // آفلاین یا خطای شبکه: از نقش کش‌شده‌ی همین کاربر استفاده می‌شود تا
+        // مدیر در حالت بی‌اینترنت هم بتواند کار کند.
+        const cached=readCachedRole_();
+        const offline=!navigator.onLine || /fetch|network|load failed/i.test(String(error.message||''));
+        if(cached && cached.role && (!cached.userId || cached.userId===user.id) && offline){
+          cloudRole=cached.role; cloudUser=user;
+          applyRoleUi_(cached.role);
+          cloudStatus('اینترنت در دسترس نیست؛ با نقش ذخیره‌شده‌ی همین گوشی ('+(cached.role==='manager'?'مدیر':'فقط‌خواندنی')+') کار می‌کنی.',true);
+          return;
+        }
         document.body.classList.remove('manager-authenticated','inventory-viewer-mode');
         cloudStatus('خطا در بررسی عضویت: '+error.message,true);return;
       }
@@ -4574,6 +4663,7 @@ const APP_VERSION = '5.9.4';
       }
       cloudRole=membership.role;
       cloudUser=user;
+      saveCachedRole_(membership.role, user.id);
       document.getElementById('cloudLoginFields').style.display='none';
       document.getElementById('cloudActions').style.display='flex';
       if(cloudRole==='manager'){
@@ -4638,24 +4728,56 @@ const APP_VERSION = '5.9.4';
       if(typeof loadSettingsToForm==='function')loadSettingsToForm();
       cloudStatus('دریافت موفق بود. آخرین به‌روزرسانی سرور: '+new Date(data.updated_at).toLocaleString(calLocale()));
     }
+    let cloudPushBusy_ = false;
     async function cloudPush(){
+      // کنترل هم‌زمانی: دو دستگاه/دو کلیک هم‌زمان نباید نسخه‌ی همدیگر را بی‌صدا بازنویسی کنند.
+      if(cloudPushBusy_){cloudStatus('ارسال قبلی هنوز در حال انجام است؛ تا پایان آن صبر کن.',true);return false;}
+      cloudPushBusy_ = true;
+      try {
       await ensureHeavyLibs();
-      if(!cloudClient||!cloudUser){cloudStatus('ابتدا وارد حساب مدیر شو.',true);return;}
+      if(!cloudClient||!cloudUser){cloudStatus('ابتدا وارد حساب مدیر شو.',true);return false;}
       // فقط نقش manager اجازه‌ی بازنویسی نسخه‌ی سرور را دارد (RLS هم باید همین را تضمین کند)
-      if(cloudRole!=='manager'){cloudStatus('این حساب اجازه‌ی ارسال اطلاعات را ندارد؛ فقط مدیر انبار می‌تواند.',true);return;}
-      if(!confirm('نسخه فعلی این گوشی در سرور ذخیره می‌شود و اطلاعات قبلی سرور را جایگزین می‌کند. فقط اگر از صحت اطلاعات مطمئنی ادامه بده.'))return;
+      if(cloudRole!=='manager'){cloudStatus('این حساب اجازه‌ی ارسال اطلاعات را ندارد؛ فقط مدیر انبار می‌تواند.',true);return false;}
+      if(!confirm('نسخه فعلی این گوشی در سرور ذخیره می‌شود و اطلاعات قبلی سرور را جایگزین می‌کند. فقط اگر از صحت اطلاعات مطمئنی ادامه بده.'))return false;
       cloudStatus('در حال ارسال اطلاعات به سرور...');
       const payload=JSON.parse(JSON.stringify(state));
+      // updated_at سرور خوانده می‌شود تا معلوم شود بعد از آخرین دریافت/ارسال،
+      // دستگاه دیگری نسخه را عوض کرده یا نه (جلوگیری از نوشتن روی کار دیگران).
       const {data:existing,error:readError}=await cloudClient.from('warehouse_private_state')
-        .select('warehouse_id').eq('warehouse_id',CLOUD_WAREHOUSE_ID).maybeSingle();
-      if(readError){cloudStatus('بررسی وضعیت سرور ناموفق: '+readError.message,true);return;}
+        .select('warehouse_id,updated_at').eq('warehouse_id',CLOUD_WAREHOUSE_ID).maybeSingle();
+      if(readError){cloudStatus('بررسی وضعیت سرور ناموفق: '+readError.message,true);return false;}
+      const lastSeen = Number(localStorage.getItem('lastServerPushBaseAt') || 0) || 0;
+      if(existing && existing.updated_at){
+        const remoteAt = Date.parse(existing.updated_at) || 0;
+        if(remoteAt && lastSeen && remoteAt > lastSeen + 1000){
+          const when = new Date(remoteAt).toLocaleString(calLocale());
+          const ok = confirm('نسخه‌ی سرور بعد از آخرین ارسال این گوشی تغییر کرده است (' + when + ').\n' +
+            'اگر ادامه بدهی، تغییرات دستگاه دیگر بازنویسی می‌شود.\n\nادامه می‌دهی؟');
+          if(!ok){cloudStatus('ارسال لغو شد؛ اول نسخه‌ی سرور را دریافت کن.',true);return false;}
+        }
+      }
+      const nowIso = new Date().toISOString();
       let result;
       if(existing){
-        result=await cloudClient.from('warehouse_private_state').update({state:payload,updated_at:new Date().toISOString()}).eq('warehouse_id',CLOUD_WAREHOUSE_ID);
+        // فقط اگر نسخه‌ی سرور همان چیزی است که دیدیم به‌روزرسانی می‌شود.
+        // select() باید باشد: بدون آن PostgREST فهرست خالی برمی‌گرداند و
+        // بررسی «چند ردیف عوض شد» همیشه بی‌معنی می‌شد (خطای خاموش).
+        let q = cloudClient.from('warehouse_private_state')
+          .update({state:payload,updated_at:nowIso})
+          .eq('warehouse_id',CLOUD_WAREHOUSE_ID)
+          .select('warehouse_id');
+        if(existing.updated_at) q = q.eq('updated_at', existing.updated_at);
+        result = await q;
+        // صفر ردیف یعنی شرط updated_at جور نشد: دستگاه دیگری در همین فاصله
+        // نوشته است. (سیاست SELECT مدیر برگرداندن ردیف را مجاز می‌کند.)
+        if(!result.error && Array.isArray(result.data) && !result.data.length){
+          cloudStatus('ارسال انجام نشد: نسخه‌ی سرور همین لحظه توسط دستگاه دیگری تغییر کرد. اول دریافت کن، بعد ارسال.',true);
+          return false;
+        }
       }else{
-        result=await cloudClient.from('warehouse_private_state').insert({warehouse_id:CLOUD_WAREHOUSE_ID,state:payload,updated_at:new Date().toISOString()});
+        result=await cloudClient.from('warehouse_private_state').insert({warehouse_id:CLOUD_WAREHOUSE_ID,state:payload,updated_at:nowIso});
       }
-      if(result.error){cloudStatus('ارسال ناموفق: '+result.error.message,true);return;}
+      if(result.error){cloudStatus('ارسال ناموفق: '+result.error.message,true);return false;}
       const inventoryRows=(state.items||[]).map(item=>({
         warehouse_id:CLOUD_WAREHOUSE_ID,
         item_id:String(item.id||item.code||''),
@@ -4675,12 +4797,18 @@ const APP_VERSION = '5.9.4';
       const {error:publishError}=await cloudClient.rpc('publish_inventory',{p_warehouse_id:CLOUD_WAREHOUSE_ID,p_rows:inventoryRows});
       if(publishError){cloudStatus('نسخه کامل مدیر ذخیره شد، اما ارسال موجودی برای دوستان ناموفق بود (دوباره «ارسال» بزن): '+publishError.message,true);return;}
       localStorage.setItem('lastServerSendAt', String(Date.now()));
+      try { localStorage.setItem('lastServerPushBaseAt', String(Date.parse(nowIso) || Date.now())); } catch (e) {}
       cloudStatus('موجودی کالاها برای دوستان منتشر شد؛ نسخه کامل و خصوصی مدیر نیز ذخیره شد. دوستان فقط موجودی را می‌بینند.');
+      return true;
+      } finally {
+        cloudPushBusy_ = false;
+      }
     }
     async function cloudLogout(){
       if(cloudClient) await cloudClient.auth.signOut();
       cloudUser=null;
       cloudRole=null;
+      clearCachedRole_();
       document.body.classList.remove('inventory-viewer-mode','manager-authenticated');
       document.getElementById('inventoryViewer').style.display='none';
       document.getElementById('cloudLoginFields').style.display='flex';
@@ -5153,7 +5281,7 @@ const APP_VERSION = '5.9.4';
       if (pays.length) {
         html += '<div style="font-weight:700;margin:10px 0 4px">دریافت‌ها</div>';
         pays.forEach(p => {
-          html += '<div class="lg-pay"><span>' + faDate(p.date) + (p.note ? ' · ' + esc(p.note) : '') + '</span><span><b style="color:var(--ok-ink)">' + faNum(p.amount) + '</b> <button type="button" class="lg-del" onclick="delLedgerPayment_(\'' + esc(p.id) + '\')" title="حذف">✕</button></span></div>';
+          html += '<div class="lg-pay"><span>' + faDate(p.date) + (p.note ? ' · ' + esc(p.note) : '') + '</span><span><b style="color:var(--ok-ink)">' + faNum(p.amount) + '</b> <button type="button" class="lg-del" onclick="delLedgerPayment_(\'' + escJsAttr(p.id) + '\')" title="حذف">✕</button></span></div>';
         });
       }
       body.innerHTML = html;
@@ -5553,7 +5681,9 @@ const APP_VERSION = '5.9.4';
       saveCmEdits_(wb);
       const ph = digitsEn_(document.getElementById('cmPhone').value).replace(/\D/g, '');
       if (!ph) { toast('شماره مشتری ثبت نیست'); document.getElementById('cmPhone').focus(); return; }
-      window.location.href = 'sms:' + ph + '?body=' + encodeURIComponent(cmCurrentText_());
+      const smsBase = phoneHref_('sms', ph);
+      if (!smsBase) { toast('شماره‌ی معتبر برای پیام‌رسانی ثبت نشده است'); return; }
+      window.location.href = smsBase + '?body=' + encodeURIComponent(cmCurrentText_());
     });
     ov.querySelector('#cmCopy').addEventListener('click', function () {
       const t = cmCurrentText_();
