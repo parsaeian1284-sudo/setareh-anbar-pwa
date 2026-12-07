@@ -13,9 +13,9 @@ npm run serve          # http://localhost:8080
 
 ```bash
 npm run verify         # بررسی syntax + تست‌های واحد (بدون هیچ وابستگی)
-npm test               # تست‌های واحد: کل پوشه‌ی test/ — ۱۸۵ تست
+npm test               # تست‌های واحد: کل پوشه‌ی test/ — ۲۰۰ تست
 npm install            # فقط برای تست‌های انتها-به-انتها (jsdom)
-npm run test:e2e       # تست‌های e2e: کل پوشه‌ی e2e/ — ۱۱۳ تست
+npm run test:e2e       # تست‌های e2e: کل پوشه‌ی e2e/ — ۱۱۶ تست
 npm run verify:all     # همه‌ی موارد بالا
 ```
 
@@ -84,10 +84,10 @@ npm run verify:all     # همه‌ی موارد بالا
 - **متراژ هر ردیف حواله**: زیر هر ردیف، متراژ همان کالا نوشته می‌شود (کارتن × نرخ). ردیفی که نرخ ندارد هشدار می‌گیرد و جمع با «(ناقص)» علامت می‌خورد — قبلاً جمع بی‌صدا کوچک‌تر می‌شد.
 - **انتشار نسخه‌ی جدید:** رشته‌ی `CACHE` در `sw.js`، `description` در `manifest.json`، `version` در `package.json`، `APP_VERSION` در `app.js` و برچسب نسخه در `index.html` را با هم به‌روزرسانی کنید. تست `e2e/v595-regressions.dom.test.js` هم‌ترازی این پنج جا را بررسی می‌کند. یادداشت انتشار را در `RELEASE-*.md` بنویسید.
 
-## وضعیت فعلی (v5.9.7)
+## وضعیت فعلی (v5.9.8)
 
-- تست واحد: **۱۸۵** در `test/` (calc، backup، health، health-backup، errors، safety-backup، waybill-lines، ids، theme، theme-contrast، edit-math، migrations، sw-offline، readme).
-- تست انتها-به-انتها: **۱۱۳** در `e2e/` (حواله، محاسبات، ارقام، آیکون، گزارش، مقیاس، و ۴۷ رگرسیون).
+- تست واحد: **۲۰۰** در `test/` (calc، backup، health، health-review، health-backup، errors، safety-backup، waybill-lines، ids، theme، theme-contrast، edit-math، migrations، sw-offline، readme).
+- تست انتها-به-انتها: **۱۱۶** در `e2e/` (حواله، محاسبات، ارقام، آیکون، گزارش، مقیاس، و ۴۷ رگرسیون).
 - `app.js` یک اسکریپت سراسری بزرگ است (تابع‌های سراسری، بدون ماژول). منطق خالص به `lib/` منتقل می‌شود و همان‌جا تست دارد؛ ادامهٔ این مسیر پیشنهاد می‌شود.
 - تم شب زغالی-فسفری است. کنتراست همهٔ جفت‌های رنگی در `test/theme-contrast.test.js` سنجیده می‌شود.
 
