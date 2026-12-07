@@ -59,7 +59,23 @@ self.addEventListener('message', (e) => {
   }
 });
 
+// پاسخ آفلاین بر اساس نوع درخواست:
+//   * ناوبری (باز کردن صفحه) → خودِ صفحه؛ اگر نبود index.html
+//   * بقیه (JS/CSS/JSON) → قبلاً در همه‌ی حالت‌ها index.html برمی‌گشت؛ یعنی
+//     یک HTML به‌جای JSON تحویل می‌شد و کد با خطای پارس شکست می‌خورد به‌جای
+//     این‌که مسیر آفلاین خودش را برود. v5.9.4 برای این حالت‌ها reject می‌کرد
+//     و باید همان رفتار بماند.
+function offlineResponse(request) {
+  const navigational = request.mode === 'navigate';
+  return caches.match(request).then((cached) => {
+    if (cached) return cached;
+    if (!navigational) return Promise.reject(new Error('offline'));
+    return caches.match('./index.html').then((shell) => shell || Promise.reject(new Error('offline')));
+  });
+}
+
 self.addEventListener('fetch', (e) => {
+  // فقط GET و same-origin؛ درخواست‌های Supabase/CDN دست‌نخورده رد می‌شوند
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
@@ -73,10 +89,6 @@ self.addEventListener('fetch', (e) => {
         });
       }
       return res;
-    }).catch(() =>
-      caches.match(e.request).then((m) =>
-        m || (e.request.mode === 'navigate' ? caches.match('./index.html') : Promise.reject(new Error('offline')))
-      ).catch(() => caches.match('./index.html'))
-    )
+    }).catch(() => offlineResponse(e.request))
   );
 });

@@ -827,6 +827,35 @@ test('همگام‌سازی ابری: بدون تأیید کاربر روی نس
   window.close();
 });
 
+/* ---------- ۱۵) بررسی سلامت داده: مسیر کاربر ---------- */
+
+test('بررسی سلامت: با داده‌ی سالم گزارش «بدون ایراد» می‌دهد', async () => {
+  const { window } = await bootPage(seed());
+  window.runHealthCheck_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#hcClose'));
+  assert.ok(ov, 'پنجره‌ی بررسی سلامت باز نشد');
+  assert.ok(/هیچ ایرادی پیدا نشد/.test(ov.textContent), 'گزارش سالم نبود: ' + ov.textContent.slice(0, 120));
+  ov.querySelector('#hcClose').click();
+});
+
+test('بررسی سلامت: داده‌ی خراب را نشان می‌دهد و هیچ چیزی را تغییر نمی‌دهد', async () => {
+  const st = seed();
+  // ردیف برگشتی بدون شناسه‌ی کالا → کد MISSING_ITEM_ID
+  st.returns = [{ id: 'r1', refNo: 'WB-1', m2: 2, date: '2026-12-02' }];
+  const { window } = await bootPage(st);
+  const snapshotBefore = JSON.stringify(readState(window));
+
+  window.runHealthCheck_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#hcClose'));
+  assert.ok(ov, 'پنجره باز نشد');
+  const txt = ov.textContent;
+  assert.ok(/خطا|هشدار/.test(txt), 'باید خطا/هشدار نشان دهد: ' + txt.slice(0, 150));
+  assert.ok(/شناسه/.test(txt), 'پیام MISSING_ITEM_ID دیده نشد: ' + txt.slice(0, 200));
+
+  // بررسی سلامت نباید داده را تغییر بدهد
+  assert.strictEqual(JSON.stringify(readState(window)), snapshotBefore, 'بررسی سلامت داده را تغییر داد');
+  ov.querySelector('#hcClose').click();
+});
 function userVisibleToast(window) {
   const nodes = Array.from(window.document.querySelectorAll('.toast, #toast, .snackbar'));
   return nodes.map(n => n.textContent || '').join(' ') + ' ' + (window.__lastToast || '');

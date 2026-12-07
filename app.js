@@ -5860,7 +5860,8 @@ const APP_VERSION = '5.9.5';
     const body = sum.ok
       ? '<div style="background:#f0fdf4;border:1px solid #bbf7d0;color: var(--ok-ink);border-radius:10px;padding:12px;font-size:13px;text-align:center">' +
         '✅ هیچ ایرادی پیدا نشد.<br><span style="font-size:12px">' + faNum((state.items || []).length, 0) + ' کالا · ' +
-        faNum((state.waybills || []).length, 0) + ' حواله · ' + faNum((state.incomings || []).length, 0) + ' رسید ورودی بررسی شد.</span></div>'
+        faNum((state.waybills || []).length, 0) + ' حواله · ' + faNum((state.incomings || []).length, 0) + ' رسید ورودی · ' +
+        faNum((state.returns || []).length, 0) + ' برگشتی بررسی شد.</span></div>'
       : '<div style="font-size:13px;margin-bottom:8px">' +
         (errors.length ? '<b style="color:var(--danger-ink)">' + faNum(errors.length, 0) + ' خطا</b>' : '') +
         (errors.length && warns.length ? ' · ' : '') +
