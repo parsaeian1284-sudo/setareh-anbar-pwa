@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '5.9.7';
+const APP_VERSION = '5.9.8';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -483,6 +483,7 @@ const APP_VERSION = '5.9.7';
 
     function toast(msg, ms = 2800) {
       const el = document.getElementById('toast');
+      if (!el) return;   // اگر المان نبود، بی‌صدا نادیده بگیر (نباید بقیه‌ی جریان را بشکند)
       el.textContent = msg;
       el.classList.add('show');
       setTimeout(() => el.classList.remove('show'), ms);
@@ -4476,7 +4477,10 @@ const APP_VERSION = '5.9.7';
     function restoreJSON(e) {
       const file = e.target.files[0];
       if (!file) return;
-      if (!confirm('بازیابی، تمام داده‌های فعلی را جایگزین می‌کند. ادامه؟')) {
+      const curItems = Array.isArray(state.items) ? state.items.length : 0;
+      const curWbs = Array.isArray(state.waybills) ? state.waybills.length : 0;
+      if (!confirm('بازیابی، تمام داده‌های فعلی را جایگزین می‌کند. ادامه؟\n\n' +
+        'فعلی: ' + curItems + ' کالا و ' + curWbs + ' حواله')) {
         e.target.value = '';
         return;
       }
@@ -4498,6 +4502,30 @@ const APP_VERSION = '5.9.7';
           if (fixed.settings.letterBg === '#1b2a4a' || fixed.settings.letterBg === '#1b2a4b') fixed.settings.letterBg = '#70101f';
           if (fixed.settings.sizeRowBg === '#dbeafe') delete fixed.settings.sizeRowBg;
           if (fixed.settings.sizeRowTx === '#8f1d2c') delete fixed.settings.sizeRowTx;
+
+          // فایلی که هم کالا و هم حواله‌اش خالی است، احتمالاً فایل اشتباه است
+          // (یا پشتیبان یک گوشی خالی). با یک confirm دوباره و صریح رد می‌شود.
+          const newItems = fixed.items.length;
+          const newWbs = fixed.waybills.length;
+          if (newItems === 0 && newWbs === 0 && (curItems > 0 || curWbs > 0)) {
+            if (!confirm('این فایل هیچ کالا و هیچ حواله‌ای ندارد، ولی الان ' + curItems + ' کالا و ' + curWbs + ' حواله دارید.\n\n' +
+              'اگر ادامه دهی همه‌چیز پاک می‌شود. مطمئنی فایل درست را انتخاب کردی؟')) {
+              resetInput();
+              return;
+            }
+          }
+
+          // نسخه‌ی ایمنی از وضعیت فعلی، پیش از هر تغییری — مثل مسیرهای دیگر
+          // بازیابی. بدون این، فایل اشتباه/قدیمی داده را برای همیشه عوض می‌کرد.
+          try {
+            const backKey = 'setareh_backup_before_file_restore_' + new Date().toISOString().replace(/[:.]/g, '-');
+            pruneSafetyBackups_(2);
+            localStorage.setItem(backKey, JSON.stringify(state));
+          } catch (e) {
+            toast('پشتیبان از وضعیت فعلی ساخته نشد؛ بازیابی لغو شد: ' + e.message);
+            resetInput();
+            return;
+          }
           state = fixed;
           purgeLegacyPhotos_(state);
           // بازه‌ی مقایسه‌ی گردش موجودی باید به وضعیت جدید برگردد،
@@ -4526,7 +4554,8 @@ const APP_VERSION = '5.9.7';
     const SAFETY_PREFIX_ = 'setareh_backup_before_';
     const SAFETY_LABELS_ = {
       'setareh_backup_before_pull_': 'قبل از دریافت از سرور',
-      'setareh_backup_before_restore': 'قبل از بازیابی ابری'
+      'setareh_backup_before_restore': 'قبل از بازیابی ابری',
+      'setareh_backup_before_file_restore_': 'قبل از بازیابی از فایل'
     };
 
     function listSafetyBackups_() {

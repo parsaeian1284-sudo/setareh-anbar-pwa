@@ -442,17 +442,17 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 5.9.7 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 5.9.8 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '5.9.7');
+  assert.strictEqual(pkg.version, '5.9.8');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v5.9.7') !== -1, man.description);
+  assert.ok(man.description.indexOf('v5.9.8') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '5.9.7'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '5.9.8'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v5.9.7') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v5.9.8') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 5.9.7') !== -1, 'برچسب نسخه در صفحه باید 5.9.7 باشد');
+  assert.ok(html.indexOf('نسخه 5.9.8') !== -1, 'برچسب نسخه در صفحه باید 5.9.8 باشد');
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
@@ -979,4 +979,115 @@ test('بررسی سلامت: داده‌ی خراب را نشان می‌دهد 
 function userVisibleToast(window) {
   const nodes = Array.from(window.document.querySelectorAll('.toast, #toast, .snackbar'));
   return nodes.map(n => n.textContent || '').join(' ') + ' ' + (window.__lastToast || '');
+}
+
+/* ---------- ۱۷) بازیابی از فایل: نسخه‌ی ایمنی و محافظ داده‌ی خالی ---------- */
+
+test('بازیابی از فایل: پیش از جایگزینی، از وضعیت فعلی نسخه‌ی ایمنی می‌سازد', async () => {
+  const { window } = await bootPage(seed());
+  const payload = {
+    items: [{ ...ITEM, id: 'i2', code: 'ST2', name: 'کاشی دوم' }],
+    waybills: [], incomings: [], returns: [], stockMovements: [], shifts: [], dayNotes: {}, shiftNotes: {}
+  };
+  const input = pretendFileInput(window, JSON.stringify(payload));
+  window.restoreJSON({ target: input });
+  await waitForRestoreDone(input);
+
+  // نسخه‌ی ایمنی باید همان وضعیت *قبلی* (یک کالای i1 و یک حواله) را داشته باشد
+  const key = Object.keys(window.localStorage).find(k => k.indexOf('setareh_backup_before_file_restore_') === 0);
+  assert.ok(key, 'نسخه‌ی ایمنی ساخته نشد');
+  const safety = JSON.parse(window.localStorage.getItem(key));
+  assert.strictEqual(safety.items[0].id, 'i1', 'نسخه‌ی ایمنی باید وضعیت قبل از بازیابی را نگه دارد');
+  assert.strictEqual(safety.waybills.length, 1);
+
+  // و بازیابی واقعاً انجام شده باشد
+  assert.strictEqual(appState(window).items[0].id, 'i2');
+  window.close();
+});
+
+test('بازیابی از فایل: فایل خالی وقتی داده داریم، بی‌تأییدِ دوم پاک نمی‌کند', async () => {
+  // تأیید اول (بازیابی) را بده، تأیید دوم (فایل خالی) را رد کن
+  const st = { calls: 0 };
+  const { window } = await bootPage(seed(), { confirm: () => { st.calls++; return st.calls === 1; } });
+  const empty = { items: [], waybills: [], incomings: [], returns: [], settings: {} };
+  const input = pretendFileInput(window, JSON.stringify(empty));
+  window.restoreJSON({ target: input });
+  await waitForRestoreDone(input);
+  assert.strictEqual(st.calls >= 2, true, 'برای فایل خالی باید تأیید دومی پرسیده شود');
+  assert.strictEqual(appState(window).items.length, 1, 'داده نباید پاک شود');
+  assert.strictEqual(appState(window).waybills.length, 1, 'حواله نباید پاک شود');
+  window.close();
+});
+
+test('بازیابی از فایل: اگر نسخه‌ی ایمنی ساخته نشود، بازیابی لغو می‌شود', async () => {
+  const { window } = await bootPage(seed());
+  // حافظه‌ی پر را شبیه‌سازی کن: نوشتن کلید ایمنی خطا می‌دهد.
+  // تخصیص مستقیم روی window.localStorage در jsdom بی‌اثر است (Storage پراکسی
+  // است)؛ پروتوتایپ Storage باید عوض شود.
+  const proto = Object.getPrototypeOf(window.localStorage);
+  const realSet = proto.setItem;
+  Object.defineProperty(proto, 'setItem', {
+    configurable: true,
+    value: function (k, v) {
+      if (String(k).indexOf('setareh_backup_before_file_restore_') === 0) {
+        const err = new Error('The quota has been exceeded.');
+        err.name = 'QuotaExceededError';
+        throw err;
+      }
+      return realSet.call(this, k, v);
+    }
+  });
+  const payload = { items: [], waybills: [{ id: 'zz', no: 'WB-9', items: [] }], settings: {} };
+  const input = pretendFileInput(window, JSON.stringify(payload));
+  // وضعیت فعلی را از خودِ برنامه می‌پرسیم، نه از حافظه: در اجرای کل مجموعه
+  // ممکن است saveState() هنوز نرسیده باشد و خواندن حافظه نتیجه‌ی کهنه بدهد.
+  window.restoreJSON({ target: input });
+  // انتظار برای *پایان کار*، نه برای موفقیت: resetInput در همه‌ی مسیرها
+  // (موفق، نامعتبر، لغو) ورودی را خالی می‌کند، پس سیگنال قطعی پایان است.
+  await waitForRestoreDone(input);
+
+  const after = appState(window) || {};
+  assert.strictEqual((after.items || [])[0] && after.items[0].id, 'i1', 'داده نباید جایگزین شود');
+  assert.strictEqual((after.waybills || [])[0] && after.waybills[0].id, 'w1', 'حواله نباید عوض شود');
+  window.close();
+});
+
+// ورودی فایل قلابی با محتوای مشخص؛ FileReader داخل jsdom واقعاً می‌خواند.
+// (onload همگام نیست، پس اجرای reader در همین تیک با readAsText واقعی انجام
+// می‌شود و onload بعداً در صف microtask صدا زده می‌شود.)
+function pretendFileInput(window, text) {
+  const input = window.document.createElement('input');
+  input.type = 'file';
+  const file = new window.File([text], 'backup.json', { type: 'application/json' });
+  // jsdom به فایل‌های ساخته‌شده به این شکل دسترسی دارد
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  // jsdom مقدار non-empty را روی input[type=file] نمی‌پذیرد؛ getter/value هر دو
+  // جایگزین می‌شوند تا مسیر resetInput() هم مثل مرورگر عمل کند.
+  let fake = 'C:\\fakepath\\backup.json';
+  Object.defineProperty(input, 'value', {
+    get() { return fake; },
+    set(v) { fake = String(v == null ? '' : v); },
+    configurable: true
+  });
+  window.document.body.appendChild(input);
+  return input;
+}
+
+// FileReader در jsdom همگام نیست؛ صبر می‌کنیم تا onload اجرا شود.
+const tick = (ms) => new Promise(r => setTimeout(r, ms || 30));
+
+// پایان بازیابی از فایل = خالی شدن ورودی (resetInput در همه‌ی مسیرها اجرا می‌شود)
+async function waitForRestoreDone(input, tries = 60) {
+  for (let i = 0; i < tries; i++) {
+    if (String(input.value || '') === '') return true;
+    await tick(25);
+  }
+  return false;
+}
+
+// app.js با `let state` در سطح اسکریپت تعریف شده؛ چنین متغیری در scope
+// واژگانی سراسری است و از window.state در دسترس نیست. eval در همان scope
+// اجرا می‌شود، پس تنها راه قابل‌اعتماد خواندن وضعیتِ خود برنامه است.
+function appState(window) {
+  try { return window.eval('state'); } catch (e) { return null; }
 }
