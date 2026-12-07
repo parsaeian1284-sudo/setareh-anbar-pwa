@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '5.9.5';
+const APP_VERSION = '5.9.6';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -4343,8 +4343,14 @@ const APP_VERSION = '5.9.5';
     function hideBackupBanner() { const b = document.getElementById('backupBanner'); if (b) b.style.display = 'none'; }
     function checkBackupReminder() {
       const last = parseInt(localStorage.getItem('lastBackupAt') || '0', 10);
+      const b = document.getElementById('backupBanner');
+      if (!b) return;
       if (!last || Date.now() - last > 7 * 24 * 3600 * 1000) {
-        const b = document.getElementById('backupBanner'); if (b) b.style.display = 'block';
+        b.style.display = 'block';
+      } else {
+        // پشتیبان تازه است: بنر نباید گیر کند (مثلاً اگر کاربر پشتیبان را
+        // روی گوشی دیگری گرفته و همان کلید با پشتیبان بازیابی شده باشد).
+        b.style.display = 'none';
       }
     }
 
@@ -4438,6 +4444,134 @@ const APP_VERSION = '5.9.5';
       };
       reader.readAsText(file);
     }
+
+    // ------------------------------------------------------------
+    // بازیابی پشتیبان‌های خودکار محلی
+    // برنامه پیش از «دریافت از سرور» و پیش از «بازیابی ابری» خودش یک نسخه‌ی
+    // کامل از وضعیت گوشی در localStorage ذخیره می‌کند (setareh_backup_before_*).
+    // تا امروز هیچ راهی برای برگشتن به آن نسخه‌ها وجود نداشت و اگر دریافت
+    // اشتباه انجام می‌شد، کاربر عملاً گیر می‌کرد. این بخش همان نقطه‌ی
+    // بازگشت را می‌دهد.
+    // ------------------------------------------------------------
+    const SAFETY_PREFIX_ = 'setareh_backup_before_';
+    const SAFETY_LABELS_ = {
+      'setareh_backup_before_pull_': 'قبل از دریافت از سرور',
+      'setareh_backup_before_restore': 'قبل از بازیابی ابری'
+    };
+
+    function listSafetyBackups_() {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key || key.indexOf(SAFETY_PREFIX_) !== 0) continue;
+          const raw = localStorage.getItem(key) || '';
+          let when = null;
+          const m = key.match(/(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})/);
+          if (m) {
+            try {
+              when = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+              if (isNaN(when.getTime())) when = null;
+            } catch (e) { when = null; }
+          }
+          let label = 'پشتیبان خودکار';
+          Object.keys(SAFETY_LABELS_).some(function (p) {
+            if (key.indexOf(p) === 0) { label = SAFETY_LABELS_[p]; return true; }
+            return false;
+          });
+          out.push({ key: key, label: label, when: when, bytes: raw.length });
+        }
+      } catch (e) { return []; }
+      // تازه‌ترین اول؛ پشتیبان‌های بدون تاریخ آخر
+      out.sort(function (a, b) { return (b.when ? b.when.getTime() : 0) - (a.when ? a.when.getTime() : 0); });
+      return out;
+    }
+
+    function restoreSafetyBackup_(key) {
+      if (!key || String(key).indexOf(SAFETY_PREFIX_) !== 0) { toast('پشتیبان نامعتبر است'); return false; }
+      if (!confirm('وضعیت فعلی گوشی با این پشتیبان خودکار جایگزین می‌شود.\nاز وضعیت فعلی هم یک نسخه ساخته می‌شود. ادامه؟')) return false;
+      let raw;
+      try { raw = localStorage.getItem(key); } catch (e) { toast('خواندن پشتیبان ناموفق: ' + e.message); return false; }
+      if (!raw) { toast('این پشتیبان دیگر موجود نیست'); return false; }
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch (e) { toast('محتوای پشتیبان خراب است؛ هیچ داده‌ای تغییر نکرد'); return false; }
+      if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.waybills)) {
+        toast('ساختار این پشتیبان با برنامه سازگار نیست؛ هیچ داده‌ای تغییر نکرد');
+        return false;
+      }
+      // همان پشتیبانی که پیش از «بازیابی ابری» گرفته می‌شود؛ پس بازگشت
+      // از بازگشت هم ممکن است.
+      try {
+        const backKey = 'setareh_backup_before_restore_' + new Date().toISOString().replace(/[:.]/g, '-');
+        pruneSafetyBackups_(2);
+        localStorage.setItem(backKey, JSON.stringify(state));
+      } catch (e) {
+        toast('پشتیبان از وضعیت فعلی ساخته نشد؛ بازیابی لغو شد: ' + e.message);
+        return false;
+      }
+      const fixed = Object.assign({ items: [], waybills: [], incomings: [], returns: [], stockMovements: [], shifts: [], dayNotes: {}, shiftNotes: {} }, parsed);
+      fixed.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+      fixed.settings.minStock = Object.assign({}, (DEFAULT_SETTINGS && DEFAULT_SETTINGS.minStock) || {}, fixed.settings.minStock || {});
+      state = fixed;
+      try { purgeLegacyPhotos_(state); } catch (e) {}
+      // مثل restoreJSON: مبنا باید همگام شود، وگرنه برای هر کالا یک
+      // «تغییر موجودی» جعلی ثبت می‌شود.
+      stockAuditBaseline_ = stockSnapshot_();
+      saveState();
+      renderAll();
+      try { loadSettingsToForm(); } catch (e) {}
+      try { if (typeof refreshItemList === 'function') refreshItemList(); } catch (e) {}
+      toast('بازیابی پشتیبان خودکار انجام شد ✅');
+      return true;
+    }
+
+    function openSafetyBackups_() {
+      const rows = listSafetyBackups_();
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100040;display:flex;align-items:flex-end;justify-content:center';
+      const list = rows.length
+        ? rows.map(function (r) {
+            let when = 'تاریخ نامشخص';
+            try { if (r.when) when = r.when.toLocaleString(calLocale()); } catch (e) {}
+            const kb = Math.max(1, Math.round(r.bytes / 1024));
+            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #3a2a26;padding:10px 0">' +
+              '<div style="font-size:13px;line-height:1.7"><b>' + esc(r.label) + '</b><br>' +
+              '<span style="font-size:11.5px;color:var(--muted)">' + esc(when) + ' · ' + faNum(kb, 0) + ' کیلوبایت</span></div>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-safety="' + escJsAttr(r.key) + '">بازیابی</button></div>';
+          }).join('')
+        : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9">' +
+          'هنوز پشتیبان خودکاری ساخته نشده است.<br>' +
+          '<span style="font-size:12px">این پشتیبان‌ها خودکار ساخته می‌شوند، قبل از «دریافت از سرور» و «بازیابی ابری».</span></div>';
+      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
+        '<strong style="color:var(--brand-ink);font-size:16px">بازیابی پشتیبان خودکار</strong>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="safetyClose">بستن</button></div>' +
+        '<div style="font-size:11.5px;color:var(--muted);margin:6px 0 10px;line-height:1.8">' +
+        'نسخه‌هایی که برنامه خودش قبل از دریافت از سرور یا بازیابی ابری ساخته است. ' +
+        'پیش از هر بازیابی، از وضعیت فعلی هم یک نسخه ساخته می‌شود.</div>' +
+        list + '</div>';
+      document.body.appendChild(ov);
+      const close = function () { ov.remove(); };
+      const btn = ov.querySelector('#safetyClose');
+      if (btn) btn.onclick = close;
+      ov.addEventListener('click', function (e) {
+        if (e.target === ov) { close(); return; }
+        const b = e.target && e.target.getAttribute ? e.target.getAttribute('data-safety') : null;
+        if (b) {
+          const ok = restoreSafetyBackup_(b);
+          if (ok) close();
+        }
+      });
+    }
+
+    // onclick در HTML به همین نام‌های سراسری نیاز دارد. (این توابع در سطح
+    // بالای اسکریپت هستند، ولی صریح می‌نویسیم تا اگر روزی داخل یک IIFE
+    // منتقل شدند، دکمه بی‌صدا از کار نیفتد.)
+    try {
+      window.openSafetyBackups_ = openSafetyBackups_;
+      window.restoreSafetyBackup_ = restoreSafetyBackup_;
+      window.listSafetyBackups_ = listSafetyBackups_;
+    } catch (e) {}
 
     function clearAllData() {
       if (!confirm('همه داده‌ها پاک شود؟ این عمل غیرقابل بازگشت است.')) return;
@@ -5050,6 +5184,34 @@ const APP_VERSION = '5.9.5';
     applyFont();
     hideWarehouseSig();
     checkBackupReminder();
+    // هشدار پشتیبان فقط یک بار در شروع برنامه کافی نیست: کاربر ممکن است
+    // «بعداً» بزند و برنامه را ساعت‌ها باز نگه دارد، یا از حالت sleep
+    // برگردد. پس هنگام برگشتن به برنامه دوباره بررسی می‌شود (تابع خودش
+    // ارزان است و فقط یک کلید localStorage را می‌خواند).
+    try {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkBackupReminder();
+      });
+      window.addEventListener('focus', function () { checkBackupReminder(); });
+    } catch (e) {}
+
+    // ثبت خطاهای اجرایی: بی‌صدا، فقط روی همین گوشی. اگر خطایی رخ دهد،
+    // کاربر یک نوار کوچک می‌بیند و در «بررسی سلامت» متن کامل را دارد.
+    // چیزی به سرور فرستاده نمی‌شود.
+    try {
+      if (window.Errors && typeof window.Errors.install === 'function') {
+        window.Errors.install(window, function () {
+          // فقط یک بار در هر نشست هشدار می‌دهیم تا گوشی شلوغ نشود.
+          if (window.__errNoticeShown) return;
+          window.__errNoticeShown = true;
+          setTimeout(function () {
+            try {
+              toast('یک خطای اجرایی ثبت شد — «بررسی سلامت داده» را ببین', 4200);
+            } catch (e) {}
+          }, 400);
+        });
+      }
+    } catch (e) {}
     { const lc = localStorage.getItem('lastColleague'); const wc = document.getElementById('wbColleague'); if (wc && lc && !wc.value) wc.value = lc; }
     refreshItemList();
     loadSettingsToForm();
@@ -5849,6 +6011,43 @@ const APP_VERSION = '5.9.5';
     try { issues = window.Health.checkState(state) || []; }
     catch (e) { toast('بررسی انجام نشد: ' + e.message); return; }
 
+    // بررسی وضعیت پشتیبان‌گیری هم به همین گزارش اضافه می‌شود.
+    // جدا از checkState است چون ورودی‌اش state نیست. اگر این تابع در
+    // نسخه‌ای از lib/health.js نبود، بررسی داده باید همچنان کار کند.
+    try {
+      if (typeof window.Health.checkBackup === 'function') {
+        let saveFailed = false;
+        try { saveFailed = !!localStorage.getItem('setareh_last_save_failed'); } catch (e) {}
+        issues = issues.concat(window.Health.checkBackup({
+          lastBackupAt: localStorage.getItem('lastBackupAt'),
+          lastServerSendAt: localStorage.getItem('lastServerSendAt'),
+          saveFailed: saveFailed,
+          nowMs: Date.now()
+        }) || []);
+      }
+    } catch (e) { /* گزارش پشتیبان نباید کل بررسی را بشکند */ }
+
+    // خطاهای اجرایی ثبت‌شده هم در همین گزارش دیده می‌شوند؛ ولی به‌صورت
+    // جداگانه، چون «درستی داده» نیستند و شمردنشان در کنار ایرادهای داده
+    // می‌تواند گمراه‌کننده باشد.
+    let runtimeErrors = '';
+    try {
+      if (window.Errors && typeof window.Errors.count === 'function' && window.Errors.count() > 0) {
+        // رنگ متن صریح (color:var(--warn-ink)) لازم است: تست تم بررسی می‌کند که
+        // هیچ پس‌زمینه‌ی روشنی بدون رنگ متن نماند، وگرنه در تم شب ناخوانا می‌شود.
+        runtimeErrors = '<div style="margin-top:12px;padding:10px;border-radius:10px;background:#fffbeb;color:var(--warn-ink);border:1px solid #fde68a">' +
+          '<div style="font-size:12.5px;color:var(--warn-ink);margin-bottom:6px"><b>' +
+          faNum(window.Errors.count(), 0) + ' خطای اجرایی</b> روی این گوشی ثبت شده است. ' +
+          'این‌ها ایراد داده نیستند؛ یعنی برنامه جایی خطا داده. برای پیگیری، متن زیر را بفرست:</div>' +
+          '<pre id="hcErrText" style="white-space:pre-wrap;font-size:10.5px;line-height:1.7;max-height:150px;overflow:auto;margin:0;color:var(--muted);direction:ltr;text-align:left">' +
+          esc(window.Errors.format()) + '</pre>' +
+          '<div style="display:flex;gap:6px;margin-top:8px">' +
+          '<button type="button" class="btn btn-outline btn-sm" id="hcErrCopy">کپی متن خطاها</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="hcErrClear">پاک کردن فهرست</button>' +
+          '</div></div>';
+      }
+    } catch (e) { /* گزارش خطا نباید کل بررسی را بشکند */ }
+
     const sum = window.Health.summarize(issues);
     const errors = issues.filter(i => i.level === 'error');
     const warns = issues.filter(i => i.level === 'warn');
@@ -5861,12 +6060,12 @@ const APP_VERSION = '5.9.5';
       ? '<div style="background:#f0fdf4;border:1px solid #bbf7d0;color: var(--ok-ink);border-radius:10px;padding:12px;font-size:13px;text-align:center">' +
         '✅ هیچ ایرادی پیدا نشد.<br><span style="font-size:12px">' + faNum((state.items || []).length, 0) + ' کالا · ' +
         faNum((state.waybills || []).length, 0) + ' حواله · ' + faNum((state.incomings || []).length, 0) + ' رسید ورودی · ' +
-        faNum((state.returns || []).length, 0) + ' برگشتی بررسی شد.</span></div>'
+        faNum((state.returns || []).length, 0) + ' برگشتی · پشتیبان‌گیری بررسی شد.</span></div>' + runtimeErrors
       : '<div style="font-size:13px;margin-bottom:8px">' +
         (errors.length ? '<b style="color:var(--danger-ink)">' + faNum(errors.length, 0) + ' خطا</b>' : '') +
         (errors.length && warns.length ? ' · ' : '') +
         (warns.length ? '<b style="color:var(--warn-ink)">' + faNum(warns.length, 0) + ' هشدار</b>' : '') + '</div>' +
-        errors.map(rowHtml).join('') + warns.map(rowHtml).join('');
+        errors.map(rowHtml).join('') + warns.map(rowHtml).join('') + runtimeErrors;
 
     const ov = document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100010;display:flex;align-items:flex-end;justify-content:center';
@@ -5879,6 +6078,36 @@ const APP_VERSION = '5.9.5';
     document.body.appendChild(ov);
     ov.querySelector('#hcClose').onclick = () => ov.remove();
     ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+
+    // دکمه‌های بخش خطاهای اجرایی (اگر آن بخش ساخته شده باشد)
+    const copyBtn = ov.querySelector('#hcErrCopy');
+    if (copyBtn) copyBtn.onclick = async () => {
+      const txt = (window.Errors && window.Errors.format) ? window.Errors.format() : '';
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast('متن خطاها کپی شد ✅');
+      } catch (e) {
+        // روی بعضی مرورگرها/حالت‌ها clipboard در دسترس نیست؛ انتخاب متن
+        // به کاربر اجازه می‌دهد دستی کپی کند.
+        try {
+          const pre = ov.querySelector('#hcErrText');
+          const r = document.createRange();
+          r.selectNodeContents(pre);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(r);
+          toast('متن انتخاب شد — با نگه‌داشتن انگشت کپی کن');
+        } catch (e2) { toast('کپی ممکن نشد'); }
+      }
+    };
+    const clearBtn = ov.querySelector('#hcErrClear');
+    if (clearBtn) clearBtn.onclick = () => {
+      if (!confirm('فهرست خطاهای ثبت‌شده پاک شود؟ (اطلاعات انبار دست نمی‌خورد)')) return;
+      try { if (window.Errors && window.Errors.clear) window.Errors.clear(); } catch (e) {}
+      toast('فهرست خطاها پاک شد');
+      ov.remove();
+    };
   };
 
   window.saveWaybill = function () {

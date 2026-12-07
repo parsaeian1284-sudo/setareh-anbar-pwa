@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v5.9.5';
+const CACHE = 'setareh-anbar-v5.9.6';
 const FILES = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const FILES = [
   './lib/calc.js',
   './lib/backup.js',
   './lib/health.js',
+  './lib/errors.js',
   './scanner.js',
   './html5-qrcode.min.js',
   './logo.js',

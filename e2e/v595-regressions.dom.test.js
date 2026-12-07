@@ -442,17 +442,17 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 5.9.5 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 5.9.6 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '5.9.5');
+  assert.strictEqual(pkg.version, '5.9.6');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v5.9.5') !== -1, man.description);
+  assert.ok(man.description.indexOf('v5.9.6') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '5.9.5'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '5.9.6'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v5.9.5') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v5.9.6') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 5.9.5') !== -1, 'برچسب نسخه در صفحه باید 5.9.5 باشد');
+  assert.ok(html.indexOf('نسخه 5.9.6') !== -1, 'برچسب نسخه در صفحه باید 5.9.6 باشد');
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
@@ -829,13 +829,133 @@ test('همگام‌سازی ابری: بدون تأیید کاربر روی نس
 
 /* ---------- ۱۵) بررسی سلامت داده: مسیر کاربر ---------- */
 
-test('بررسی سلامت: با داده‌ی سالم گزارش «بدون ایراد» می‌دهد', async () => {
+test('بررسی سلامت: با داده‌ی سالم و پشتیبان تازه گزارش «بدون ایراد» می‌دهد', async () => {
   const { window } = await bootPage(seed());
+  // v5.9.6: بررسی سلامت حالا وضعیت پشتیبان‌گیری را هم می‌سنجد. برای
+  // «سالم» بودن، پشتیبان و ارسال به سرور باید تازه باشند.
+  const nowMs = String(Date.now());
+  window.localStorage.setItem('lastBackupAt', nowMs);
+  window.localStorage.setItem('lastServerSendAt', nowMs);
   window.runHealthCheck_();
   const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#hcClose'));
   assert.ok(ov, 'پنجره‌ی بررسی سلامت باز نشد');
   assert.ok(/هیچ ایرادی پیدا نشد/.test(ov.textContent), 'گزارش سالم نبود: ' + ov.textContent.slice(0, 120));
   ov.querySelector('#hcClose').click();
+});
+
+test('بررسی سلامت: داده‌ی سالم ولی پشتیبان کهنه، هشدار می‌دهد (نه «بدون ایراد»)', async () => {
+  const { window } = await bootPage(seed());
+  // هیچ پشتیبانی گرفته نشده: باید هشدار بیاید، نه پیام سبز.
+  // این همان شکافی است که v5.9.6 پر کرد: قبلاً گزارش می‌گفت «هیچ ایرادی
+  // پیدا نشد» در حالی که بنر «وقت پشتیبان است» بالای صفحه دیده می‌شد.
+  window.localStorage.removeItem('lastBackupAt');
+  window.localStorage.removeItem('lastServerSendAt');
+  window.runHealthCheck_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#hcClose'));
+  assert.ok(ov, 'پنجره باز نشد');
+  const txt = ov.textContent;
+  assert.ok(!/هیچ ایرادی پیدا نشد/.test(txt), 'گزارش نباید «بدون ایراد» بگوید: ' + txt.slice(0, 200));
+  assert.ok(/پشتیبان/.test(txt), 'هشدار پشتیبان دیده نشد: ' + txt.slice(0, 250));
+  ov.querySelector('#hcClose').click();
+});
+
+test('بررسی سلامت: خطاهای اجرایی ثبت‌شده را جدا از ایراد داده نشان می‌دهد', async () => {
+  const { window } = await bootPage(seed());
+  const nowMs = String(Date.now());
+  window.localStorage.setItem('lastBackupAt', nowMs);
+  window.localStorage.setItem('lastServerSendAt', nowMs);
+  window.Errors.clear();
+  window.Errors.record('error', 'خطای ساختگی برای تست');
+  window.runHealthCheck_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#hcClose'));
+  assert.ok(ov, 'پنجره باز نشد');
+  const txt = ov.textContent;
+  assert.ok(/خطای ساختگی برای تست/.test(txt), 'متن خطا در گزارش نبود: ' + txt.slice(0, 300));
+  assert.ok(/خطای اجرایی/.test(txt), 'بخش خطاهای اجرایی نبود');
+  // دکمه‌های بخش خطا باید وجود داشته باشند
+  assert.ok(ov.querySelector('#hcErrCopy'), 'دکمه‌ی کپی نبود');
+  assert.ok(ov.querySelector('#hcErrClear'), 'دکمه‌ی پاک کردن نبود');
+  window.Errors.clear();
+  ov.querySelector('#hcClose').click();
+});
+
+/* ---------- ۱۶) بازیابی پشتیبان خودکار (v5.9.6) ---------- */
+
+test('بازیابی خودکار: فهرست پشتیبان‌ها تازه‌ترین را اول نشان می‌دهد', async () => {
+  const { window } = await bootPage(seed());
+  const snap = JSON.stringify({ items: [], waybills: [], incomings: [], returns: [] });
+  window.localStorage.setItem('setareh_backup_before_pull_2026-12-01T08-00-00', snap);
+  window.localStorage.setItem('setareh_backup_before_pull_2026-12-07T19-30-00', snap);
+  window.openSafetyBackups_();
+
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#safetyClose'));
+  assert.ok(ov, 'پنجره‌ی بازیابی خودکار باز نشد');
+  const rows = [...ov.querySelectorAll('[data-safety]')];
+  assert.strictEqual(rows.length, 2, 'باید دو پشتیبان نشان داده شود');
+  assert.ok(rows[0].getAttribute('data-safety').indexOf('2026-12-07') !== -1, 'تازه‌ترین باید اول باشد');
+  assert.ok(/قبل از دریافت از سرور/.test(ov.textContent), 'برچسب نوع پشتیبان دیده نشد');
+  ov.querySelector('#safetyClose').click();
+});
+
+test('بازیابی خودکار: داده را واقعاً برمی‌گرداند و از وضعیت فعلی هم پشتیبان می‌سازد', async () => {
+  const { window } = await bootPage(seed());
+  const snap = {
+    items: [{ id: 'zz', code: 'ZZ-1', name: 'کاشی نشانه‌گذاری‌شده', size: '60×60', grade: '1', stockM2: 7, m2PerCarton: 1.44 }],
+    waybills: [], incomings: [], returns: []
+  };
+  window.localStorage.setItem('setareh_backup_before_pull_2026-12-07T19-00-00', JSON.stringify(snap));
+
+  window.openSafetyBackups_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#safetyClose'));
+  assert.ok(ov, 'پنجره باز نشد');
+  const btn = ov.querySelector('[data-safety]');
+  assert.ok(btn, 'دکمه‌ی بازیابی نبود');
+  btn.click();
+
+  const after = readState(window);
+  assert.strictEqual(after.items.length, 1, 'باید داده‌ی پشتیبان جایگزین شود');
+  assert.strictEqual(after.items[0].code, 'ZZ-1');
+
+  // بازگشت از بازگشت: از وضعیت فعلی هم باید پشتیبان ساخته شده باشد
+  const keys = Object.keys(window.localStorage);
+  assert.ok(keys.some(k => k.indexOf('setareh_backup_before_restore_') === 0),
+    'پشتیبان از وضعیت پیش از بازیابی ساخته نشد: ' + keys.join(','));
+
+  // و پنجره باید بسته شده باشد
+  const stillOpen = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#safetyClose'));
+  assert.ok(!stillOpen, 'پنجره پس از بازیابی موفق باید بسته شود');
+});
+
+test('بازیابی خودکار: پشتیبان خراب داده را عوض نمی‌کند', async () => {
+  const { window } = await bootPage(seed());
+  const before = JSON.stringify(readState(window));
+  window.localStorage.setItem('setareh_backup_before_pull_2026-12-07T19-00-00', '{این JSON نیست');
+  window.openSafetyBackups_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#safetyClose'));
+  const btn = ov.querySelector('[data-safety]');
+  btn.click();
+  assert.strictEqual(JSON.stringify(readState(window)), before, 'پشتیبان خراب نباید داده را تغییر دهد');
+});
+
+test('بازیابی خودکار: پشتیبان با ساختار ناسازگار رد می‌شود', async () => {
+  const { window } = await bootPage(seed());
+  const before = JSON.stringify(readState(window));
+  // items و waybills آرایه نیستند → ساختار ناسازگار
+  window.localStorage.setItem('setareh_backup_before_pull_2026-12-07T19-00-00', JSON.stringify({ foo: 'bar' }));
+  window.openSafetyBackups_();
+  const ov = [...window.document.body.children].find(el => el.querySelector && el.querySelector('#safetyClose'));
+  ov.querySelector('[data-safety]').click();
+  assert.strictEqual(JSON.stringify(readState(window)), before, 'ساختار ناسازگار نباید اعمال شود');
+});
+
+test('بازیابی خودکار: کلید غیرمجاز به هیچ‌وجه بازیابی نمی‌شود', async () => {
+  const { window } = await bootPage(seed());
+  const before = JSON.stringify(readState(window));
+  // کلید واقعی داده نباید با این مسیر خوانده شود
+  window.localStorage.setItem('setareh_v5_evil', JSON.stringify({ items: [], waybills: [] }));
+  const ok = window.restoreSafetyBackup_('setareh_v5');
+  assert.strictEqual(ok, false, 'کلید غیرمجاز باید رد شود');
+  assert.strictEqual(JSON.stringify(readState(window)), before, 'داده نباید تغییر کند');
 });
 
 test('بررسی سلامت: داده‌ی خراب را نشان می‌دهد و هیچ چیزی را تغییر نمی‌دهد', async () => {
