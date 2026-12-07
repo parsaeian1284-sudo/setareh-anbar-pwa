@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#5c1210" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.5" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v5.9.5</title>
+  <title>انبار ستاره یزد · v5.9.6</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -108,7 +108,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="backupJSON()">پشتیبان بگیر</button><button class="btn btn-outline btn-sm" onclick="hideBackupBanner()">بعداً</button></div>
     </div>
     <div class="card uni-search-card">
-      <div style="display:flex;gap:6px"><input id="uniSearch" placeholder="جستجو: کالا، کد، سایز، مشتری، شماره حواله، همکار" oninput="runUniSearch()" style="flex:1" /><button type="button" class="btn btn-outline btn-sm" onclick="openScanner()" title="اسکن بارکد کالا">📷</button><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('uniSearch', runUniSearch)">🎤</button></div>
+      <div style="display:flex;gap:6px"><input id="uniSearch" placeholder="جستجو: کالا، کد، سایز، مشتری، شماره حواله، همکار" oninput="runUniSearch()" style="flex:1" /><button type="button" class="btn btn-outline btn-sm" onclick="openScanner()" title="اسکن بارکد کالا">📷</button><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('uniSearch', runUniSearch)" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div>
       <div id="uniResults" style="margin-top:8px"></div>
     </div>
     <div class="tab-content active" id="tab-inventory">
@@ -130,7 +130,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
           <div><label>تاریخ ورود</label><input id="inDate" type="date" onchange="updateInDateLabel()" /><div id="inDateLabel" style="font-size:12px;color:var(--brand-ink);font-weight:600"></div></div>
         </div>
         <div class="row">
-          <div><label>شرکت / تأمین‌کننده</label><div style="display:flex;gap:6px"><input id="inSupplier" placeholder="مثلاً کاشی ستاره" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('inSupplier')">🎤</button></div></div>
+          <div><label>شرکت / تأمین‌کننده</label><div style="display:flex;gap:6px"><input id="inSupplier" placeholder="مثلاً کاشی ستاره" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('inSupplier')" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div></div>
           <div><label>راننده و ماشین (رسید ورودی)</label><input id="inDriver" placeholder="نام راننده، ماشین، پلاک" /></div>
           <div><label>توضیح</label><input id="inNotes" placeholder="اختیاری" /></div>
         </div>
@@ -175,7 +175,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       </div>
       <div class="card">
         <div class="search-bar">
-          <div style="display:flex;gap:6px"><input id="invSearch" placeholder="جستجو: کد، نام، سایز، جایگاه..." oninput="renderInventory()" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput(\'invSearch\', renderInventory)">🎤</button></div>
+          <div style="display:flex;gap:6px"><input id="invSearch" placeholder="جستجو: کد، نام، سایز، جایگاه..." oninput="renderInventory()" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput(\'invSearch\', renderInventory)" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div>
           <div class="filter-chips" id="brandFilters"></div>
           <div class="filter-chips" id="invArchiveFilters" aria-label="فیلتر بایگانی کالا"></div>
         </div>
@@ -197,6 +197,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
           <button class="btn btn-outline btn-sm" onclick="exportInventoryExcel()">خروجی اکسل موجودی</button>
           <button class="btn btn-outline btn-sm" onclick="backupJSON()">پشتیبان JSON</button>
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('restoreFile').click()">بازیابی JSON</button>
+          <button class="btn btn-outline btn-sm" onclick="openSafetyBackups_()">بازیابی خودکار</button>
           <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)" />
         </div>
       </div>
@@ -207,7 +208,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <div class="card">
         <h3>حواله خروجی جدید</h3>
         <div class="row">
-          <div><label>شماره حواله *</label><div style="display:flex;gap:6px"><input id="wbNo" placeholder="شماره یکتا" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('wbNo')">🎤</button></div></div>
+          <div><label>شماره حواله *</label><div style="display:flex;gap:6px"><input id="wbNo" placeholder="شماره یکتا" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('wbNo')" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div></div>
           <div>
             <label>تاریخ (شمسی)</label>
             <input id="wbDate" type="date" onchange="updateWbDateLabel()" />
@@ -217,11 +218,11 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
           </div>
         </div>
         <div class="row">
-          <div><label>نام مشتری *</label><div style="display:flex;gap:6px"><input id="wbCustomer" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('wbCustomer')">🎤</button></div></div>
+          <div><label>نام مشتری *</label><div style="display:flex;gap:6px"><input id="wbCustomer" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('wbCustomer')" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div></div>
           <div><label>تماس مشتری</label><input id="wbPhone" type="tel" /></div>
         </div>
         <div class="row">
-          <div><label>شهر مقصد</label><div style="display:flex;gap:6px"><input id="wbCity" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput(\'wbCity\')">🎤</button></div></div>
+          <div><label>شهر مقصد</label><div style="display:flex;gap:6px"><input id="wbCity" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput(\'wbCity\')" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div></div>
           <div><label>همکار / پخش‌کننده</label><input id="wbColleague" list="colleagueList" /></div>
         </div>
         <datalist id="colleagueList"></datalist>
@@ -647,7 +648,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <!-- فوتر داخلی برنامه -->
     <footer class="app-footer" id="appFooter">
       <div class="fbrand">✦ ستاره میبد ✦</div>
-      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.5</div>
+      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.6</div>
     </footer>
 <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -752,6 +753,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <script src="./lib/calc.js" defer></script>
   <script src="./lib/backup.js" defer></script>
   <script src="./lib/health.js" defer></script>
+  <script src="./lib/errors.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./addons.js" defer></script>
   <script src="./scanner.js" defer></script>
