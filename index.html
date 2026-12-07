@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#5c1210" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.6" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v5.9.6</title>
+  <title>انبار ستاره یزد · v5.9.7</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -88,12 +88,12 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     </div>
   </section>
 
-  <div class="header">
-    <div class="header-inner">
+  <div class="header" id="appHeader">
+    <div class="header-inner" id="appHeaderInner">
       <div class="logo-wrap">
         <div class="logo-area"><img src="./setareh-emblem-clear-512.png" alt="نشان برجسته طلایی ستاره میبد" /></div>
       </div>
-      <div class="header-title">
+      <div class="header-title" id="appHeaderTitle">
         <h1>انبار ستاره یزد</h1>
         <p class="subtitle-fa">انبار یزد</p>
       </div>
@@ -107,7 +107,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <div>وقت پشتیبان هفتگی است. اطلاعات فقط روی همین گوشی ذخیره می‌شود.</div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="backupJSON()">پشتیبان بگیر</button><button class="btn btn-outline btn-sm" onclick="hideBackupBanner()">بعداً</button></div>
     </div>
-    <div class="card uni-search-card">
+    <div class="card uni-search-card" id="uniSearchCard">
       <div style="display:flex;gap:6px"><input id="uniSearch" placeholder="جستجو: کالا، کد، سایز، مشتری، شماره حواله، همکار" oninput="runUniSearch()" style="flex:1" /><button type="button" class="btn btn-outline btn-sm" onclick="openScanner()" title="اسکن بارکد کالا">📷</button><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('uniSearch', runUniSearch)" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div>
       <div id="uniResults" style="margin-top:8px"></div>
     </div>
@@ -648,9 +648,9 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <!-- فوتر داخلی برنامه -->
     <footer class="app-footer" id="appFooter">
       <div class="fbrand">✦ ستاره میبد ✦</div>
-      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.6</div>
+      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.7</div>
     </footer>
-<nav class="bottom-nav">
+<nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span>
       <span class="nav-lbl">موجودی</span>
@@ -754,6 +754,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <script src="./lib/backup.js" defer></script>
   <script src="./lib/health.js" defer></script>
   <script src="./lib/errors.js" defer></script>
+  <script src="./lib/waybill-lines.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./addons.js" defer></script>
   <script src="./scanner.js" defer></script>

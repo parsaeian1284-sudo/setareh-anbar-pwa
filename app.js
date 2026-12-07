@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '5.9.6';
+const APP_VERSION = '5.9.7';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -1263,9 +1263,40 @@ const APP_VERSION = '5.9.6';
           '<select class="wb-unit" onchange="updateWbTotals()" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true"><option value="carton">کارتن</option><option value="m2">متراژ</option><option value="sheet">برگ</option></select>' +
         '</div>';
       const palHint = document.createElement('div'); palHint.className = 'wb-pal-hint'; palHint.style.cssText='font-size:11px;color:var(--muted);margin:2px 0 6px;flex:1 1 100%;'; row.appendChild(palHint);
+      // v5.9.7: متراژ همین ردیف، زیر خودش. قبلاً فقط «جمع» دیده می‌شد و
+      // با چند کالا معلوم نبود متراژ کارتن‌ها با نرخ کدام کالا حساب شده.
+      const lineInfo = document.createElement('div');
+      lineInfo.className = 'wb-line-info';
+      lineInfo.setAttribute('role', 'status');
+      row.appendChild(lineInfo);
       div.appendChild(row);
       updateWbTotals();
     }
+
+    // متراژ یک ردیف حواله را می‌سنجد و متن زیر ردیف را پر می‌کند.
+    // از lib/waybill-lines.js استفاده می‌کند تا منطقش تست داشته باشد؛
+    // اگر آن فایل لود نشده باشد، به محاسبه‌ی محلی برمی‌گردد.
+    function wbLineInfoHtml_(t, item) {
+      if (!t) return '';
+      // ردیف ناقص (مثلاً بدون نرخ) هم باید نمایش داده شود؛ وگرنه کاربر
+      // هیچ سرنخی ندارد که چرا این ردیف در جمع نیامد. قبلاً اینجا
+      // شرط «متراژ یا کارتن > ۰» بود و همان هشدار را می‌بلعید.
+      const hasProblem = (t.reason === 'no-rate' || t.reason === 'no-size');
+      if (!hasProblem && !(Number(t.cartons) > 0 || Number(t.m2) > 0)) return '';
+      if (t.ok) {
+        const parts = [
+          'متراژ: ' + faNum(t.m2) + ' م²',
+          'کارتن: ' + faNum(t.cartons),
+          'هر کارتن: ' + faNum(t.rate) + ' م²'
+        ];
+        return '<span class="wb-line-ok">' + parts.join(' · ') + '</span>';
+      }
+      const why = (typeof window.WaybillLines === 'object' && window.WaybillLines.attentionText)
+        ? window.WaybillLines.attentionText(t, item ? item.name : '')
+        : 'برای این کالا متراژ هر کارتن ثبت نشده؛ متراژ این ردیف حساب نشد.';
+      return '<span class="wb-line-warn">⚠️ ' + esc(why) + '</span>';
+    }
+
 
     function lineCartons(row) {
       const id = itemIdFromLabel(row.querySelector('.wb-item-select').value);
@@ -1302,12 +1333,44 @@ const APP_VERSION = '5.9.6';
 
     function updateWbTotals() {
       let totalCartons = 0, totalM2 = 0, totalWgt = 0, totalVal = 0;
+      let skippedLines = 0, lineCount = 0;
       document.querySelectorAll('#wbItems .item-row').forEach(row => {
         const id = itemIdFromLabel(row.querySelector('.wb-item-select').value);
         const c = lineCartons(row);
         const item = state.items.find(i => i.id === id);
         const hint = row.querySelector('.wb-pal-hint');
         if (hint) { const cpp = item ? Number(item.cartonsPerPallet || 0) : 0; hint.textContent = (item && c > 0 && cpp > 0) ? ('= ' + faNum(Math.floor(c / cpp), 0) + ' پالت و ' + faNum(Math.round((c - Math.floor(c / cpp) * cpp) * 100) / 100, 0) + ' کارتن (هر پالت ' + faNum(cpp, 0) + ' کارتن)') : ''; }
+
+        // --- متراژ همین ردیف (v5.9.7) ---
+        const unit = row.querySelector('.wb-unit') ? row.querySelector('.wb-unit').value : 'carton';
+        const rawVal = parseFloat(toEnNum(row.querySelector('.wb-item-cartons').value)) || 0;
+        let t;
+        if (window.WaybillLines && typeof window.WaybillLines.lineTotals === 'function') {
+          t = window.WaybillLines.lineTotals({
+            cartons: rawVal,
+            unit: unit,
+            m2PerCarton: item ? item.m2PerCarton : 0,
+            size: item ? item.size : ''
+          });
+        } else {
+          // پشتیبان: همان محاسبه، بدون ماژول
+          const rate = item ? (Number(item.m2PerCarton) || 0) : 0;
+          if (rawVal > 0 && rate > 0) {
+            const cartons = unit === 'm2' ? rawVal / rate
+              : unit === 'sheet' ? ((rawVal * sheetM2(item && item.size)) / rate)
+              : rawVal;
+            t = { ok: true, cartons: +cartons.toFixed(4), m2: +(cartons * rate).toFixed(4), rate: rate, reason: '' };
+          } else {
+            t = { ok: false, cartons: 0, m2: 0, rate: rate, reason: rawVal > 0 ? 'no-rate' : 'empty' };
+          }
+        }
+        const info = row.querySelector('.wb-line-info');
+        if (info) info.innerHTML = wbLineInfoHtml_(t, item);
+        if (rawVal > 0) {
+          lineCount++;
+          if (!t.ok) skippedLines++;
+        }
+
         if (item && c > 0) {
           totalCartons += c;
           totalM2 += c * (item.m2PerCarton || 0);
@@ -1315,11 +1378,18 @@ const APP_VERSION = '5.9.6';
           totalVal += c * (item.m2PerCarton || 0) * (item.valuePerM2 || 0);
         }
       });
+      // اگر ردیفی حساب نشده، جمع «کامل نیست» و کاربر باید بداند چرا.
+      // قبلاً جمع بی‌صدا کوچک‌تر می‌شد و کسی نمی‌فهمید.
+      const warnNote = skippedLines > 0
+        ? '<div class="wb-sum-warn" role="alert">⚠️ ' + faNum(skippedLines, 0) + ' ردیف بی‌متراژ در جمع نیامد — جمع زیر کامل نیست. برای آن کالا «متراژ هر کارتن» را در انبار ثبت کنید.</div>'
+        : '';
       document.getElementById('wbTotals').innerHTML =
         '<div class="stat"><div class="val">' + faNum(totalCartons, 0) + '</div><div class="lbl">کارتن</div></div>' +
-        '<div class="stat"><div class="val">' + faNum(totalM2) + '</div><div class="lbl">متر مربع</div></div>' +
+        '<div class="stat"><div class="val">' + faNum(totalM2) + '</div><div class="lbl">متر مربع' + (skippedLines > 0 ? ' (ناقص)' : '') + '</div></div>' +
         '<div class="stat"><div class="val">' + faNum(totalWgt) + '</div><div class="lbl">کیلوگرم</div></div>' +
-        '<div class="stat"><div class="val">' + faNum(totalVal) + '</div><div class="lbl">ارزش تقریبی (جمع)</div></div>';
+        '<div class="stat"><div class="val">' + faNum(totalVal) + '</div><div class="lbl">ارزش تقریبی (جمع)</div></div>' +
+        (lineCount > 1 ? '<div class="stat" style="grid-column:1/-1"><div class="lbl">' + faNum(lineCount, 0) + ' ردیف کالا</div></div>' : '') +
+        warnNote;
     }
 
     function waybillReturnTotals_(sale) {

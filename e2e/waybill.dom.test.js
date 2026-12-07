@@ -40,7 +40,7 @@ function bootApp(seedState) {
   window.requestAnimationFrame = () => 0;
 
   window.localStorage.setItem('setareh_v5', JSON.stringify(seedState));
-  ['lib/calc.js', 'lib/backup.js', 'lib/health.js'].forEach(function (rel) {
+  ['lib/calc.js', 'lib/backup.js', 'lib/health.js', 'lib/errors.js', 'lib/waybill-lines.js'].forEach(function (rel) {
     const f = path.join(ROOT, rel);
     if (fs.existsSync(f)) window.eval(fs.readFileSync(f, 'utf8'));
   });
@@ -444,6 +444,88 @@ test('بررسی سلامت داده: روی داده‌ی سالم چیزی پ�
   b.window.runHealthCheck_();
   assert.ok(b.window.document.body.textContent.indexOf('بررسی سلامت داده') !== -1, 'کادر گزارش باز نشد');
   b.window.close();
+});
+
+/* ---------- v5.9.7: متراژ هر ردیف حواله ---------- */
+
+test('حواله: هر ردیف متراژ خودش را نشان می‌دهد (نه فقط جمع)', () => {
+  const a = { id: 'i1', code: 'ST1', name: 'آبادیس', size: '60×60', grade: '1', stockM2: 100, m2PerCarton: 1.44 };
+  const b = { id: 'i2', code: 'ST2', name: 'کوچک', size: '30×30', grade: '1', stockM2: 100, m2PerCarton: 0.36 };
+  const { window } = bootApp(seed([a, b]));
+  const doc = window.document;
+
+  // ردیف اول
+  window.addWaybillItemRow();
+  let rows = doc.querySelectorAll('#wbItems .item-row');
+  rows[0].querySelector('.wb-item-select').value = window.itemLabel(a);
+  rows[0].querySelector('.wb-item-cartons').value = '5';
+  window.updateWbTotals();
+
+  // ردیف دوم — همین جاست که کاربر گم می‌شد
+  window.addWaybillItemRow();
+  rows = doc.querySelectorAll('#wbItems .item-row');
+  assert.strictEqual(rows.length, 2, 'باید دو ردیف باشد');
+  rows[1].querySelector('.wb-item-select').value = window.itemLabel(b);
+  rows[1].querySelector('.wb-item-cartons').value = '3';
+  window.updateWbTotals();
+
+  const info1 = rows[0].querySelector('.wb-line-info').textContent;
+  const info2 = rows[1].querySelector('.wb-line-info').textContent;
+
+  // ۵ × ۱٫۴۴ = ۷٫۲   و   ۳ × ۰٫۳۶ = ۱٫۰۸
+  assert.ok(/۷٫۲|7\.2/.test(info1), 'متراژ ردیف اول نباید ۷٫۲ باشد: ' + info1);
+  assert.ok(/۱٫۰۸|1\.08/.test(info2), 'متراژ ردیف دوم نباید ۱٫۰۸ باشد: ' + info2);
+  // و دو ردیف عدد یکسان نشان ندهند
+  assert.notStrictEqual(info1, info2, 'متراژ دو ردیف یکسان نشان داده شد');
+
+  window.close();
+});
+
+test('حواله: کالای بدون نرخ، هشدار می‌گیرد و جمع «ناقص» علامت می‌خورد', () => {
+  const ok = { id: 'i1', code: 'ST1', name: 'سالم', size: '60×60', grade: '1', stockM2: 100, m2PerCarton: 1.44 };
+  const noRate = { id: 'i2', code: 'ST2', name: 'بی‌نرخ', size: '60×60', grade: '1', stockM2: 100, m2PerCarton: 0 };
+  const { window } = bootApp(seed([ok, noRate]));
+  const doc = window.document;
+
+  window.addWaybillItemRow();
+  let rows = doc.querySelectorAll('#wbItems .item-row');
+  rows[0].querySelector('.wb-item-select').value = window.itemLabel(ok);
+  rows[0].querySelector('.wb-item-cartons').value = '5';
+
+  window.addWaybillItemRow();
+  rows = doc.querySelectorAll('#wbItems .item-row');
+  rows[1].querySelector('.wb-item-select').value = window.itemLabel(noRate);
+  rows[1].querySelector('.wb-item-cartons').value = '3';
+  window.updateWbTotals();
+
+  const warn = rows[1].querySelector('.wb-line-warn');
+  assert.ok(warn, 'ردیف بی‌نرخ باید هشدار بدهد: ' + rows[1].textContent.slice(0, 200));
+  assert.ok(/متراژ هر کارتن/.test(warn.textContent), 'متن هشدار گویا نیست: ' + warn.textContent);
+
+  const totals = doc.getElementById('wbTotals').textContent;
+  assert.ok(/ناقص/.test(totals), 'جمع باید «ناقص» علامت بخورد: ' + totals);
+  assert.ok(/در جمع نیامد/.test(totals), 'باید بگوید چند ردیف در جمع نیامد: ' + totals);
+
+  window.close();
+});
+
+test('حواله: واحد «متر مربع» هم متراژ همان ردیف را درست نشان می‌دهد', () => {
+  const a = { id: 'i1', code: 'ST1', name: 'آبادیس', size: '60×60', grade: '1', stockM2: 100, m2PerCarton: 1.44 };
+  const { window } = bootApp(seed([a]));
+  const doc = window.document;
+  window.addWaybillItemRow();
+  const row = doc.querySelector('#wbItems .item-row');
+  row.querySelector('.wb-item-select').value = window.itemLabel(a);
+  row.querySelector('.wb-item-cartons').value = '7.2';
+  const sel = row.querySelector('.wb-unit');
+  sel.value = 'm2';
+  window.updateWbTotals();
+
+  const info = row.querySelector('.wb-line-info').textContent;
+  // ۷٫۲ متر ÷ ۱٫۴۴ = ۵ کارتن
+  assert.ok(/۵|5/.test(info), 'کارتن محاسبه‌شده نباید ۵ باشد: ' + info);
+  assert.ok(/۷٫۲|7\.2/.test(info), 'متراژ باید ۷٫۲ باشد: ' + info);
+  window.close();
 });
 
 // jsdom هندل‌های باز نگه می‌دارد؛ پس از پایان تست‌ها پروسه را تمیز می‌بندیم

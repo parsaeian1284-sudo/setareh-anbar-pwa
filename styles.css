@@ -3178,3 +3178,297 @@ body.theme-dark .ds-tool { color: #e9cd7c; }
   object-fit: contain !important;
   filter: none;
 }
+
+/* ============================================================
+   v5.9.7 — متراژ هر ردیف حواله
+   کاربر گزارش کرد: با چند کالا در یک حواله، فقط «جمع» دیده می‌شد و
+   معلوم نبود متراژ کارتن‌ها با نرخ کدام کالا حساب شده است.
+   حالا زیر هر ردیف، متراژ همان ردیف نوشته می‌شود.
+   ============================================================ */
+.wb-line-info {
+  flex: 1 1 100%;
+  font-size: 11.5px;
+  line-height: 1.8;
+  margin: 0 0 8px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border-inline-start: 3px solid transparent;
+}
+.wb-line-info:empty { display: none; }
+/* ردیف سالم: پس‌زمینه ملایم سبز و متن تیره با کنتراست کافی */
+.wb-line-info:has(.wb-line-ok) {
+  background: #f0fdf4;
+  border-inline-start-color: #16a34a;
+  color: #14532d;
+}
+/* ردیف ناقص: زرد هشدار */
+.wb-line-info:has(.wb-line-warn) {
+  background: #fffbeb;
+  border-inline-start-color: #d97706;
+  color: #78350f;
+}
+.wb-line-ok { font-variant-numeric: tabular-nums; }
+.wb-line-warn { font-weight: 600; }
+
+/* هشدار «جمع کامل نیست» — تمام عرض بالای کارت‌های جمع */
+.wb-sum-warn {
+  grid-column: 1 / -1;
+  background: #fffbeb;
+  color: #78350f;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-top: 6px;
+}
+
+/* در تم شب: همان زمینه‌های روشن، ولی متن روشن برای خوانایی */
+body.theme-dark .wb-line-info:has(.wb-line-ok) {
+  background: #0f2a1e !important;
+  color: #86efac !important;
+  border-inline-start-color: #22c55e !important;
+}
+body.theme-dark .wb-line-info:has(.wb-line-warn) {
+  background: #2a2312 !important;
+  color: #fcd34d !important;
+  border-inline-start-color: #d97706 !important;
+}
+body.theme-dark .wb-sum-warn {
+  background: #2a2312 !important;
+  color: #fcd34d !important;
+  border-color: #5c4a1a !important;
+}
+
+/* ============================================================
+   v5.9.7 — تم شب زغالی با ترکیب فسفری
+   درخواست کاربر: «تم شب که قرمز هست دوست ندارم؛ زغالی خوشگل با
+   ترکیب فسفری». این بلوک آخرِ فایل است، پس همهٔ بلوک‌های قرمز
+   قبلی را بازنویسی می‌کند (بدون پاک کردن آن‌ها، تا تاریخچه بماند).
+   کنتراست متن‌ها روی زمینهٔ زغالی سنجیده شده است.
+   ============================================================ */
+body.theme-dark {
+  /* تنکه‌های زغالی: نه سیاه مطلق، نه قهوه‌ای */
+  --char-0: #0c0f0e;
+  --char-1: #121615;
+  --char-2: #181d1c;
+  --char-3: #1f2523;
+  --char-4: #2a312e;
+  /* سبز فسفری */
+  --phos: #7dffb2;
+  --phos-soft: #b8ffd4;
+  --phos-dim: #4fd68d;
+  --phos-glow: rgba(125, 255, 178, 0.28);
+  /* رنگ‌های معنایی، بازخوانی‌شده روی زغال */
+  --ok-ink: #7dffb2;
+  --brand-ink: #b8ffd4;
+  --danger-ink: #ff9d9d;
+  --warn-ink: #ffd479;
+  --gold-ink: #ffd479;
+
+  background: var(--char-0) !important;
+  color: #e3ebe7 !important;
+}
+
+/* ---- زمینهٔ اصلی با هالهٔ ملایم فسفری ---- */
+body.theme-dark,
+body.theme-dark .main {
+  background:
+    radial-gradient(ellipse 900px 500px at 50% -10%, rgba(79, 214, 141, 0.10) 0%, transparent 62%),
+    linear-gradient(180deg, #101413 0%, #0c0f0e 55%, #080a09 100%) !important;
+  color: #e3ebe7 !important;
+}
+
+/* ---- سربرگ: زغال با خط فسفری، نه قرمز ---- */
+body.theme-dark .header,
+body.theme-dark header {
+  background: linear-gradient(165deg, #1c2321 0%, #141918 48%, #0e1211 100%) !important;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(125, 255, 178, 0.14) !important;
+  border-bottom: 1px solid rgba(125, 255, 178, 0.14) !important;
+}
+body.theme-dark .header::after {
+  background: linear-gradient(90deg, transparent, rgba(125,255,178,.15) 20%, var(--phos) 50%, rgba(125,255,178,.15) 80%, transparent) !important;
+  height: 2px !important;
+  opacity: 0.85;
+}
+body.theme-dark .header-title h1 { color: #eef7f2 !important; text-shadow: 0 2px 10px rgba(0,0,0,.55); }
+body.theme-dark .header-title .subtitle-fa,
+body.theme-dark .header-title p { color: var(--phos-soft) !important; }
+
+/* ---- کارت‌ها ---- */
+body.theme-dark .card,
+body.theme-dark .stat,
+body.theme-dark .msg,
+body.theme-dark #cloudPanel,
+body.theme-dark .tq-card {
+  background: var(--char-2) !important;
+  color: #dde7e2 !important;
+  border-color: rgba(125, 255, 178, 0.13) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42) !important;
+}
+body.theme-dark .card:hover { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(125,255,178,.10) !important; }
+body.theme-dark .card h3 { color: var(--phos-soft) !important; }
+
+/* ---- ورودی‌ها ---- */
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea {
+  background: var(--char-1) !important;
+  color: #e8f1ec !important;
+  border-color: #2f3a36 !important;
+}
+body.theme-dark input:focus,
+body.theme-dark select:focus,
+body.theme-dark textarea:focus {
+  outline: none !important;
+  border-color: var(--phos-dim) !important;
+  box-shadow: 0 0 0 3px rgba(125, 255, 178, 0.14) !important;
+}
+body.theme-dark ::placeholder { color: #6b7a74 !important; }
+body.theme-dark input[type="checkbox"],
+body.theme-dark input[type="radio"] { accent-color: var(--phos-dim); }
+
+/* ---- ناوبری ---- */
+body.theme-dark .bottom-nav,
+body.theme-dark .nav-bar {
+  background: var(--char-1) !important;
+  border-color: rgba(125, 255, 178, 0.12) !important;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.5) !important;
+}
+body.theme-dark .nav-btn { color: #96a8a1 !important; }
+body.theme-dark .nav-btn.active {
+  color: var(--phos) !important;
+  background: rgba(125, 255, 178, 0.09) !important;
+  font-weight: 700;
+}
+
+/* ---- دکمه‌ها ---- */
+body.theme-dark .btn-primary {
+  background: linear-gradient(160deg, var(--phos-dim), #2fa86a) !important;
+  color: #06120c !important;
+  border: none !important;
+  font-weight: 700;
+  box-shadow: 0 3px 12px var(--phos-glow) !important;
+}
+body.theme-dark .btn-primary:active { filter: brightness(.94); }
+body.theme-dark .btn-outline {
+  background: transparent !important;
+  color: var(--phos-soft) !important;
+  border-color: rgba(125, 255, 178, 0.30) !important;
+}
+body.theme-dark .btn-outline:hover { background: rgba(125, 255, 178, 0.08) !important; }
+body.theme-dark .btn-danger { background: #7f1d1d !important; color: #ffd7d7 !important; }
+body.theme-dark .btn-gold { background: var(--phos) !important; color: #06120c !important; }
+
+/* ---- جدول‌ها ---- */
+body.theme-dark table { background: var(--char-2) !important; }
+body.theme-dark th {
+  background: linear-gradient(180deg, #232b28, #1a201e) !important;
+  color: var(--phos) !important;
+  border-color: rgba(125,255,178,.18) !important;
+}
+body.theme-dark td { border-color: #262e2b !important; color: #dae5df !important; }
+body.theme-dark tr:nth-child(even) td { background: rgba(255, 255, 255, 0.017) !important; }
+
+/* ---- چیپ‌ها ---- */
+body.theme-dark .chip { background: var(--char-3) !important; color: #c9d6d0 !important; border-color: #33403b !important; }
+body.theme-dark .chip.active {
+  background: rgba(125, 255, 178, 0.16) !important;
+  color: var(--phos) !important;
+  border-color: var(--phos-dim) !important;
+}
+
+/* ---- متن‌های کم‌رنگ و حالت خالی ---- */
+body.theme-dark .empty,
+body.theme-dark .muted,
+body.theme-dark .inv-swipe-hint { color: #8b9c95 !important; }
+
+/* ---- نوارهای وضعیت ---- */
+body.theme-dark .load-bar { background: var(--char-3) !important; }
+body.theme-dark .voice-hint { background: var(--char-2) !important; border-color: rgba(125,255,178,.16) !important; }
+body.theme-dark #backupStatus,
+body.theme-dark .backup-banner {
+  background: var(--char-2) !important;
+  color: #dde7e2 !important;
+  border-color: rgba(125,255,178,.16) !important;
+}
+body.theme-dark #backupStatus h3,
+body.theme-dark .backup-banner h3 {
+  background: var(--char-3) !important;
+  color: var(--phos-soft) !important;
+  border-bottom-color: var(--phos-dim) !important;
+}
+
+/* ---- پنل ابری ---- */
+body.theme-dark #cloudLoginBtn,
+body.theme-dark #cloudPullBtn { background: #2fa86a !important; color: #06120c !important; font-weight: 700; }
+body.theme-dark #cloudPushBtn { background: var(--phos-dim) !important; color: #06120c !important; font-weight: 700; }
+body.theme-dark #cloudLogoutBtn { background: var(--char-3) !important; color: #c9d6d0 !important; }
+
+/* ---- توست و مودال‌ها ---- */
+body.theme-dark #toast {
+  background: #1c2422 !important;
+  color: var(--phos-soft) !important;
+  border: 1px solid rgba(125, 255, 178, 0.26) !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ---- لوگو: درخشش فسفری جای طلاییِ قرمز-محور ---- */
+body.theme-dark .logo-area img {
+  filter:
+    drop-shadow(0 1px 0 rgba(220, 255, 236, 0.35))
+    drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 14px rgba(125, 255, 178, 0.34)) !important;
+}
+
+/* ============================================================
+   v5.9.7 — لوگوی «اول اول» بدون قاب، هم‌رنگ زمینه
+   درخواست کاربر: قاب دور لوگو نباشد و زمینه‌اش با زمینهٔ اصلی یکی شود.
+   نکتهٔ فنی: خودِ PNG شفاف است، ولی چند بلوک قدیمی به .logo-area
+   پس‌زمینه و حاشیه می‌دادند (آخرین‌شان background:transparent بود).
+   اینجا همهٔ آن‌ها یک‌جا و به‌صورت صریح خنثی می‌شوند.
+   ============================================================ */
+.logo-wrap {
+  gap: 0 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.logo-area,
+.logo-area:hover {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  transform: none !important;
+  filter: none !important;
+}
+.logo-area img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* بلند شدن درخشش فویل قدیمی: دیگر لازم نیست و روی زمینهٔ شفاف
+     یک نوار روشن مصنوعی روی نشان می‌انداخت. */
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+/* نوار فویل متحرک (v5.6.5) روی نشان حذف می‌شود — با «بدون قاب» جور نیست */
+.logo-area::after { display: none !important; content: none !important; animation: none !important; }
+
+/* در تم روشن: نشان با زمینه یکی می‌شود، فقط سایهٔ ملایم برای جداشدن */
+body:not(.theme-dark) .logo-area img {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22)) !important;
+}
+
+/* در تم شب زغالی: درخشش فسفری */
+body.theme-dark .logo-area img {
+  filter:
+    drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 12px rgba(125, 255, 178, 0.30)) !important;
+}
