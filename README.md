@@ -13,7 +13,7 @@ npm run serve          # http://localhost:8080
 
 ```bash
 npm run verify         # بررسی syntax + تست‌های واحد (بدون هیچ وابستگی)
-npm test               # تست‌های واحد: کل پوشه‌ی test/ — ۲۰۰ تست
+npm test               # تست‌های واحد: کل پوشه‌ی test/ — ۲۰۴ تست
 npm install            # فقط برای تست‌های انتها-به-انتها (jsdom)
 npm run test:e2e       # تست‌های e2e: کل پوشه‌ی e2e/ — ۱۱۶ تست
 npm run verify:all     # همه‌ی موارد بالا
@@ -86,7 +86,7 @@ npm run verify:all     # همه‌ی موارد بالا
 
 ## وضعیت فعلی (v5.9.8)
 
-- تست واحد: **۲۰۰** در `test/` (calc، backup، health، health-review، health-backup، errors، safety-backup، waybill-lines، ids، theme، theme-contrast، edit-math، migrations، sw-offline، readme).
+- تست واحد: **۲۰۴** در `test/` (calc، backup، health، health-review، health-backup، errors، safety-backup، waybill-lines، ids، theme، theme-contrast، edit-math، migrations، sw-offline، readme).
 - تست انتها-به-انتها: **۱۱۶** در `e2e/` (حواله، محاسبات، ارقام، آیکون، گزارش، مقیاس، و ۴۷ رگرسیون).
 - `app.js` یک اسکریپت سراسری بزرگ است (تابع‌های سراسری، بدون ماژول). منطق خالص به `lib/` منتقل می‌شود و همان‌جا تست دارد؛ ادامهٔ این مسیر پیشنهاد می‌شود.
 - تم شب زغالی-فسفری است. کنتراست همهٔ جفت‌های رنگی در `test/theme-contrast.test.js` سنجیده می‌شود.

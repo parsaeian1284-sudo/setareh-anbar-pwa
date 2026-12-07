@@ -97,3 +97,78 @@ test('درخواست غیر GET و cross-origin اصلاً مدیریت نمی�
   const cross = await runSW({ url: 'https://cdn.example.com/lib.js', mode: 'no-cors' });
   assert.strictEqual(cross.kind, undefined, 'درخواست cross-origin نباید intercepted شود');
 });
+
+// ------------------------------------------------------------
+// ۶) ناوبری آفلاین با query نباید صفحه‌ی سفید بدهد
+// ------------------------------------------------------------
+// لینک‌های «ببین/اشتراک» به شکل ./index.html?share=… باز می‌شوند. آفلاین،
+// کش با کلیدِ بدون query جواب می‌دهد؛ ولی اگر مسیر fallback اشتباه باشد
+// کاربر صفحه‌ی خطای مرورگر می‌بیند.
+test('ناوبری آفلاین با query باید پوسته را برگرداند', async () => {
+  const r = await runSW({
+    url: 'http://localhost/index.html?share=abc123',
+    mode: 'navigate'
+  });
+  assert.strictEqual(r.kind, 'shell-html', 'باید پوسته بیاید، نه رد شدن');
+});
+
+test('دارایی آفلاین با query پوسته تحویل نمی‌گیرد (کنترل منفی)', async () => {
+  const r = await runSW({
+    url: 'http://localhost/lib/calc.js?x=1',
+    mode: 'no-cors'
+  });
+  assert.strictEqual(r.rejected, true, 'JS نباید HTML بگیرد');
+});
+
+// ------------------------------------------------------------
+// ۷) کش نشدن درخواست‌های دارای query
+// ------------------------------------------------------------
+test('درخواست دارای query در کش ذخیره نمی‌شود (کش با هر نسخه پر نشود)', async () => {
+  const puts = [];
+  const r = await runSWWithPuts({ url: 'http://localhost/index.html?share=abc123' }, puts);
+  assert.ok(r.response, 'پاسخ باید برگردد');
+  assert.deepStrictEqual(puts, [], 'هیچ چیز نباید در کش نوشته شود؛ ولی شد: ' + JSON.stringify(puts));
+});
+
+test('درخواست بدون query همچنان در کش ذخیره می‌شود (کنترل منفی)', async () => {
+  const puts = [];
+  const r = await runSWWithPuts({ url: 'http://localhost/icon-192.png' }, puts);
+  assert.ok(r.response, 'پاسخ باید برگردد');
+  assert.strictEqual(puts.length, 1, 'دارایی عادی باید کش شود');
+});
+
+// اجرای sw.js با fetch موفق، تا ببینیم چه چیزی در کش نوشته می‌شود.
+function runSWWithPuts(opts, puts) {
+  return new Promise((resolve) => {
+    const handlers = {};
+    const self = {
+      location: { origin: 'http://localhost' },
+      addEventListener: (t, f) => { handlers[t] = f; },
+      skipWaiting: () => Promise.resolve(),
+      clients: { claim: () => Promise.resolve() }
+    };
+    const caches = {
+      open: () => Promise.resolve({
+        add: () => Promise.resolve(),
+        put: (req) => { puts.push(String(req.url || req)); return Promise.resolve(); }
+      }),
+      keys: () => Promise.resolve([]),
+      delete: () => Promise.resolve(),
+      match: () => Promise.resolve(undefined)
+    };
+    const okResponse = { ok: true, type: 'basic', clone() { return this; } };
+    const fetchImpl = () => Promise.resolve(okResponse);
+
+    const fn = new Function('self', 'caches', 'fetch', 'URL', 'console', fs.readFileSync(SW, 'utf8'));
+    fn(self, caches, fetchImpl, URL, { warn() {}, error() {}, log() {} });
+
+    let responded;
+    handlers.fetch({
+      request: { method: 'GET', url: opts.url, mode: opts.mode || 'no-cors', clone() {} },
+      respondWith: (p) => { responded = p; }
+    });
+    Promise.resolve(responded)
+      .then((r) => resolve({ response: r }))
+      .catch((e) => resolve({ rejected: true, error: e }));
+  });
+}
