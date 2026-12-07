@@ -442,17 +442,17 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 5.9.6 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 5.9.7 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '5.9.6');
+  assert.strictEqual(pkg.version, '5.9.7');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v5.9.6') !== -1, man.description);
+  assert.ok(man.description.indexOf('v5.9.7') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '5.9.6'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '5.9.7'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v5.9.6') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v5.9.7') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 5.9.6') !== -1, 'برچسب نسخه در صفحه باید 5.9.6 باشد');
+  assert.ok(html.indexOf('نسخه 5.9.7') !== -1, 'برچسب نسخه در صفحه باید 5.9.7 باشد');
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
@@ -831,7 +831,7 @@ test('همگام‌سازی ابری: بدون تأیید کاربر روی نس
 
 test('بررسی سلامت: با داده‌ی سالم و پشتیبان تازه گزارش «بدون ایراد» می‌دهد', async () => {
   const { window } = await bootPage(seed());
-  // v5.9.6: بررسی سلامت حالا وضعیت پشتیبان‌گیری را هم می‌سنجد. برای
+  // v5.9.7: بررسی سلامت حالا وضعیت پشتیبان‌گیری را هم می‌سنجد. برای
   // «سالم» بودن، پشتیبان و ارسال به سرور باید تازه باشند.
   const nowMs = String(Date.now());
   window.localStorage.setItem('lastBackupAt', nowMs);
@@ -846,7 +846,7 @@ test('بررسی سلامت: با داده‌ی سالم و پشتیبان تا�
 test('بررسی سلامت: داده‌ی سالم ولی پشتیبان کهنه، هشدار می‌دهد (نه «بدون ایراد»)', async () => {
   const { window } = await bootPage(seed());
   // هیچ پشتیبانی گرفته نشده: باید هشدار بیاید، نه پیام سبز.
-  // این همان شکافی است که v5.9.6 پر کرد: قبلاً گزارش می‌گفت «هیچ ایرادی
+  // این همان شکافی است که v5.9.7 پر کرد: قبلاً گزارش می‌گفت «هیچ ایرادی
   // پیدا نشد» در حالی که بنر «وقت پشتیبان است» بالای صفحه دیده می‌شد.
   window.localStorage.removeItem('lastBackupAt');
   window.localStorage.removeItem('lastServerSendAt');
@@ -879,7 +879,7 @@ test('بررسی سلامت: خطاهای اجرایی ثبت‌شده را جد
   ov.querySelector('#hcClose').click();
 });
 
-/* ---------- ۱۶) بازیابی پشتیبان خودکار (v5.9.6) ---------- */
+/* ---------- ۱۶) بازیابی پشتیبان خودکار (v5.9.7) ---------- */
 
 test('بازیابی خودکار: فهرست پشتیبان‌ها تازه‌ترین را اول نشان می‌دهد', async () => {
   const { window } = await bootPage(seed());
