@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#5c1210" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.8" />
+  <meta name="theme-color" content="#0d0f12" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v5.9.8</title>
+  <title>انبار ستاره یزد · v5.9.9</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -18,7 +18,8 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="./styles.css" />
+  <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
+  <link rel="stylesheet" href="./styles.css?v=5.9.9" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
 :root { --sec-head-bg: #8f1d2c; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #5c1a10; --nav-bg: #fffcf6; --nav-on: #8f1d2c; --bar-bg: #ffffff; --bar-tx: #5c1a10; --bar-on: #8f1d2c; --load-bg: #8f1d2c; --load-tx: #ffffff; --footer-tx: #8a6d5c; --footer-bg: transparent; --footer-size: 12px; }
@@ -648,7 +649,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <!-- فوتر داخلی برنامه -->
     <footer class="app-footer" id="appFooter">
       <div class="fbrand">✦ ستاره میبد ✦</div>
-      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.8</div>
+      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.9</div>
     </footer>
 <nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -755,8 +756,8 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <script src="./lib/health.js" defer></script>
   <script src="./lib/errors.js" defer></script>
   <script src="./lib/waybill-lines.js" defer></script>
-  <script src="./app.js" defer></script>
-  <script src="./addons.js" defer></script>
+  <script src="./app.js?v=5.9.9" defer></script>
+  <script src="./addons.js?v=5.9.9" defer></script>
   <script src="./scanner.js" defer></script>
   <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>

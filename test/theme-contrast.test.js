@@ -26,26 +26,25 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// رنگ‌هایی که در بلوک v5.9.7 تعریف شده‌اند
-const CHAR_0 = '#0c0f0e';
-const CHAR_2 = '#181d1c';
-const PHOS = '#7dffb2';
-const PHOS_SOFT = '#b8ffd4';
-const PHOS_DIM = '#4fd68d';
+// رنگ‌های پالت نهایی v5.9.9 — زغال براق + طلایی (بدون عنابی، بدون سبز)
+const CHAR_0 = '#0d0f12';
+const CHAR_2 = '#1b1f24';
+const GOLD = '#d9b871';
+const GOLD_SOFT = '#efd9a4';
+const GOLD_DIM = '#a8863f';
 
 const PAIRS = [
-  ['متن اصلی', '#e3ebe7', CHAR_0, 4.5],
-  ['متن روی کارت', '#dde7e2', CHAR_2, 4.5],
-  ['سربرگ', '#eef7f2', '#141918', 4.5],
-  ['سرستون جدول فسفری', PHOS, '#1a201e', 4.5],
-  ['فسفری روی زمینه', PHOS, CHAR_0, 4.5],
-  ['متنی که کم‌رنگ دیده می‌شود', '#8b9c95', CHAR_0, 4.5],
-  ['متن دکمه روی فسفری', '#06120c', PHOS_DIM, 4.5],
-  ['هشدار', '#fcd34d', '#2a2312', 4.5],
+  ['متن اصلی', '#e8ebef', CHAR_0, 4.5],
+  ['متن روی کارت', '#dfe4ea', CHAR_2, 4.5],
+  ['سربرگ', '#f2f4f7', '#1a1e24', 4.5],
+  ['سرستون جدول طلایی', GOLD_SOFT, '#232830', 4.5],
+  ['طلایی روی زمینه', GOLD, CHAR_0, 4.5],
+  ['متنی که کم‌رنگ دیده می‌شود', '#9aa4b1', CHAR_0, 4.5],
+  ['متن دکمه روی طلایی', '#16181b', GOLD_DIM, 4.5],
+  ['هشدار', '#ffd479', '#2a2312', 4.5],
   ['خطا', '#ff9d9d', CHAR_2, 4.5],
-  ['موفق', PHOS, '#0f2a1e', 4.5],
-  ['راهنمای ورودی (placeholder)', '#6b7a74', '#121615', 3.0],
-  ['نشان طلایی روی سربرگ عنابی', '#c9a227', '#8f1d2c', 3.0]
+  ['موفق', '#8fd8a8', '#12271c', 4.5],
+  ['راهنمای ورودی (placeholder)', '#7f8a97', '#14171b', 3.0]
 ];
 
 test('همهٔ جفت‌های رنگی تم شب حد کنتراست را رد می‌کنند', () => {
@@ -57,21 +56,72 @@ test('همهٔ جفت‌های رنگی تم شب حد کنتراست را رد 
   assert.deepStrictEqual(bad, [], 'کنتراست کم: ' + bad.join(' | '));
 });
 
-test('تم شب قرمز نیست (درخواست کاربر)', () => {
-  // بلوک v5.9.7 نباید پس‌زمینهٔ قرمز/عنابی داشته باشد
-  const idx = css.indexOf('v5.9.7 — تم شب زغالی');
-  assert.ok(idx !== -1, 'بلوک تم شب زغالی پیدا نشد');
-  const block = css.slice(idx, idx + 8000);
-  const reds = ['#8f1d2c', '#70101f', '#480a16', '#a83048', '#401623', '#33121c', '#24090f'];
-  const found = reds.filter(r => block.indexOf(r) !== -1);
-  assert.deepStrictEqual(found, [], 'رنگ قرمز در بلوک تم شب مانده: ' + found.join(','));
+// ------------------------------------------------------------
+// این تست‌ها کل آبشار CSS را می‌سنجند، نه فقط بلوکی که خودمان نوشتیم.
+// دلیلش یک شکست واقعی است: تست قبلی فقط بلوک v5.9.7 را می‌دید و سبز بود،
+// در حالی که یک @media screen قدیمی‌تر بعد از آن سربرگ را عنابی می‌کرد.
+// ------------------------------------------------------------
+const MAROON = /#(8f1d2c|70101f|651020|560d1a|33121c|481826|541d2e|5d2436|24090f|5c1210|7a1524|a83048)/i;
+
+// آخرین اعلانِ یک ویژگی برای یک انتخابگر، در ترتیب آبشار
+function lastDecl(rulesRe, propRe) {
+  const all = css.match(rulesRe) || [];
+  for (let i = all.length - 1; i >= 0; i--) {
+    const m = all[i].match(propRe);
+    if (m) return { value: m[1], rule: all[i].slice(0, 120) };
+  }
+  return null;
+}
+
+test('تم شب نباید هیچ قاعده‌ای با رنگ عنابی داشته باشد', () => {
+  // هر قاعده‌ای که هم theme-dark داشته باشد و هم رنگ عنابی
+  const lines = css.split('\n');
+  const bad = [];
+  lines.forEach((line, i) => {
+    if (line.indexOf('theme-dark') === -1 && line.indexOf('.brand-splash') === -1) return;
+    if (MAROON.test(line)) bad.push((i + 1) + ': ' + line.trim().slice(0, 90));
+  });
+  assert.deepStrictEqual(bad, [], 'رنگ عنابی در تم شب مانده:\n' + bad.join('\n'));
 });
 
-test('تم شب رنگ فسفری دارد', () => {
-  const idx = css.indexOf('v5.9.7 — تم شب زغالی');
-  const block = css.slice(idx, idx + 8000);
-  assert.ok(block.indexOf(PHOS) !== -1, 'سبز فسفری #7dffb2 در بلوک نیست');
-  assert.ok(/--phos:/.test(block), 'متغیر --phos تعریف نشده');
+test('سربرگ تم شب در نهایت زغالی است، نه عنابی', () => {
+  // آخرین background-color/background برای سربرگ باید زغالی باشد
+  const bg = lastDecl(/[^{}]*\.header[^{}]*\{[^{}]*\}/g, /background-color:\s*(#[0-9a-f]{6})/i);
+  if (bg) {
+    assert.ok(!MAROON.test(bg.value), 'آخرین background-color سربرگ عنابی است: ' + bg.value + ' در ' + bg.rule);
+  }
+  const grad = lastDecl(/[^{}]*\.header[^{}]*\{[^{}]*\}/g, /background:\s*linear-gradient\([^;]*?(#[0-9a-f]{6})/i);
+  assert.ok(grad, 'هیچ background گرادیانی برای سربرگ پیدا نشد');
+  assert.ok(!MAROON.test(grad.value), 'گرادیان سربرگ عنابی است: ' + grad.value);
+});
+
+test('نوار پایین و کارت‌ها هم رنگ عنابی ندارند', () => {
+  ['bottom-nav', 'nav-bar', 'drv-card', 'table-wrap', 'pin-box'].forEach(cls => {
+    const re = new RegExp('[^{}]*\\.' + cls + '[^{}]*\\{[^{}]*\\}', 'g');
+    (css.match(re) || []).forEach(rule => {
+      // فقط قاعده‌هایی که مربوط به تم شب‌اند
+      if (rule.indexOf('theme-dark') === -1) return;
+      assert.ok(!MAROON.test(rule), 'قاعده‌ی عنابی برای .' + cls + ': ' + rule.slice(0, 100));
+    });
+  });
+});
+
+test('تم شب رنگ سبز فسفری ندارد (درخواست کاربر)', () => {
+  const idx = css.indexOf('v5.9.9 — تم شب: زغالی براق');
+  assert.ok(idx !== -1, 'بلوک نهایی تم شب پیدا نشد');
+  const block = css.slice(idx);
+  ['#7dffb2', '#b8ffd4', '#4fd68d', '--phos'].forEach(c => {
+    // فقط تعریف را ممنوع می‌کنیم، نه ذکر در کامنت خنثی‌سازی
+    const re = new RegExp('--phos[^;]*' + c, 'i');
+    const declHit = block.split('\n').filter(l => l.indexOf(c) !== -1 && !/^\s*\/\*|^\s*\*/.test(l));
+    assert.strictEqual(declHit.length, 0, 'سبز فسفری در بلوک نهایی مانده: ' + c);
+  });
+});
+
+test('رنگ تأکیدی نهایی طلایی است', () => {
+  const idx = css.indexOf('v5.9.9 — تم شب: زغالی براق');
+  const block = css.slice(idx);
+  assert.ok(/--gold-accent:\s*#d9b871/i.test(block), 'متغیر طلایی تعریف نشده');
 });
 
 test('لوگو قاب و پس‌زمینه ندارد', () => {
