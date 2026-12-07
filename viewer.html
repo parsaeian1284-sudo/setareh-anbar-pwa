@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>موجودی آنلاین انبار یزد</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" referrerpolicy="no-referrer"></script>
 <script src="./cloud-config.js"></script>
 <style>
  body{font-family:Vazirmatn,Tahoma,Arial,sans-serif;margin:0;background:#f5f7fa;color:#222;font-size:14px}
@@ -102,7 +102,9 @@ function render() {
   const table = b => `<table><thead><tr><th>کد</th><th>نام طرح</th><th>سایز</th><th>گرید</th><th>کارتن موجود</th><th>متراژ موجودی</th><th>متراژ کارتن / پالت</th></tr></thead><tbody>${b}</tbody></table>`;
   list.forEach(r => {
     if (r.size !== last) { if (body) html += table(body); body = ''; html += `<div class="size">سایز ${esc(r.size)}</div>`; last = r.size; }
-    const cartons = r.m2c ? Math.round(r.stock / r.m2c) : '';
+    // کارتن باید رو به پایین گرد شود؛ Math.round کارتن نصفه را یک کارتن
+    // کامل نشان می‌داد و عدد با موجودی واقعی نمی‌خواند.
+    const cartons = r.m2c ? Math.floor(r.stock / r.m2c + 1e-9) : '';
     const pallet = r.cpp ? r.cpp * r.m2c : '';
     body += `<tr><td>${esc(r.code.slice(-3))}</td><td class="name">${esc(r.name)}<small>${esc(r.brand || '')}</small></td><td>${esc(r.size)}</td><td>${esc(r.grade)}</td><td>${esc(fmt(cartons))}</td><td class="stk">${esc(fmt(r.stock))}</td><td>${r.m2c ? esc(fmt(r.m2c)) + ' / ' + esc(fmt(pallet)) : ''}</td></tr>`;
   });

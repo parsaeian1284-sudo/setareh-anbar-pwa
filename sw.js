@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v5.9.4';
+const CACHE = 'setareh-anbar-v5.9.5';
 const FILES = [
   './',
   './index.html',
@@ -26,28 +26,56 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
+  // بدون skipWaiting اجباری: نسخه‌ی جدید فقط وقتی فعال می‌شود که کاربر
+  // دکمه‌ی «بروزرسانی» را بزند. وگرنه نیمه‌کاره‌بودن کش/نسخه‌ها باعث
+  // ناسازگاری app.js و addons.js می‌شد.
   e.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       await Promise.all(FILES.map((url) =>
-        cache.add(url).catch(() => {})
+        cache.add(url).catch((err) => {
+          // خطای هر فایل جدا لاگ می‌شود؛ قبلاً بی‌صدا رد می‌شد و کش ناقص می‌ماند
+          console.warn('[sw] cache add failed:', url, err && err.message ? err.message : err);
+        })
       ));
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k).catch((err) => {
+        console.warn('[sw] cache delete failed:', k, err && err.message ? err.message : err);
+        return false;
+      }))))
       .then(() => self.clients.claim())
+      .catch((err) => console.warn('[sw] activate failed:', err && err.message ? err.message : err))
   );
 });
 
 self.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting().catch((err) => console.warn('[sw] skipWaiting failed:', err && err.message ? err.message : err));
+  }
 });
 
+// پاسخ آفلاین بر اساس نوع درخواست:
+//   * ناوبری (باز کردن صفحه) → خودِ صفحه؛ اگر نبود index.html
+//   * بقیه (JS/CSS/JSON) → قبلاً در همه‌ی حالت‌ها index.html برمی‌گشت؛ یعنی
+//     یک HTML به‌جای JSON تحویل می‌شد و کد با خطای پارس شکست می‌خورد به‌جای
+//     این‌که مسیر آفلاین خودش را برود. v5.9.4 برای این حالت‌ها reject می‌کرد
+//     و باید همان رفتار بماند.
+function offlineResponse(request) {
+  const navigational = request.mode === 'navigate';
+  return caches.match(request).then((cached) => {
+    if (cached) return cached;
+    if (!navigational) return Promise.reject(new Error('offline'));
+    return caches.match('./index.html').then((shell) => shell || Promise.reject(new Error('offline')));
+  });
+}
+
 self.addEventListener('fetch', (e) => {
+  // فقط GET و same-origin؛ درخواست‌های Supabase/CDN دست‌نخورده رد می‌شوند
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
@@ -56,13 +84,11 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request).then((res) => {
       if (res && res.ok && res.type === 'basic') {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch((err) => {
+          console.warn('[sw] cache put failed:', e.request.url, err && err.message ? err.message : err);
+        });
       }
       return res;
-    }).catch(() =>
-      caches.match(e.request).then((m) =>
-        m || (e.request.mode === 'navigate' ? caches.match('./index.html') : Promise.reject())
-      )
-    )
+    }).catch(() => offlineResponse(e.request))
   );
 });

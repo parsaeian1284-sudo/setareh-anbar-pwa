@@ -131,6 +131,9 @@
       } catch (e) { detector_ = null; }
     }
     // fallback: html5-qrcode (bundled, works offline)
+    // پیش از fallback، استریم و چراغ‌قوه‌ی خودمان آزاد می‌شوند؛ وگرنه دوربین
+    // قفل می‌ماند و html5-qrcode نمی‌تواند استریم تازه بگیرد.
+    try { releaseNativeStream_(); } catch (e) {}
     try {
       setStatus_('در حال آماده‌سازی اسکنر…', false);
       if (!window.Html5Qrcode) await loadScript_('./html5-qrcode.min.js');
@@ -151,6 +154,16 @@
       running_ = false;
       setStatus_('اسکنر راه نیفتاد — گوشی یا مرورگر قدیمی است.', true);
     }
+  }
+
+  // آزادسازی استریم/چراغ‌قوه‌ی مسیر بومی بدون بستن کل اسکنر
+  function releaseNativeStream_() {
+    try { if (torchTrack_ && torchOn_) torchTrack_.applyConstraints({ advanced: [{ torch: false }] }).catch(function () {}); } catch (e) {}
+    torchOn_ = false; torchTrack_ = null;
+    if (torchBtn_) { torchBtn_.style.display = 'none'; torchBtn_.classList.remove('on'); }
+    try { if (stream_) stream_.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    stream_ = null;
+    if (video_) { try { video_.pause(); video_.srcObject = null; video_.style.display = 'none'; } catch (e) {} }
   }
 
   async function nativeLoop_() {
