@@ -82,6 +82,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // درخواست دارای query (مثل ./index.html?share=…) در کش ذخیره نمی‌شود:
+  // هر نسخه یک کلید جدا می‌ساخت و کش پر می‌شد. برای ناوبری، پوسته‌ی کش‌شده
+  // در گام fallback جواب می‌دهد.
+  if (url.search) {
+    e.respondWith(fetch(e.request).catch(() => offlineResponse(e.request)));
+    return;
+  }
+
   e.respondWith(
     fetch(e.request).then((res) => {
       if (res && res.ok && res.type === 'basic') {
