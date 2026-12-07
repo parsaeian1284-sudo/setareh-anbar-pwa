@@ -1,6 +1,6 @@
 # ممیزی امنیتی RLS — پروژه‌ی `tile-warehouses`
 
-**project ref:** `bhyuhfmtiuigbmmzsvqb` · **تاریخ ممیزی:** ۲۰۲۶-۱۲-۰۵ · **روش:** خواندن مستقیم `pg_policies`، `pg_class`، `pg_proc`، `information_schema` و `pg_constraint` از دیتابیس زنده (فقط‌خواندنی، بدون تغییر).
+**project ref:** `bhyuhfmtiuigbmmzsvqb` · **تاریخ ممیزی:** ۲۰۲۶-۱۲-۰۵ · **بازبینی:** ۲۰۲۶-۱۲-۰۷ · **روش:** خواندن مستقیم `pg_policies`، `pg_class`، `pg_proc`، `information_schema` و `pg_constraint` از دیتابیس زنده (فقط‌خواندنی، بدون تغییر).
 **نسخه‌ی Postgres:** 17.12 · **محدوده:** جدول‌های `warehouses`, `warehouse_memberships`, `warehouse_inventory`, `warehouse_private_state`, `app_releases`.
 
 ## نتیجه‌ی کلی
@@ -54,8 +54,26 @@
 
 **برگشت:** `grant truncate, references, trigger on …, … to anon, authenticated;` (در همان فایل کامنت شده است).
 
-### ۲. سیاست `app_releases_read` بی‌اثر است
-سیاست روی `public using (true)` تعریف شده، ولی هیچ نقشی امتیاز `SELECT` روی جدول ندارد → حتی کاربر واردشده هم با «permission denied» روبه‌رو می‌شود. اگر قرار بوده این جدول «آخرین نسخه» را به کلاینت بدهد، الان کار نمی‌کند. مخزن فعلی هیچ ارجاعی به `app_releases` ندارد، پس احتمالاً دست‌نخورده مانده است. دو گزینه در فایل migration کامنت‌شده آمده است.
+### ۲. `app_releases`: هم سیاست بی‌اثر، هم TRUNCATE باز — **اصلاح شد (۲۰۲۶-۱۲-۰۷)**
+
+سیاست روی `public using (true)` تعریف شده، ولی **هیچ نقشی** امتیاز `SELECT` روی جدول ندارد. بازبینی زنده‌ی همین تاریخ (با `has_table_privilege`) نشان داد این محدودیت حتی شامل `service_role` هم می‌شود:
+
+| نقش | SELECT | TRUNCATE | REFERENCES | TRIGGER |
+|---|---|---|---|---|
+| `anon` | ❌ | ✅ → **❌** | ✅ → **❌** | ✅ → **❌** |
+| `authenticated` | ❌ | ✅ → **❌** | ✅ → **❌** | ✅ → **❌** |
+| `service_role` | ❌ | ✅ | ✅ | ✅ |
+
+یعنی جدولِ ۱۴ سطری از مسیر API برای همه ناخوانا بود، ولی همان نقش‌های بی‌خواننده اجازه‌ی `TRUNCATE` داشتند — دقیقاً همان کلاس مشکلی که برای چهار جدول دامنه رفع شده بود و در ممیزی قبلی **از قلم افتاده بود** (آن بخش فقط به SELECT پرداخته بود).
+
+**اصلاح:** `supabase/migrations/20261207000100_app_releases_revoke_truncate.sql` اعمال شد (migration: `app_releases_revoke_truncate`). پس از اعمال:
+
+- `anon` و `authenticated` هیچ‌یک از `TRUNCATE/REFERENCES/TRIGGER` را ندارند؛ در کل schema `public` دیگر **صفر** امتیاز از این سه نوع برای این دو نقش باقی نمانده.
+- هیچ کد برنامه‌ای به `app_releases` ارجاع نمی‌دهد (grep روی مخزن) و SELECT از قبل کار نمی‌کرد، پس چیزی که کار می‌کرد تغییر نکرد.
+- داده دست‌نخورده: ۱۴ سطر پیش و پس از migration.
+- هشت امتیاز موردنیاز خود برنامه دوباره بررسی شد و همه دست‌نخورده‌اند (`warehouse_private_state` → SELECT/INSERT/UPDATE، `warehouse_inventory` → SELECT، `warehouse_memberships` → SELECT، `warehouses` → SELECT، `warehouse_state_backups` → INSERT/DELETE).
+
+**تصمیم باقی‌مانده (نیازمند نظر شما):** خود جدول با ۱۴ سطر بی‌استفاده مانده. یا `grant select on public.app_releases to anon, authenticated` داده شود (اگر «آخرین نسخه» قرار است به کلاینت برسد)، یا جدول و سیاستِ بی‌اثر حذف شوند. حذف، داده را پاک می‌کند؛ بدون تأیید شما اجرا نشد.
 
 ### ۳. فهرست انبارها در دو جا هاردکد شده
 `check (id = any (array['amin','setareh']))` در دیتابیس و `<option value="amin">` در `viewer.html`. افزودن انبار سوم نیاز به DDL دارد و پیام خطای آن برای کاربر نامفهوم است.
@@ -66,7 +84,8 @@
 ## چه چیزی اصلاح شد
 
 - `supabase/migrations/20261205000100_baseline_warehouse_schema.sql` — بازسازی کامل ساختار و سیاست‌ها از دیتابیس زنده، تا مرز امنیتی در مخزن قابل بازبینی و بازتولید باشد (برای پروژه‌ی موجود اجرا لازم نیست).
-- `supabase/migrations/20261205000200_rls_hardening.sql` — حذف امتیازهای بی‌مصرف و خطرناک. **اعمال‌شده روی پروژه** و تأییدشده.
+- `supabase/migrations/20261205000200_rls_hardening.sql` — حذف امتیازهای بی‌مصرف و خطرناک از چهار جدول دامنه. **اعمال‌شده روی پروژه** و تأییدشده.
+- `supabase/migrations/20261207000100_app_releases_revoke_truncate.sql` — همان سخت‌سازی برای `app_releases` (که در ممیزی اولیه جا افتاده بود). **اعمال‌شده و تأییدشده** (۲۰۲۶-۱۲-۰۷).
 
 ## پیوست: جدول `warehouse_state_backups` (۲۰۲۶-۱۲-۰۵)
 
