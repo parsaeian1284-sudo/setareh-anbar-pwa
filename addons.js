@@ -2209,18 +2209,20 @@ function escJsAttrGlobal(v) {
   if (typeof window.escJsAttr === 'function') return window.escJsAttr(v);
   if (typeof window.escJsAttrGlobal === 'function') return window.escJsAttrGlobal(v);
   if (v == null) return '';
-  const s = String(v);
-  // همان تابع app.js؛ فقط پشتیبان است اگر app.js دیرتر بار شده باشد.
-  // CSS.escape اینجا هم به‌کار نمی‌رود (برای attribute امن نیست).
-  return s
+  const js = String(v)
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
-    .replace(/"/g, '\\"')
     .replace(/\r/g, '\\r')
     .replace(/\n/g, '\\n')
-    .replace(/</g, '\\u003C')
-    .replace(/>/g, '\\u003E')
-    .replace(/&/g, '\\u0026');
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+  // همان تابع app.js؛ فقط پشتیبان است اگر app.js دیرتر بار شده باشد.
+  // لایه‌ی HTML هم بسته می‌شود (CSS.escape اینجا هم به‌کار نمی‌رود).
+  return js
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 window.escJsAttrGlobal = escJsAttrGlobal;
 

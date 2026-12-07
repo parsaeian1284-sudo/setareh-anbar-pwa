@@ -130,11 +130,21 @@ test('escJsAttr: در مرورگری که CSS.escape دارد هم همان فر
   const dom = new JSDOM('<!doctype html><div id="h"></div>', { runScripts: 'outside-only' });
   dom.window.eval(src.slice(src.indexOf('(function'), src.indexOf('window.escJsAttr = escJsAttr')) + ';window.__esc = escJsAttr;');
   const esc = dom.window.__esc;
-  const payload = 'a&quot; onmouseover=&quot;window.__x=1&quot; x=&quot;';
+  const payload = 'a" onmouseover="window.__x=1" x="<b>&</b>';
   const out = esc(payload);
-  ['"', '<', '>', '&'].forEach(ch => {
+  // «"»، «<»، «>» نباید خام بمانند؛ «&» فقط به‌عنوان پیشوند موجودیت مجاز است
+  ['"', '<', '>'].forEach(ch => {
     assert.strictEqual(out.indexOf(ch), -1, 'کاراکتر ' + ch + ' باید فرار شود: ' + out);
   });
+  assert.strictEqual(/&(?!(amp|quot|lt|gt|#39);)/.test(out), false, '«&» خام در خروجی هست: ' + out);
+
+  // round-trip از مسیر واقعی: رشته → innerHTML → attribute پارس‌شده.
+  // (setAttribute موجودیت‌ها را decode نمی‌کند؛ فقط پارس HTML این کار را می‌کند.)
+  const host = dom.window.document.createElement('div');
+  host.innerHTML = '<span data-v="' + out + '"></span>';
+  assert.strictEqual(host.querySelector('span').getAttribute('data-v'), payload,
+    'پس از پارس باید همان مقدار اولیه باشد');
+  assert.strictEqual(host.querySelectorAll('b').length, 0, 'تگ نباید ساخته شود');
   dom.window.close();
 });
 
@@ -152,6 +162,48 @@ test('صفحه واقعی: نام مشتری مخرب با نقل‌قول، ب�
   }
   assert.strictEqual(window.__pwned, undefined, 'داده‌ی کاربر نباید اجرا شود');
   assert.strictEqual(errors.length, 0, 'خطای اجرایی: ' + errors.join('; '));
+  window.close();
+});
+
+test('صفحه واقعی: نقل‌قول دوتایی در داده، attribute نمی‌شکند و کد تزریق نمی‌کند', async () => {
+  // نسخه‌ی اول escJsAttr فقط لایه‌ی جاوااسکریپت را می‌بست؛ «"» از رشته‌ی
+  // attribute بیرون می‌زد و onmouseover جدید می‌ساخت (۱۰ المان تزریقی).
+  // این تست همان مسیر را روی صفحه‌ی واقعی می‌سنجد.
+  const NASTY = 'X" onmouseover="window.__pwned=1" data-x="';
+  const st = seed();
+  st.waybills[0].id = NASTY;
+  st.waybills[0].customer = NASTY;
+  st.waybills[0].no = NASTY;
+  const { window } = await bootPage(st);
+  window.switchTab('waybills');
+
+  const injected = window.document.querySelectorAll('[onmouseover], [data-x]');
+  assert.strictEqual(injected.length, 0, 'هیچ attribute تزریقی نباید ساخته شود');
+
+  const btns = [...window.document.querySelectorAll('#waybillsList button')];
+  assert.ok(btns.length > 0, 'دکمه‌های حواله ساخته نشدند');
+  btns.forEach((b, i) => {
+    const oc = b.getAttribute('onclick') || '';
+    assert.doesNotThrow(() => new window.Function(oc), 'onclick دکمه‌ی ' + i + ' جاوااسکریپت نامعتبر است: ' + oc);
+  });
+  window.close();
+});
+
+test('صفحه واقعی: مقدار داده پس از escape دقیقاً سالم به تابع می‌رسد (round-trip)', async () => {
+  // مهم: فقط «تزریق نشدن» کافی نیست؛ اگر escape بیش از حد باشد داده خراب
+  // می‌شود (مثلاً شناسه‌ی حواله با نقل‌قول دیگر پیدا نمی‌شود).
+  const NASTY = "O'Neil \"q\" back\\slash & <tag> ;-- \u06f1\u06f2\u06f3";
+  const st = seed();
+  st.waybills[0].id = NASTY;
+  const { window } = await bootPage(st);
+  let received = null;
+  window.editWaybillInfo = (id) => { received = id; };
+  window.switchTab('waybills');
+  const btn = [...window.document.querySelectorAll('#waybillsList button')]
+    .find(b => (b.getAttribute('onclick') || '').startsWith('editWaybillInfo'));
+  assert.ok(btn, 'دکمه‌ی ویرایش پیدا نشد');
+  btn.click();
+  assert.strictEqual(received, NASTY, 'شناسه باید دست‌نخورده برسد: ' + JSON.stringify(received));
   window.close();
 });
 
