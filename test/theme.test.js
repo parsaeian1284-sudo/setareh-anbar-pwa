@@ -195,7 +195,9 @@ test('CSS: هر جا بلوک خودش پس‌زمینه دارد، رنگ مت�
 test('چاپ: شکل‌دهی کاغذ سفید وجود دارد و رنگ‌های تم را خنثی می‌کند', () => {
   assert.ok(/function paperSafeDom_/.test(appjs), 'تابع paperSafeDom_ حذف شده');
   assert.ok(/paperSafeDom_\(el\.querySelector\('\.bw'\)/.test(appjs), 'paperSafeDom_ در مسیر چاپ صدا زده نمی‌شود');
-  assert.ok(/--brand-ink:#8f1d2c !important/.test(appjs), 'خنثی‌سازی متغیرهای تم در چاپ وجود ندارد');
+  // v6.1.0: عنابی #8f1d2c با قرمز #8a1a1a عوض شد (درخواست «کلا عنابی حذف شود»).
+  // سنجش همان است: چاپ باید متغیرهای تم را به جوهر تیرهٔ روی کاغذ سفید خنثی کند.
+  assert.ok(/--brand-ink:#8a1a1a !important/.test(appjs), 'خنثی‌سازی متغیرهای تم در چاپ وجود ندارد');
   assert.ok(/#receipt, #receipt \.bw, #receipt \.bw > div \{ background:#ffffff !important/.test(appjs), 'کاغذ سفید اجباری نیست');
 });
 

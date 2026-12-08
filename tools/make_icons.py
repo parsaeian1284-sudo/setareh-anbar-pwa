@@ -97,7 +97,7 @@ def flatten_black(w, h, px, size):
     return canvas
 
 
-w, h, px = decode('setareh-emblem-clear-512.png')
+w, h, px = decode('setareh-emblem-gold-512.png')
 for size in (192, 512):
     canvas = flatten_black(w, h, px, size)
     encode('icon-%d.png' % size, size, size, canvas)
