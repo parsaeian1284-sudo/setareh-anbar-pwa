@@ -207,7 +207,7 @@
   window.loadingReceiptHtml_ = function (wb, trip) {
     const idx = (wb.trips || []).indexOf(trip);
     const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center;font-size:12px';
-    const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff;font-size:12px';
+    const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff;font-size:12px';
     let missingTripRate = false;
     const rows = (trip.lines || []).map(l => {
       const it = (state.items || []).find(x => x.id === l.itemId) || {};
@@ -619,7 +619,7 @@
     const b = document.createElement('button'); b.id = 'whFullBtn'; b.className = 'btn btn-primary btn-block'; b.style.marginTop = '8px'; b.textContent = '⛶ نمایش تمام‌صفحه نقشه';
     b.onclick = window.whFullToggle; sec.querySelector('.card').appendChild(b);
     const bar = document.createElement('div'); bar.id = 'whFullBar';
-    bar.style.cssText='display:none;position:fixed;top:0;left:0;right:0;z-index:100020;background:#8f1d2c;color:#fff;padding:8px 12px;justify-content:space-between;align-items:center';
+    bar.style.cssText='display:none;position:fixed;top:0;left:0;right:0;z-index:100020;background:#a5842f;color:#fff;padding:8px 12px;justify-content:space-between;align-items:center';
     bar.innerHTML = '<b>نقشه انبار</b><button class="btn btn-outline btn-sm" style="background:var(--card)" onclick="whFullToggle()">خروج از تمام‌صفحه ✕</button>';
     document.body.appendChild(bar);
     const st = document.createElement('style');
@@ -1157,7 +1157,7 @@
     }
     const dark = document.body.classList.contains('theme-dark');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#3a121d' : '#8f1d2c');
+    if (meta) meta.setAttribute('content', dark ? '#3a121d' : '#8a6410');
     const b = $('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     toast(dark ? 'حالت شب فعال شد' : 'حالت روز فعال شد');
@@ -2037,7 +2037,7 @@
   const brandName = () => {
     const t = document.title || '';
     if (/امین/.test(t)) return { name: 'انبار امین', sub: 'کاشی امین میبد', deep: '#152238', mid: '#2c3e66' };
-    return { name: 'انبار ستاره', sub: 'کاشی ستاره یزد', deep: '#4a1810', mid: '#a83048' };
+    return { name: 'انبار ستاره', sub: 'کاشی ستاره یزد', deep: '#4a1810', mid: '#8a6410' };
   };
 
   function todayISO_() {
@@ -3123,7 +3123,7 @@ window.unitToCartons_ = unitToCartons_;
     btn.type = 'button';
     btn.id = 'pwaInstallBtn';
     btn.textContent = 'نصب برنامه';
-    btn.style.cssText='position:fixed;left:12px;bottom:78px;z-index:100060;background:#8f1d2c;color:#fff;border:1px solid rgba(201,162,39,.55);border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;box-shadow:0 8px 18px rgba(0,0,0,.28);display:none';
+    btn.style.cssText='position:fixed;left:12px;bottom:78px;z-index:100060;background:#a5842f;color:#fff;border:1px solid rgba(201,162,39,.55);border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;box-shadow:0 8px 18px rgba(0,0,0,.28);display:none';
     document.body.appendChild(btn);
     btn.addEventListener('click', async function () {
       if (deferred) {

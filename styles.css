@@ -5,19 +5,19 @@
     body:not(.manager-authenticated):not(.inventory-viewer-mode) .modal-overlay,
     body:not(.manager-authenticated):not(.inventory-viewer-mode) #receipt,
     body:not(.manager-authenticated):not(.inventory-viewer-mode) #pdf-temp,
-    body.manager-authenticated #inventoryViewer { display:none !important; }
+    body.manager-authenticated #inventoryViewer { display: none !important; }
     body.inventory-viewer-mode .header,
     body.inventory-viewer-mode .main,
     body.inventory-viewer-mode .bottom-nav,
     body.inventory-viewer-mode .modal-overlay,
     body.inventory-viewer-mode #receipt,
-    body.inventory-viewer-mode #pdf-temp { display:none !important; }
-    body.inventory-viewer-mode { display:block !important; overflow:auto !important; background:#f7f3ee; }
-    body.inventory-viewer-mode #cloudPanel { position:sticky;top:0;z-index:100;background:#fff; }
+    body.inventory-viewer-mode #pdf-temp { display: none !important; }
+    body.inventory-viewer-mode { display: block !important; overflow: auto !important; background: #f7f3ee; }
+    body.inventory-viewer-mode #cloudPanel { position: sticky;top: 0;z-index: 100;background: #fff; }
 
     :root {
-      --brand-red: #8f1d2c; /* قرمز جگری ستاره میبد — بدون هیچ سورمه‌ای */
-      --brand: #8f1d2c;
+      --brand-red: #b3261e; /* قرمز جگری ستاره میبد — بدون هیچ سورمه‌ای */
+      --brand: #b3261e;
       --gold: #c9a227;
       --soft-tint: #f6ece7;
       --red-low: #fecaca;
@@ -248,25 +248,25 @@
     
     .theme-dark body, body.theme-dark {
   /* رنگ‌های معنایی متن — مقدار شب (روی کارت تیره #232830 همه بالای ۴.۵) */
-  --brand-ink: #f2a9b3;
-  --ok-ink: #86efac;
-  --danger-ink: #fca5a5;
-  --warn-ink: #fcd34d;
-  --gold-ink: #e9c46a;
- background: #1c1412; color: #e5e7eb; }
-    .theme-dark .card, .theme-dark .stat, .theme-dark .msg { background: #401623 !important; color: #e5e7eb; border-color: #2e343d !important; }
-    .theme-dark input, .theme-dark select, .theme-dark textarea { background: #1c1412 !important; color: #e5e7eb !important; border-color: #55483f !important; }
-    .theme-dark td { color: #e5e7eb; border-color: #2e343d !important; }
-    .theme-dark .nav-bar, .theme-dark .bottom-nav { background: #101317 !important; }
+  --brand-ink: #ff6b6b;
+  --ok-ink: #7dffb2;
+  --danger-ink: #ff6b6b;
+  --warn-ink: #f3dfa6;
+  --gold-ink: #f3dfa6;
+ background: #111111; color: #e9edf2; }
+    .theme-dark .card, .theme-dark .stat, .theme-dark .msg { background: #111111 !important; color: #e9edf2; border-color: #2a2a2a !important; }
+    .theme-dark input, .theme-dark select, .theme-dark textarea { background: #111111 !important; color: #e9edf2 !important; border-color: #2a2a2a !important; }
+    .theme-dark td { color: #e9edf2; border-color: #2a2a2a !important; }
+    .theme-dark .nav-bar, .theme-dark .bottom-nav { background: #0a0a0a !important; }
 
-#cloudPanel{margin:10px 12px;padding:12px;background:#fff;border:1px solid #d6dbe4;border-radius:12px;box-shadow:0 1px 3px #0000000d;font-family:inherit}
-    #cloudPanel .cloud-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-    #cloudPanel input{min-width:0;flex:1;padding:10px;border:1px solid #ccd2dc;border-radius:8px;font:inherit}
-    #cloudPanel button{border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
-    #cloudLoginBtn,#cloudPullBtn{background:#8f1d2c;color:white}
-    #cloudPushBtn{background:#147d48;color:white}
-    #cloudLogoutBtn{background:#eef0f3;color: var(--muted)}
-    #cloudStatus{font-size:12px;line-height:1.8;color: var(--muted);margin-top:7px}
+#cloudPanel{margin: 10px 12px;padding: 12px;background: #fff;border: 1px solid #d6dbe4;border-radius: 12px;box-shadow: 0 1px 3px #0000000d;font-family: inherit}
+    #cloudPanel .cloud-row{display: flex;gap: 7px;flex-wrap: wrap;margin-top: 8px}
+    #cloudPanel input{min-width: 0;flex: 1;padding: 10px;border: 1px solid #ccd2dc;border-radius: 8px;font: inherit}
+    #cloudPanel button{border: 0;border-radius: 8px;padding: 9px 12px;font: inherit;cursor: pointer}
+    #cloudLoginBtn,#cloudPullBtn{background: #b3261e;color: white}
+    #cloudPushBtn{background: #147d48;color: white}
+    #cloudLogoutBtn{background: #eef0f3;color: var(--muted)}
+    #cloudStatus{font-size: 12px;line-height: 1.8;color: var(--muted);margin-top: 7px}
 
 /* ===== Progress bar (loading status) ===== */
 .load-bar {
@@ -280,7 +280,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #c9a227, #8f1d2c);
+  background: linear-gradient(90deg, #c9a227, #b3261e);
   transition: width .35s ease;
 }
 .load-bar.done > span { background: linear-gradient(90deg, #16a34a, #15803d); }
@@ -304,7 +304,7 @@
   height: 52px;
   border-radius: 50%;
   border: 0;
-  background: #8f1d2c;
+  background: #b3261e;
   color: #fff;
   font-size: 22px;
   box-shadow: 0 4px 14px rgba(125, 37, 25, .4);
@@ -338,45 +338,45 @@
 
 /* ===== Dark theme (richer) ===== */
 body.theme-dark {
-  background: #12151a !important;
-  color: #e5e7eb !important;
+  background: #0a0a0a !important;
+  color: #e9edf2 !important;
 }
 body.theme-dark .header,
 body.theme-dark header {
-  background: #232830 !important;
+  background: #2a2a2a !important;
 }
 body.theme-dark .card,
 body.theme-dark .stat,
 body.theme-dark .msg,
 body.theme-dark #cloudPanel {
-  background: #1b1f24 !important;
-  color: #e5e7eb !important;
-  border-color: #2e343d !important;
+  background: #111111 !important;
+  color: #e9edf2 !important;
+  border-color: #2a2a2a !important;
 }
 body.theme-dark input,
 body.theme-dark select,
 body.theme-dark textarea {
-  background: #12151a !important;
-  color: #e5e7eb !important;
-  border-color: #2e343d !important;
+  background: #0a0a0a !important;
+  color: #e9edf2 !important;
+  border-color: #2a2a2a !important;
 }
 body.theme-dark .bottom-nav,
 body.theme-dark .nav-bar {
-  background: #1c1412 !important;
-  border-color: #401623 !important;
+  background: #111111 !important;
+  border-color: #111111 !important;
 }
 body.theme-dark .btn-outline {
-  background: #401623 !important;
-  color: #e5e7eb !important;
-  border-color: #55483f !important;
+  background: #111111 !important;
+  color: #e9edf2 !important;
+  border-color: #2a2a2a !important;
 }
-body.theme-dark .load-bar { background: #401623; }
+body.theme-dark .load-bar { background: #111111; }
 body.theme-dark .empty,
 body.theme-dark .muted { color: #a3968c !important; }
-body.theme-dark table { background: #1b1f24; }
-body.theme-dark th { background: #232830 !important; color: #fff !important; }
-body.theme-dark td { border-color: #2e343d !important; color: #e5e7eb !important; }
-body.theme-dark .voice-hint { background: #1c1412; border: 1px solid #2e343d; }
+body.theme-dark table { background: #111111; }
+body.theme-dark th { background: #2a2a2a !important; color: #ffffff !important; }
+body.theme-dark td { border-color: #2a2a2a !important; color: #e9edf2 !important; }
+body.theme-dark .voice-hint { background: #111111; border: 1px solid #2a2a2a; }
 
 /* ===== Touch / tablet mode ===== */
 body.touch-large .btn {
@@ -408,22 +408,22 @@ body.touch-large .card { padding: 14px; }
   font-size: 13px;
 }
 body.theme-dark .share-box {
-  background: #1c1412;
-  border-color: #c9a227;
+  background: #111111;
+  border-color: #d8b25e;
 }
 
 /* ===== Today queue & low stock ===== */
-.today-queue { border: 2px solid #8f1d2c; background: linear-gradient(180deg, #fff8f6 0%, #fff 60%); }
-body.theme-dark .today-queue { background: linear-gradient(180deg, #12151a 0%, #1b1f24 60%); border-color: #c9a227; }
+.today-queue { border: 2px solid #b3261e; background: linear-gradient(180deg, #fff8f6 0%, #fff 60%); }
+body.theme-dark .today-queue { background: linear-gradient(180deg, #0a0a0a 0%, #111111 60%); border-color: #d8b25e; }
 .tq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 @media (min-width: 520px) { .tq-grid { grid-template-columns: 1fr 1fr 1fr 1fr; } }
 .tq-card {
   background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px;
   cursor: pointer; min-height: 72px;
 }
-body.theme-dark .tq-card { background: #1c1412; border-color: #2e343d; }
+body.theme-dark .tq-card { background: #111111; border-color: #2a2a2a; }
 .tq-card .n { font-size: 22px; font-weight: 800; color: var(--brand-ink); line-height: 1.1; }
-body.theme-dark .tq-card .n { color: #e9c46a; }
+body.theme-dark .tq-card .n { color: #f3dfa6; }
 .tq-card .l { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .tq-card.warn .n { color: var(--warn-ink); }
 .tq-card.danger .n { color: var(--danger-ink); }
@@ -433,11 +433,11 @@ body.theme-dark .tq-card .n { color: #e9c46a; }
   display: flex; gap: 8px; align-items: center; justify-content: space-between;
   padding: 8px 0; border-bottom: 1px solid #f4efe9; font-size: 13px;
 }
-body.theme-dark .tq-item { border-color: #2e343d; }
+body.theme-dark .tq-item { border-color: #2a2a2a; }
 .tq-item .meta { font-size: 11px; color: var(--muted); }
 tr.low-stock td { background: #fef2f2 !important; }
 tr.low-stock td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
-body.theme-dark tr.low-stock td { background: #3f1d1d !important; }
+body.theme-dark tr.low-stock td { background: #111111 !important; }
 .chip.danger { background: #fee2e2; color: var(--danger-ink); border-color: #fecaca; }
 .chip.danger.active { background: #dc2626; color: #fff; }
 .cust-suggest {
@@ -445,11 +445,11 @@ body.theme-dark tr.low-stock td { background: #3f1d1d !important; }
   background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
   box-shadow: 0 8px 20px rgba(0,0,0,.12); max-height: 220px; overflow: auto;
 }
-body.theme-dark .cust-suggest { background: #1b1f24; border-color: #2e343d; }
+body.theme-dark .cust-suggest { background: #111111; border-color: #2a2a2a; }
 .cust-suggest div { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f4efe9; font-size: 13px; }
 .cust-suggest div:hover, .cust-suggest div:active { background: #faf6f1; }
-body.theme-dark .cust-suggest div { border-color: #2e343d; }
-body.theme-dark .cust-suggest div:hover { background: #401623; }
+body.theme-dark .cust-suggest div { border-color: #2a2a2a; }
+body.theme-dark .cust-suggest div:hover { background: #111111; }
 .pin-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100050;
   display: flex; align-items: flex-end; justify-content: center;
@@ -458,12 +458,12 @@ body.theme-dark .cust-suggest div:hover { background: #401623; }
   background: #fff; width: 100%; max-width: 400px; border-radius: 18px 18px 0 0;
   padding: 18px; direction: rtl;
 }
-body.theme-dark .pin-box { background: #1b1f24; color: #e5e7eb; }
+body.theme-dark .pin-box { background: #111111; color: #e9edf2; }
 
 /* ===== Visual refresh v3.4 ===== */
 :root {
-  --brand-red: #8f1d2c;
-  --brand-red-2: #a83048;
+  --brand-red: #b3261e;
+  --brand-red-2: #b3261e;
   --gold: #c9a227;
   --gold-soft: #f3e6b8;
   --bg: #f3f0ec;
@@ -472,7 +472,7 @@ body.theme-dark .pin-box { background: #1b1f24; color: #e5e7eb; }
   --text: #1c1917;
   --muted: #5c6470;          /* کنتراست ۵.۹ روی پس‌زمینه‌ی روشن (#78716c فقط ۴.۱ بود) */
   /* رنگ‌های معنایی متن — مقدار روشن */
-  --brand-ink: #8f1d2c;
+  --brand-ink: #b3261e;
   --ok-ink: #15803d;
   --danger-ink: #b42318;
   --warn-ink: #92400e;
@@ -483,14 +483,13 @@ body.theme-dark .pin-box { background: #1b1f24; color: #e5e7eb; }
 }
 
 body {
-  background:
-    radial-gradient(1200px 500px at 100% -10%, rgba(201, 162, 39, 0.12), transparent 55%),
+  background: radial-gradient(1200px 500px at 100% -10%, rgba(201, 162, 39, 0.12), transparent 55%),
     radial-gradient(900px 400px at -10% 20%, rgba(125, 37, 25, 0.08), transparent 50%),
     var(--bg) !important;
 }
 
 .header {
-  background: linear-gradient(145deg, #6a1f15 0%, #8f1d2c 45%, #a83048 100%) !important;
+  background: linear-gradient(145deg, #6a1f15 0%, #b3261e 45%, #b3261e 100%) !important;
   padding: 12px 14px 10px !important;
   box-shadow: 0 8px 24px rgba(125, 37, 25, 0.28) !important;
 }
@@ -543,7 +542,7 @@ body {
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease !important;
 }
 .btn-primary {
-  background: linear-gradient(145deg, #a83048, #8f1d2c) !important;
+  background: linear-gradient(145deg, #b3261e, #b3261e) !important;
   box-shadow: 0 6px 14px rgba(125, 37, 25, 0.28) !important;
 }
 .btn-primary:active { transform: translateY(1px) scale(.98); }
@@ -553,7 +552,8 @@ body {
   color: var(--brand-ink) !important;
 }
 .btn-danger {
-  background: linear-gradient(145deg, #ef4444, #b91c1c) !important;
+  background-image: none !important;
+  background: #b3261e !important;
   color: #fff !important;
 }
 
@@ -639,7 +639,7 @@ input:focus, select:focus, textarea:focus {
   font-weight: 600;
 }
 .chip.active {
-  background: linear-gradient(145deg, #a83048, #8f1d2c) !important;
+  background: linear-gradient(145deg, #b3261e, #b3261e) !important;
   color: #fff !important;
   border-color: transparent !important;
 }
@@ -650,7 +650,7 @@ input:focus, select:focus, textarea:focus {
   overflow: hidden;
 }
 th {
-  background: linear-gradient(145deg, #a83048, #8f1d2c) !important;
+  background: linear-gradient(145deg, #b3261e, #b3261e) !important;
   letter-spacing: -0.2px;
 }
 
@@ -670,37 +670,36 @@ th {
 
 /* dark adjustments */
 body.theme-dark {
-  background:
-    radial-gradient(1000px 480px at 100% -10%, rgba(201, 162, 39, 0.08), transparent 50%),
-    #12151a !important;
+  background: radial-gradient(1000px 480px at 100% -10%, rgba(216, 178, 94, 0.08), transparent 50%),
+    #0a0a0a !important;
 }
 body.theme-dark .card {
-  background: rgba(21, 32, 51, 0.92) !important;
-  border-color: #2e343d !important;
+  background: rgba(17, 17, 17, 0.92) !important;
+  border-color: #2a2a2a !important;
 }
 body.theme-dark .bottom-nav {
-  background: rgba(15, 23, 42, 0.92) !important;
-  border-top-color: #401623 !important;
+  background: rgba(17, 17, 17, 0.92) !important;
+  border-top-color: #111111 !important;
 }
 body.theme-dark .nav-btn { color: var(--muted) !important; }
-body.theme-dark .nav-btn.active { color: #e9c46a !important; }
+body.theme-dark .nav-btn.active { color: #f3dfa6 !important; }
 body.theme-dark .nav-btn.active .nav-ico {
-  background: rgba(201, 162, 39, 0.15);
-  color: #e9c46a;
+  background: rgba(216, 178, 94, 0.15);
+  color: #f3dfa6;
 }
 body.theme-dark .btn-outline {
-  background: #401623 !important;
-  border-color: #2e343d !important;
-  color: #e5e7eb !important;
+  background: #111111 !important;
+  border-color: #2a2a2a !important;
+  color: #e9edf2 !important;
 }
 body.theme-dark input, body.theme-dark select, body.theme-dark textarea {
-  background: #12151a !important;
-  border-color: #2e343d !important;
+  background: #0a0a0a !important;
+  border-color: #2a2a2a !important;
 }
 
 /* voice fab polish */
 .voice-fab {
-  background: linear-gradient(145deg, #a83048, #8f1d2c) !important;
+  background: linear-gradient(145deg, #b3261e, #b3261e) !important;
   border: 2px solid rgba(201,162,39,.45) !important;
 }
 
@@ -718,7 +717,7 @@ body.theme-dark input, body.theme-dark select, body.theme-dark textarea {
   margin-bottom: 4px;
 }
 body.theme-dark #tab-settings .settings-search {
-  background: rgba(11, 18, 32, 0.92);
+  background: rgba(17, 17, 17, 0.92);
 }
 #tab-settings .settings-search input {
   margin-bottom: 0 !important;
@@ -787,12 +786,12 @@ body.theme-dark #tab-settings .settings-search {
   line-height: 1.5;
 }
 body.theme-dark #tab-settings > .card.fold > .foldHead {
-  background: #1b1f24;
-  color: #e9c46a !important;
+  background: #111111;
+  color: #f3dfa6 !important;
 }
 body.theme-dark #tab-settings > .card.fold.open > .foldHead {
-  background: #1a2438;
-  border-bottom-color: #2e343d;
+  background: #111111;
+  border-bottom-color: #2a2a2a;
 }
 
 
@@ -802,7 +801,7 @@ body.theme-dark #tab-settings > .card.fold.open > .foldHead {
   pointer-events: none; /* تصویر خوش‌آمد هیچ لمسی را نمی‌گیرد؛ تنظیمات و دکمه‌ها همیشه فوری کار می‌کنند */
   position: fixed; inset: 0; z-index: 200000;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: linear-gradient(160deg, var(--brand-deep, #4a1810) 0%, var(--brand-red) 45%, var(--brand-mid, #a83048) 100%);
+  background: linear-gradient(160deg, var(--brand-deep, #4a1810) 0%, var(--brand-red) 45%, var(--brand-mid, #b3261e) 100%);
   color: #fff;
   transition: opacity .55s ease, visibility .55s ease;
 }
@@ -857,7 +856,7 @@ body.theme-dark #tab-settings > .card.fold.open > .foldHead {
   box-shadow: 0 10px 28px rgba(201,162,39,.18) !important;
 }
 body.theme-dark .daily-score {
-  background: linear-gradient(180deg, #2b2a20 0%, #1b1f24 60%) !important;
+  background: linear-gradient(180deg, #111111 0%, #111111 60%) !important;
 }
 .daily-score h3 {
   font-size: 17px !important;
@@ -869,7 +868,7 @@ body.theme-dark .daily-score {
   text-align: center; padding: 12px 6px; border-radius: 14px;
   background: #fff; border: 1px solid #f0e6c8;
 }
-body.theme-dark .ds-cell { background: #260a12; border-color: #2e343d; }
+body.theme-dark .ds-cell { background: #0a0a0a; border-color: #2a2a2a; }
 .ds-cell .v {
   font-size: 26px; font-weight: 900; color: var(--brand-ink); line-height: 1.1;
 }
@@ -881,8 +880,8 @@ body.theme-dark .ds-cell { background: #260a12; border-color: #2e343d; }
   border: 1px solid rgba(201,162,39,.35);
 }
 body.theme-dark .ds-msg {
-  color: #e9c46a;
-  background: rgba(201,162,39,.12);
+  color: #f3dfa6;
+  background: rgba(216, 178, 94, .12);
 }
 
 
@@ -926,7 +925,7 @@ body.theme-dark .ds-msg {
   box-shadow: 0 4px 14px rgba(0,0,0,.05);
   min-height: 92px;
 }
-body.theme-dark .dash-kpi { background: #1b1f24; border-color: #2e343d; }
+body.theme-dark .dash-kpi { background: #111111; border-color: #2a2a2a; }
 .dash-kpi .k { font-size: 12px; color: var(--muted); font-weight: 700; }
 .dash-kpi .v { font-size: 28px; font-weight: 900; color: var(--brand-ink); margin-top: 6px; line-height: 1; }
 .dash-kpi .s { font-size: 11px; color: #a8a29e; margin-top: 6px; font-weight: 600; }
@@ -941,7 +940,7 @@ body.theme-dark .dash-kpi { background: #1b1f24; border-color: #2e343d; }
   margin-bottom: 12px;
   box-shadow: 0 4px 14px rgba(0,0,0,.04);
 }
-body.theme-dark .dash-section { background: #1b1f24; border-color: #2e343d; }
+body.theme-dark .dash-section { background: #111111; border-color: #2a2a2a; }
 .dash-section h3 {
   margin: 0 0 12px;
   font-size: 15px;
@@ -952,13 +951,13 @@ body.theme-dark .dash-section { background: #1b1f24; border-color: #2e343d; }
 .dash-section h3 .more {
   font-size: 12px; font-weight: 700; color: var(--gold-ink); cursor: pointer;
 }
-body.theme-dark .dash-section h3 .more { color: #e9c46a; }
+body.theme-dark .dash-section h3 .more { color: #f3dfa6; }
 .dash-bars { display: flex; flex-direction: column; gap: 10px; }
 .dash-bar-row { display: grid; grid-template-columns: 88px 1fr 48px; gap: 8px; align-items: center; font-size: 12px; }
 .dash-bar-track {
   height: 10px; border-radius: 999px; background: #e7e5e4; overflow: hidden;
 }
-body.theme-dark .dash-bar-track { background: #401623; }
+body.theme-dark .dash-bar-track { background: #111111; }
 .dash-bar-fill {
   height: 100%; border-radius: 999px;
   background: linear-gradient(90deg, #c9a227, var(--brand-red));
@@ -967,7 +966,7 @@ body.theme-dark .dash-bar-track { background: #401623; }
   display: flex; justify-content: space-between; gap: 8px; align-items: center;
   padding: 10px 0; border-bottom: 1px solid #f5f5f4; font-size: 13px;
 }
-body.theme-dark .dash-list-item { border-color: #2e343d; }
+body.theme-dark .dash-list-item { border-color: #2a2a2a; }
 .dash-list-item:last-child { border-bottom: 0; }
 .dash-list-item .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .dash-pill {
@@ -995,13 +994,13 @@ body.theme-dark .dash-list-item { border-color: #2e343d; }
   margin-bottom: 10px;
   box-shadow: 0 4px 12px rgba(0,0,0,.04);
 }
-body.theme-dark .drv-card { background: #1b1f24; border-color: #2e343d; }
+body.theme-dark .drv-card { background: #111111; border-color: #2a2a2a; }
 .drv-card.star {
   border-color: #c9a227;
   background: linear-gradient(180deg, #fffdf5, #fff);
   box-shadow: 0 6px 16px rgba(201,162,39,.15);
 }
-body.theme-dark .drv-card.star { background: linear-gradient(180deg, #2b2a20, #1b1f24); }
+body.theme-dark .drv-card.star { background: linear-gradient(180deg, #111111, #111111); }
 .drv-card .drv-top { display: flex; gap: 10px; align-items: flex-start; }
 .drv-card .drv-avatar {
   width: 44px; height: 44px; border-radius: 12px;
@@ -1017,7 +1016,7 @@ body.theme-dark .drv-card.star { background: linear-gradient(180deg, #2b2a20, #1
   background: #f5f5f4; font-weight: 800; font-size: 12px; letter-spacing: 0.5px;
   direction: ltr;
 }
-body.theme-dark .drv-card .drv-plate { background: #401623; }
+body.theme-dark .drv-card .drv-plate { background: #111111; }
 .drv-card .drv-last { font-size: 11px; color: #a8a29e; margin-top: 8px; font-weight: 600; }
 .drv-card .drv-actions {
   display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
@@ -1109,8 +1108,7 @@ body.theme-dark .drv-card .drv-plate { background: #401623; }
 
 html { scroll-behavior: smooth; }
 body {
-  background:
-    radial-gradient(820px 340px at 100% 0, rgba(201,162,39,.075), transparent 62%),
+  background: radial-gradient(820px 340px at 100% 0, rgba(201,162,39,.075), transparent 62%),
     linear-gradient(180deg, #f7f6f3 0%, var(--bg, #f3f0ec) 45%, #f5f4f1 100%) !important;
   letter-spacing: -.08px;
 }
@@ -1119,7 +1117,7 @@ body {
 .header {
   position: relative;
   z-index: 30;
-  background: linear-gradient(132deg, var(--brand-red, #70101f) 0%, var(--brand-red-2, #8f1d2c) 100%) !important;
+  background: linear-gradient(132deg, var(--brand-red, #b3261e) 0%, var(--brand-red-2, #b3261e) 100%) !important;
   box-shadow: 0 7px 22px rgba(15, 23, 42, .19) !important;
   padding-top: max(11px, env(safe-area-inset-top, 0px)) !important;
 }
@@ -1181,8 +1179,8 @@ input:focus, select:focus, textarea:focus {
   transition: transform .14s ease, box-shadow .14s ease, filter .14s ease !important;
 }
 .btn-primary {
-  background: linear-gradient(135deg, var(--brand-red-2, #8f1d2c), var(--brand-red, #70101f)) !important;
-  box-shadow: 0 4px 12px rgba(74,16,25,.18) !important;
+  background: linear-gradient(135deg, var(--brand-red-2, #b3261e), var(--brand-red, #b3261e)) !important;
+  box-shadow: 0 4px 12px rgba(17, 17, 17, .18) !important;
 }
 .btn-outline { border-color: #e3ded7 !important; }
 :where(button, input, select, textarea, a):focus-visible {
@@ -1225,20 +1223,20 @@ input:focus, select:focus, textarea:focus {
 
 /* Dark mode: use the same calm surfaces without whitening branded controls */
 body.theme-dark {
-  background: radial-gradient(850px 360px at 100% 0, rgba(201,162,39,.06), transparent 62%), #101317 !important;
+  background: radial-gradient(850px 360px at 100% 0, rgba(216, 178, 94, .06), transparent 62%), #0a0a0a !important;
 }
 body.theme-dark .card {
-  background: rgba(21,32,51,.97) !important;
-  border-color: #2e343d !important;
+  background: rgba(17, 17, 17, .97) !important;
+  border-color: #2a2a2a !important;
   box-shadow: 0 5px 18px rgba(0,0,0,.16) !important;
 }
-body.theme-dark .table-wrap { background: #1b1f24; border-color: #2e343d; }
-body.theme-dark .table-wrap tbody tr:nth-child(even) { background: #18263a; }
-body.theme-dark .table-wrap tbody tr:hover { background: #203047; }
+body.theme-dark .table-wrap { background: #111111; border-color: #2a2a2a; }
+body.theme-dark .table-wrap tbody tr:nth-child(even) { background: #111111; }
+body.theme-dark .table-wrap tbody tr:hover { background: #111111; }
 body.theme-dark input, body.theme-dark select, body.theme-dark textarea {
-  border-color: #3a4b63 !important;
+  border-color: #b9c3cf !important;
 }
-body.theme-dark .bottom-nav { border-top-color: #2e343d !important; }
+body.theme-dark .bottom-nav { border-top-color: #2a2a2a !important; }
 
 @media (min-width: 760px) {
   .tab-content { padding: 20px 24px 28px; }
@@ -1333,8 +1331,7 @@ body.theme-dark .bottom-nav { border-top-color: #2e343d !important; }
 
 /* ===== Polished visual layer: presentation-only, no layout or data logic changes ===== */
 body:not(.theme-dark) {
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 34%),
+  background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 34%),
     linear-gradient(180deg, #faf6f1 0%, var(--bg) 38%, #f6f7f9 100%);
 }
 .header {
@@ -1453,7 +1450,7 @@ body:not(.theme-dark) textarea {
 }
 body:not(.theme-dark) textarea { min-height: 88px; }
 body:not(.theme-dark) input::placeholder,
-body:not(.theme-dark) textarea::placeholder { color: #9aa5b1; }
+body:not(.theme-dark) textarea::placeholder { color: #b9c3cf; }
 body:not(.theme-dark) input:focus,
 body:not(.theme-dark) select:focus,
 body:not(.theme-dark) textarea:focus {
@@ -1475,7 +1472,7 @@ label { font-weight: 600; letter-spacing: -.1px; }
 .btn-danger { background-image: none; }
 .btn-primary { background-color: var(--brand-red); }
 .btn-gold { background-color: var(--gold); }
-.btn-danger { background-color: #dc3545; }
+.btn-danger { background-color: #d9c9a8; }
 .btn-outline {
   border: 1px solid #d6dee8;
   background: transparent;
@@ -1557,7 +1554,7 @@ label { font-weight: 600; letter-spacing: -.1px; }
 /* ===== Mobile-first finish: calm, polished and touch-friendly ===== */
 @media (max-width: 600px) {
   html, body { font-size: 14px; }
-  body:not(.theme-dark) { background: linear-gradient(180deg, #f7f9fc 0%, var(--bg) 48%, #f3f5f8 100%); }
+  body: not(.theme-dark) { background: linear-gradient(180deg, #f7f9fc 0%, var(--bg) 48%, #f3f5f8 100%); }
   .header {
     padding: 9px 12px 8px;
     border-radius: 0 0 18px 18px;
@@ -1587,7 +1584,7 @@ label { font-weight: 600; letter-spacing: -.1px; }
   .btn-sm { min-height: 37px; padding: 7px 10px; }
   .btn-block { min-height: 44px; }
   .search-bar { padding: 5px 0 8px; }
-  .search-bar > div:first-child { gap: 5px !important; }
+  .search-bar > div: first-child { gap: 5px !important; }
   .filter-chips { gap: 5px; }
   .chip { min-height: 34px; }
   .table-wrap { border-radius: 13px; margin: 7px 0; }
@@ -1611,7 +1608,7 @@ label { font-weight: 600; letter-spacing: -.1px; }
     background: color-mix(in srgb, var(--brand-red) 9%, transparent);
     color: var(--brand-ink);
   }
-  .nav-btn.active::before {
+  .nav-btn.active: :before {
     content: '';
     position: absolute;
     top: 3px;
@@ -1871,9 +1868,9 @@ label { font-weight: 600; letter-spacing: -.1px; }
   #cloudPanel strong { font-size: 13px; }
   #cloudPanel #cloudStatus { font-size: 10px; }
 }
-body.theme-dark #cloudPanel { background: rgba(21,32,51,.94); border-color: #2e343d; }
-body.theme-dark #cloudPanel .cloud-row input { background: #12151a; color: #e5e7eb; border-color: #55483f; }
-body.theme-dark #cloudLogoutBtn { background: #2e343d; color: #e5e7eb; }
+body.theme-dark #cloudPanel { background: rgba(17, 17, 17, .94); border-color: #2a2a2a; }
+body.theme-dark #cloudPanel .cloud-row input { background: #0a0a0a; color: #e9edf2; border-color: #2a2a2a; }
+body.theme-dark #cloudLogoutBtn { background: #2a2a2a; color: #e9edf2; }
 
 
 /* Keep the authenticated cloud controls out of the page header */
@@ -1969,51 +1966,51 @@ body.inventory-viewer-mode #cloudSettingsCloudCard #cloudPanel #cloudStatus { di
 #cloudPanel #cloudStatus[data-state='ok']::before { background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.12); }
 #cloudSettingsCloudCard #cloudPanel #cloudStatus[data-state='bad']::before,
 #cloudPanel #cloudStatus[data-state='bad']::before { background: #dc2626; box-shadow: 0 0 0 4px rgba(220,38,38,.12); }
-body.theme-dark #cloudPanel #cloudStatus { background: #401623; }
+body.theme-dark #cloudPanel #cloudStatus { background: #111111; }
 
 /* ===== Professional high-contrast night theme ===== */
 body.theme-dark {
-  --dark-bg: #1b1f24;
-  --dark-surface: #232830;
-  --dark-surface-2: #2e343d;
-  --dark-border: #2e343d;
-  --dark-text: #f8ede3;
+  --dark-bg: #111111;
+  --dark-surface: #2a2a2a;
+  --dark-surface-2: #2a2a2a;
+  --dark-border: #2a2a2a;
+  --dark-text: #f3dfa6;
   --dark-muted: #e4ccbb;
-  background: radial-gradient(circle at 50% -15%, #232830 0%, #1b1f24 48%, #12151a 100%) !important;
+  background: radial-gradient(circle at 50% -15%, #2a2a2a 0%, #111111 48%, #0a0a0a 100%) !important;
   color: var(--dark-text) !important;
 }
 body.theme-dark main, body.theme-dark .main, body.theme-dark .page, body.theme-dark .tab-content { color: var(--dark-text) !important; }
-body.theme-dark header, body.theme-dark .header { background: linear-gradient(135deg, color-mix(in srgb, var(--brand-red) 92%, #1b1f24), #15181c) !important; border-bottom: 1px solid color-mix(in srgb, var(--gold) 34%, var(--dark-border)) !important; }
-body.theme-dark .card, body.theme-dark .stat, body.theme-dark .msg, body.theme-dark .panel, body.theme-dark .section, body.theme-dark .today-queue, body.theme-dark .tq-card, body.theme-dark #cloudPanel, body.theme-dark #cloudSettingsCloudCard { background: linear-gradient(145deg, rgba(72,24,38,.98), rgba(63,21,34,.98)) !important; color: var(--dark-text) !important; border-color: var(--dark-border) !important; box-shadow: 0 7px 22px rgba(0,0,0,.18) !important; }
+body.theme-dark header, body.theme-dark .header { background: linear-gradient(135deg, color-mix(in srgb, var(--brand-red) 92%, #111111), #111111) !important; border-bottom: 1px solid color-mix(in srgb, var(--gold) 34%, var(--dark-border)) !important; }
+body.theme-dark .card, body.theme-dark .stat, body.theme-dark .msg, body.theme-dark .panel, body.theme-dark .section, body.theme-dark .today-queue, body.theme-dark .tq-card, body.theme-dark #cloudPanel, body.theme-dark #cloudSettingsCloudCard { background: linear-gradient(145deg, rgba(17, 17, 17, .98), rgba(17, 17, 17, .98)) !important; color: var(--dark-text) !important; border-color: var(--dark-border) !important; box-shadow: 0 7px 22px rgba(0,0,0,.18) !important; }
 body.theme-dark h1, body.theme-dark h2, body.theme-dark h3, body.theme-dark h4, body.theme-dark strong, body.theme-dark label, body.theme-dark legend, body.theme-dark .card-title, body.theme-dark .section-title { color: var(--dark-text) !important; }
 body.theme-dark p, body.theme-dark small, body.theme-dark .muted, body.theme-dark .empty, body.theme-dark .hint, body.theme-dark .help, body.theme-dark .meta, body.theme-dark .tq-card .l { color: var(--dark-muted) !important; }
-body.theme-dark input, body.theme-dark select, body.theme-dark textarea, body.theme-dark button:not(.btn-primary):not(.btn-danger) { background: #3f1522 !important; color: var(--dark-text) !important; border-color: #3a414c !important; }
+body.theme-dark input, body.theme-dark select, body.theme-dark textarea, body.theme-dark button:not(.btn-primary):not(.btn-danger) { background: #111111 !important; color: var(--dark-text) !important; border-color: #2a2a2a !important; }
 body.theme-dark input::placeholder, body.theme-dark textarea::placeholder { color: #d2ab97 !important; opacity: 1; }
-body.theme-dark input:focus, body.theme-dark select:focus, body.theme-dark textarea:focus { border-color: color-mix(in srgb, var(--gold) 75%, #fff) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent) !important; }
-body.theme-dark .btn-primary, body.theme-dark .btn:not(.btn-outline):not(.btn-danger) { color: #1a100e !important; }
-body.theme-dark .btn-outline { background: #232830 !important; color: var(--dark-text) !important; border-color: #3a414c !important; }
-body.theme-dark .bottom-nav, body.theme-dark .nav-bar, body.theme-dark nav { background: rgba(42,14,23,.97) !important; border-color: #2b405d !important; box-shadow: 0 -7px 22px rgba(0,0,0,.24) !important; }
+body.theme-dark input:focus, body.theme-dark select:focus, body.theme-dark textarea:focus { border-color: color-mix(in srgb, var(--gold) 75%, #ffffff) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent) !important; }
+body.theme-dark .btn-primary, body.theme-dark .btn:not(.btn-outline):not(.btn-danger) { color: #0a0a0a !important; }
+body.theme-dark .btn-outline { background: #2a2a2a !important; color: var(--dark-text) !important; border-color: #2a2a2a !important; }
+body.theme-dark .bottom-nav, body.theme-dark .nav-bar, body.theme-dark nav { background: rgba(17, 17, 17, .97) !important; border-color: #111111 !important; box-shadow: 0 -7px 22px rgba(0,0,0,.24) !important; }
 body.theme-dark .bottom-nav button, body.theme-dark .bottom-nav a, body.theme-dark .nav-btn { color: #e4ccbb !important; }
-body.theme-dark .bottom-nav .active, body.theme-dark .nav-btn.active, body.theme-dark .nav-btn[aria-selected="true"] { color: #16181b !important; background: linear-gradient(160deg, #d9b871, #a8863f) !important; }
-body.theme-dark table, body.theme-dark .table-wrap, body.theme-dark .table-container { background: #3f1522 !important; color: var(--dark-text) !important; border-color: var(--dark-border) !important; }
-body.theme-dark th { background: linear-gradient(135deg, var(--brand-red), #2e343d) !important; color: #fff !important; border-color: #3a414c !important; }
-body.theme-dark td { background: transparent !important; color: #f8ede3 !important; border-color: #2e343d !important; }
+body.theme-dark .bottom-nav .active, body.theme-dark .nav-btn.active, body.theme-dark .nav-btn[aria-selected="true"] { color: #111111 !important; background: linear-gradient(160deg, #f3dfa6, #d8b25e) !important; }
+body.theme-dark table, body.theme-dark .table-wrap, body.theme-dark .table-container { background: #111111 !important; color: var(--dark-text) !important; border-color: var(--dark-border) !important; }
+body.theme-dark th { background: linear-gradient(135deg, var(--brand-red), #2a2a2a) !important; color: #ffffff !important; border-color: #2a2a2a !important; }
+body.theme-dark td { background: transparent !important; color: #f3dfa6 !important; border-color: #2a2a2a !important; }
 body.theme-dark tr:nth-child(even) td { background: rgba(255,255,255,.025) !important; }
 body.theme-dark tr:hover td { background: color-mix(in srgb, var(--brand-red) 22%, transparent) !important; }
-body.theme-dark .chip, body.theme-dark .filter-chip { background: #232830 !important; color: #f3ddd2 !important; border-color: #3a414c !important; }
-body.theme-dark .chip.active, body.theme-dark .filter-chip.active { background: var(--brand-red) !important; color: #fff !important; border-color: color-mix(in srgb, var(--gold) 55%, var(--brand-red)) !important; }
-body.theme-dark .share-box, body.theme-dark .voice-hint { background: #40161f !important; color: var(--dark-text) !important; border-color: #806b2c !important; }
-body.theme-dark .tq-card .n { color: #f4d77a !important; }
-body.theme-dark .tq-item, body.theme-dark .tq-item .meta { color: var(--dark-muted) !important; border-color: #2e343d !important; }
-body.theme-dark .load-bar { background: #3a1420 !important; }
-body.theme-dark .cloud-settings-card #cloudPanel #cloudStatus, body.theme-dark #cloudPanel #cloudStatus { background: #2a0e17 !important; color: #e8cdb8 !important; border: 1px solid #3a414c; }
+body.theme-dark .chip, body.theme-dark .filter-chip { background: #2a2a2a !important; color: #f3ddd2 !important; border-color: #2a2a2a !important; }
+body.theme-dark .chip.active, body.theme-dark .filter-chip.active { background: var(--brand-red) !important; color: #ffffff !important; border-color: color-mix(in srgb, var(--gold) 55%, var(--brand-red)) !important; }
+body.theme-dark .share-box, body.theme-dark .voice-hint { background: #111111 !important; color: var(--dark-text) !important; border-color: #d8b25e !important; }
+body.theme-dark .tq-card .n { color: #f3dfa6 !important; }
+body.theme-dark .tq-item, body.theme-dark .tq-item .meta { color: var(--dark-muted) !important; border-color: #2a2a2a !important; }
+body.theme-dark .load-bar { background: #111111 !important; }
+body.theme-dark .cloud-settings-card #cloudPanel #cloudStatus, body.theme-dark #cloudPanel #cloudStatus { background: #111111 !important; color: #e8cdb8 !important; border: 1px solid #2a2a2a; }
 body.theme-dark .modal, body.theme-dark .overlay { background: rgba(20,6,10,.78) !important; }
 
 /* Night theme contrast fixes for dashboard and navigation */
 body.theme-dark .stat .val,
 body.theme-dark .stat .lbl,
 body.theme-dark .stat strong,
-body.theme-dark .stat b { color: #f4f7fb !important; }
+body.theme-dark .stat b { color: #b9c3cf !important; }
 body.theme-dark .stat .val { text-shadow: 0 1px 8px rgba(255,255,255,.08); }
 body.theme-dark .bottom-nav *,
 body.theme-dark .nav-bar * { color: inherit; }
@@ -2021,10 +2018,10 @@ body.theme-dark .bottom-nav svg,
 body.theme-dark .nav-bar svg { fill: currentColor; stroke: currentColor; }
 body.theme-dark .bottom-nav .nav-btn,
 body.theme-dark .bottom-nav button,
-body.theme-dark .bottom-nav a { color: #d4deeb !important; }
+body.theme-dark .bottom-nav a { color: #b9c3cf !important; }
 body.theme-dark .bottom-nav .nav-btn.active,
 body.theme-dark .bottom-nav button.active,
-body.theme-dark .bottom-nav a.active { color: #ffe08a !important; }
+body.theme-dark .bottom-nav a.active { color: #f3dfa6 !important; }
 body.theme-dark .card [style*="color: #666"],
 body.theme-dark .card [style*="color:#666"],
 body.theme-dark .card [style*="color: #555"],
@@ -2032,7 +2029,7 @@ body.theme-dark .card [style*="color:#555"] { color: #e4ccbb !important; }
 body.theme-dark #invStats .val,
 body.theme-dark #wbTotals .val,
 body.theme-dark #dailyStats .val,
-body.theme-dark .low-stat .val { color: #f8fbff !important; opacity: 1 !important; }
+body.theme-dark .low-stat .val { color: #b9c3cf !important; opacity: 1 !important; }
 body.theme-dark #invStats .lbl,
 body.theme-dark #wbTotals .lbl,
 body.theme-dark #dailyStats .lbl { color: #e4ccbb !important; opacity: 1 !important; }
@@ -2102,24 +2099,24 @@ td { border-color: var(--line); }
 
 /* ===== v5.1 — حالت شب واقعی: پس‌زمینه‌ی تیره، متن روشن، و همه‌ی سطح‌های روشن (حتی آن‌هایی که با رنگ خطی نوشته شده‌اند) تیره می‌شوند */
 body.theme-dark {
-  --paper: #1b1f24; --surface: #232830; --line: #2e343d; --ink: #f8ede3; --ink-2: #e4ccbb;
+  --paper: #111111; --surface: #2a2a2a; --line: #2a2a2a; --ink: #f3dfa6; --ink-2: #e4ccbb;
   --brand-text: #f2b8a6; --brand-tint: rgba(255, 255, 255, .06);
   background: var(--paper); color: var(--ink); color-scheme: dark;
 }
 body.theme-dark h3, body.theme-dark .card h3 { color: var(--brand-text); }
 body.theme-dark .card, body.theme-dark .stat, body.theme-dark .msg, body.theme-dark .ds-cell, body.theme-dark .dash-kpi, body.theme-dark .quick-tool-btn, body.theme-dark .inventory-collapsible-panel, body.theme-dark .table-wrap, body.theme-dark .empty { background-color: var(--surface) !important; color: var(--ink); border-color: var(--line) !important; box-shadow: none; }
-body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background: #3f1522 !important; color: var(--ink) !important; border-color: var(--line) !important; }
+body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background: #111111 !important; color: var(--ink) !important; border-color: var(--line) !important; }
 body.theme-dark input::placeholder, body.theme-dark textarea::placeholder { color: #d2ab97; }
 body.theme-dark .btn-outline { background: var(--surface) !important; color: var(--brand-text) !important; border-color: var(--brand-text) !important; }
-body.theme-dark .btn-danger { background: #2a1717 !important; color: #ffb4a8 !important; border-color: #6b2b25 !important; }
-body.theme-dark th { background: #3f1522; color: var(--brand-text); }
+body.theme-dark .btn-danger { background: #111111 !important; color: #ffb4a8 !important; border-color: #7f1d1d !important; }
+body.theme-dark th { background: #111111; color: var(--brand-text); }
 body.theme-dark td, body.theme-dark tr { color: var(--ink); border-color: var(--line) !important; }
 body.theme-dark td small, body.theme-dark .muted, body.theme-dark small { color: var(--ink-2) !important; }
-body.theme-dark .bottom-nav { background: #1b1f24 !important; border-top-color: var(--line) !important; }
+body.theme-dark .bottom-nav { background: #111111 !important; border-top-color: var(--line) !important; }
 body.theme-dark .nav-btn { color: var(--ink-2); }
 body.theme-dark .nav-btn.active { color: var(--brand-text); }
 body.theme-dark #seasonBanner, body.theme-dark #cloudPanel, body.theme-dark .dash-hero { color: var(--ink) !important; }
-body.theme-dark #seasonBanner { background: #40161f !important; border-color: var(--line) !important; }
+body.theme-dark #seasonBanner { background: #111111 !important; border-color: var(--line) !important; }
 body.theme-dark .inventory-quick-tools .quick-tool-btn b { color: var(--ink); }
 body.theme-dark .inventory-quick-tools .quick-tool-btn small { color: var(--ink-2); }
 /* سطح‌های با رنگ نوشته‌شده‌ی مستقیم در کد */
@@ -2132,17 +2129,17 @@ body.theme-dark [style*="background:#fffbeb"], body.theme-dark [style*="backgrou
 body.theme-dark [style*="background:#f3dcd6"], body.theme-dark [style*="background:#f5d98a"] { background-color: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
 body.theme-dark [style*="color:#111"], body.theme-dark [style*="color:#555"], body.theme-dark [style*="color:#444"], body.theme-dark [style*="color:#666"],
 body.theme-dark [style*="color:#6d6058"], body.theme-dark [style*="color:#55483f"], body.theme-dark [style*="color:#6b7280"], body.theme-dark [style*="color:#888"], body.theme-dark [style*="color:#999"] { color: var(--ink-2) !important; }
-body.theme-dark [style*="color:#5c1a10"], body.theme-dark [style*="color:#92400e"] { color: #f5c98b !important; }
-body.theme-dark [style*="color:#15803d"] { color: #6fd39a !important; }
+body.theme-dark [style*="color:#5c1a10"], body.theme-dark [style*="color:#92400e"] { color: #f3dfa6 !important; }
+body.theme-dark [style*="color:#15803d"] { color: #00e676 !important; }
 body.theme-dark [style*="color:#b91c1c"], body.theme-dark [style*="color:#b42318"] { color: #ff9b8f !important; }
-body.theme-dark [style*="color:#1d4ed8"], body.theme-dark [style*="color:#1e40af"] { color: #f0c36a !important; }
+body.theme-dark [style*="color:#1d4ed8"], body.theme-dark [style*="color:#1e40af"] { color: #f3dfa6 !important; }
 body.theme-dark [style*="color:#232830"] { color: var(--brand-text) !important; }
 body.theme-dark #entrySheet, body.theme-dark #entryBody { background: var(--paper) !important; color: var(--ink); }
 body.theme-dark #kardex, body.theme-dark [id^="kardex"] { background: var(--surface) !important; }
-body.theme-dark .swipe-strip td { background: #40161f !important; color: var(--ink); }
+body.theme-dark .swipe-strip td { background: #111111 !important; color: var(--ink); }
 body.theme-dark .empty { color: var(--ink-2); }
-body.theme-dark .dash-hero, body.theme-dark .dash-hero * { color: #fff !important; }
-body.theme-dark select option { background: #3f1522; color: var(--ink); }
+body.theme-dark .dash-hero, body.theme-dark .dash-hero * { color: #ffffff !important; }
+body.theme-dark select option { background: #111111; color: var(--ink); }
 /* صدا و تیک تأیید (در هر دو حالت) */
 #okTick { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 100080; }
 #okTick.show { display: flex; animation: okFade 1.2s ease both; }
@@ -2160,30 +2157,30 @@ body.theme-dark .ds-cell .l, body.theme-dark .dash-kpi .l, body.theme-dark .dash
 
 /* v5.3: لوگوی اول و آیکن روی زمینه عنابی، نه سفید */
 .logo-area {
-  background: #8f1d2c !important;
+  background: #b3261e !important;
   border-color: rgba(201, 162, 39, .55) !important;
 }
 .brand-splash .bs-logo {
   width: 168px;
   height: 168px;
-  background: #8f1d2c;
+  background: #b3261e;
   border-radius: 36px;
   padding: 12px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
   border: 1px solid rgba(201, 162, 39, .45);
 }
 .brand-splash .bs-logo img {
-  background: #8f1d2c;
+  background: #b3261e;
   border-radius: 24px;
 }
 
 /* ===== Setareh v5.3+ Premium — Rich Burgundy & Gold ===== */
 
 :root {
-  --brand-red: #70101f;
-  --brand-red-2: #8f1d2c;
-  --brand: #70101f;
-  --brand-deep: #480a16;
+  --brand-red: #b3261e;
+  --brand-red-2: #b3261e;
+  --brand: #b3261e;
+  --brand-deep: #111111;
   --gold: #c9a227;
   --gold-soft: #e8d48b;
   --gold-bright: #f0d77e;
@@ -2199,7 +2196,7 @@ body.theme-dark .ds-cell .l, body.theme-dark .dash-kpi .l, body.theme-dark .dash
 
 body.theme-dark,
 body.theme-dark .main {
-  background: radial-gradient(ellipse at top, #2a1410 0%, #120c0b 50%, #0a0706 100%) !important;
+  background: radial-gradient(ellipse at top, #111111 0%, #0a0a0a 50%, #050505 100%) !important;
   color: var(--ink) !important;
 }
 
@@ -2224,7 +2221,7 @@ body.theme-dark .main {
 .logo-en { display: none !important; }
 
 .header {
-  background: linear-gradient(165deg, #70101f 0%, #480a16 45%, #2a0e0c 100%) !important;
+  background: linear-gradient(165deg, #b3261e 0%, #111111 45%, #2a0e0c 100%) !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45) !important;
 }
 .header::after {
@@ -2254,7 +2251,7 @@ body.theme-dark .card,
 body.theme-dark .card h3 {
   color: var(--gold-bright) !important;
   font-weight: 800 !important;
-  border-bottom: 1px solid rgba(201, 162, 39, 0.15);
+  border-bottom: 1px solid rgba(216, 178, 94, 0.15);
   padding-bottom: 8px;
   margin-bottom: 12px !important;
 }
@@ -2272,16 +2269,16 @@ body.theme-dark .card h3 {
 body.theme-dark input,
 body.theme-dark select,
 body.theme-dark textarea {
-  background: #120c0b !important;
+  background: #0a0a0a !important;
   color: var(--ink) !important;
-  border: 1px solid rgba(201, 162, 39, 0.3) !important;
+  border: 1px solid rgba(216, 178, 94, 0.3) !important;
   border-radius: 10px !important;
 }
 body.theme-dark input:focus,
 body.theme-dark select:focus,
 body.theme-dark textarea:focus {
-  border-color: #c9a227 !important;
-  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.2) !important;
+  border-color: #d8b25e !important;
+  box-shadow: 0 0 0 3px rgba(216, 178, 94, 0.2) !important;
   outline: none !important;
 }
 body.theme-dark input::placeholder { color: #8a7060 !important; }
@@ -2289,44 +2286,44 @@ body.theme-dark label { color: var(--ink-2) !important; }
 
 /* Buttons */
 body.theme-dark .btn-primary {
-  background: linear-gradient(135deg, #c9a227, #a8841c) !important;
-  color: #1a100e !important;
+  background: linear-gradient(135deg, #d8b25e, #d8b25e) !important;
+  color: #0a0a0a !important;
   font-weight: 800 !important;
   border: none !important;
-  box-shadow: 0 4px 14px rgba(201, 162, 39, 0.3) !important;
+  box-shadow: 0 4px 14px rgba(216, 178, 94, 0.3) !important;
 }
 body.theme-dark .btn-outline {
   background: transparent !important;
   color: var(--gold-soft) !important;
-  border: 1px solid rgba(201, 162, 39, 0.42) !important;
+  border: 1px solid rgba(216, 178, 94, 0.42) !important;
 }
 body.theme-dark .btn-danger {
-  background: linear-gradient(135deg, #8b3a3a, #6b2a2a) !important;
-  color: #ffe8e8 !important;
+  background: linear-gradient(135deg, #ff6b6b, #7f1d1d) !important;
+  color: #ff6b6b !important;
   border: none !important;
 }
 body.theme-dark .btn-gold {
-  background: linear-gradient(135deg, #e8d48b, #c9a227) !important;
-  color: #1a100e !important;
+  background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important;
+  color: #0a0a0a !important;
   font-weight: 800 !important;
 }
 
 /* Chips & stats */
 body.theme-dark .chip {
-  background: #232830 !important;
-  border: 1px solid rgba(217, 184, 113, 0.28) !important;
+  background: #2a2a2a !important;
+  border: 1px solid rgba(243, 223, 166, 0.28) !important;
   color: var(--ink-2) !important;
   border-radius: 999px !important;
 }
 body.theme-dark .chip.active {
-  background: linear-gradient(135deg, #d9b871, #a8863f) !important;
-  color: #16181b !important;
+  background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important;
+  color: #111111 !important;
   border-color: transparent !important;
   font-weight: 800 !important;
 }
 body.theme-dark .stat {
-  background: linear-gradient(160deg, #2a1410, #1a100e) !important;
-  border: 1px solid rgba(201, 162, 39, 0.22) !important;
+  background: linear-gradient(160deg, #111111, #0a0a0a) !important;
+  border: 1px solid rgba(216, 178, 94, 0.22) !important;
   border-radius: 12px !important;
 }
 body.theme-dark .stat .val { color: var(--gold-bright) !important; font-weight: 850 !important; }
@@ -2334,17 +2331,17 @@ body.theme-dark .stat .lbl { color: var(--muted) !important; }
 
 /* Inventory table */
 body.theme-dark .inventory-table-wrap {
-  border: 1px solid rgba(201, 162, 39, 0.3) !important;
+  border: 1px solid rgba(216, 178, 94, 0.3) !important;
   border-radius: 14px !important;
-  background: #120c0b !important;
+  background: #0a0a0a !important;
   overflow-x: auto !important;
   margin-top: 8px !important;
 }
 body.theme-dark #invTable { width: 100% !important; min-width: 640px; }
 body.theme-dark #invTable th {
-  background: linear-gradient(180deg, #1b1f24, #480a16) !important;
-  color: #f0d77e !important;
-  border-bottom: 2px solid #c9a227 !important;
+  background: linear-gradient(180deg, #111111, #111111) !important;
+  color: #f3dfa6 !important;
+  border-bottom: 2px solid #d8b25e !important;
   font-weight: 700;
   padding: 10px 8px !important;
 }
@@ -2354,8 +2351,8 @@ body.theme-dark #invTable td {
   padding: 10px 8px !important;
 }
 body.theme-dark #invTable tbody tr:nth-child(even) { background: rgba(255,255,255,0.025) !important; }
-body.theme-dark #invTable tbody tr:hover { background: rgba(201, 162, 39, 0.1) !important; }
-body.theme-dark #invTable .inv-name { color: #f5ebe6 !important; font-weight: 650 !important; }
+body.theme-dark #invTable tbody tr:hover { background: rgba(216, 178, 94, 0.1) !important; }
+body.theme-dark #invTable .inv-name { color: #ff6b6b !important; font-weight: 650 !important; }
 .inv-swipe-hint {
   margin: 10px 4px 2px;
   font-size: 11px;
@@ -2363,43 +2360,43 @@ body.theme-dark #invTable .inv-name { color: #f5ebe6 !important; font-weight: 65
   text-align: center;
 }
 body.theme-dark .swipe-strip td {
-  background: linear-gradient(135deg, #3d1810, #1a100e) !important;
-  border-top: 1px solid rgba(201, 162, 39, 0.4) !important;
-  border-bottom: 1px solid rgba(201, 162, 39, 0.4) !important;
+  background: linear-gradient(135deg, #111111, #0a0a0a) !important;
+  border-top: 1px solid rgba(216, 178, 94, 0.4) !important;
+  border-bottom: 1px solid rgba(216, 178, 94, 0.4) !important;
   padding: 12px 8px !important;
   text-align: center !important;
 }
 
 /* Bottom nav */
 body.theme-dark .bottom-nav {
-  background: rgba(12, 8, 7, 0.96) !important;
+  background: rgba(5, 5, 5, 0.96) !important;
   backdrop-filter: blur(16px) !important;
-  border-top: 1px solid rgba(201, 162, 39, 0.25) !important;
+  border-top: 1px solid rgba(216, 178, 94, 0.25) !important;
 }
 body.theme-dark .nav-btn { color: var(--muted) !important; }
 body.theme-dark .nav-btn.active {
-  color: #f0d77e !important;
-  background: rgba(201, 162, 39, 0.14) !important;
+  color: #f3dfa6 !important;
+  background: rgba(216, 178, 94, 0.14) !important;
   border-radius: 12px !important;
 }
 
 /* Modals & toast */
 body.theme-dark .modal-overlay { background: rgba(0, 0, 0, 0.72) !important; }
 body.theme-dark .modal {
-  background: #1a100e !important;
+  background: #0a0a0a !important;
   color: var(--ink) !important;
-  border: 1px solid rgba(201, 162, 39, 0.28) !important;
+  border: 1px solid rgba(216, 178, 94, 0.28) !important;
 }
 body.theme-dark .toast {
-  background: linear-gradient(135deg, #3d1810, #1a100e) !important;
-  border: 1px solid rgba(201, 162, 39, 0.4) !important;
-  color: #f0d77e !important;
+  background: linear-gradient(135deg, #111111, #0a0a0a) !important;
+  border: 1px solid rgba(216, 178, 94, 0.4) !important;
+  color: #f3dfa6 !important;
   border-radius: 12px !important;
 }
 
 /* Splash */
 .brand-splash {
-  background: radial-gradient(ellipse at 50% 35%, #70101f 0%, #2a0e0c 50%, #0a0706 100%) !important;
+  background: radial-gradient(ellipse at 50% 35%, #b3261e 0%, #2a0e0c 50%, #0a0706 100%) !important;
 }
 .brand-splash .bs-logo {
   width: 160px !important;
@@ -2416,8 +2413,8 @@ body.theme-dark .toast {
 }
 
 body.theme-dark #cloudPanel {
-  background: linear-gradient(165deg, #221512, #1a100e) !important;
-  border: 1px solid rgba(201, 162, 39, 0.22) !important;
+  background: linear-gradient(165deg, #111111, #0a0a0a) !important;
+  border: 1px solid rgba(216, 178, 94, 0.22) !important;
   border-radius: 16px !important;
 }
 body.theme-dark .empty { color: var(--muted) !important; }
@@ -2434,40 +2431,39 @@ body.theme-dark .btn-primary:not(.btn-gold) { /* keep gold primary from above */
 
 /* ---- توکن‌های شب: جگری-طلایی (نه سیاه، نه سرمه‌ای) ---- */
 body.theme-dark {
-  --paper: #14171b;
-  --surface: #232830;
-  --surface-2: #2e343d;
-  --line: rgba(233, 203, 126, 0.22);
-  --line-strong: rgba(233, 203, 126, 0.36);
-  --ink: #f8ede3;
+  --paper: #111111;
+  --surface: #2a2a2a;
+  --surface-2: #2a2a2a;
+  --line: rgba(243, 223, 166, 0.22);
+  --line-strong: rgba(243, 223, 166, 0.36);
+  --ink: #f3dfa6;
   --ink-2: #e4ccbb;
   --ink-3: #d2ab97;
   --muted: #d2ab97;
-  --brand-text: #f2d789;
-  --brand-tint: rgba(233, 203, 126, 0.10);
-  --bg: #14171b;
-  --card: #232830;
-  --text: #f8ede3;
+  --brand-text: #f3dfa6;
+  --brand-tint: rgba(243, 223, 166, 0.10);
+  --bg: #111111;
+  --card: #2a2a2a;
+  --text: #f3dfa6;
   --text-2: #e4ccbb;
-  --border: rgba(233, 203, 126, 0.22);
+  --border: rgba(243, 223, 166, 0.22);
   color-scheme: dark;
 }
 body.theme-dark,
 body.theme-dark .main {
-  background:
-    radial-gradient(ellipse 120% 55% at 50% -10%, rgba(201, 162, 39, 0.10), transparent 55%),
-    linear-gradient(180deg, #451622 0%, #37101c 55%, #2b0b14 100%) !important;
+  background: radial-gradient(ellipse 120% 55% at 50% -10%, rgba(216, 178, 94, 0.10), transparent 55%),
+    linear-gradient(180deg, #111111 0%, #111111 55%, #111111 100%) !important;
   color: var(--ink) !important;
 }
 
 /* ---- سربرگ جگری + نشان برجسته طلایی ---- */
 body.theme-dark .header {
-  background: linear-gradient(180deg, #232830 0%, #15181c 100%) !important;
-  border-bottom: 1px solid rgba(233, 203, 126, 0.30);
-  box-shadow: 0 8px 26px rgba(30, 10, 8, 0.45) !important;
+  background: linear-gradient(180deg, #2a2a2a 0%, #111111 100%) !important;
+  border-bottom: 1px solid rgba(243, 223, 166, 0.30);
+  box-shadow: 0 8px 26px rgba(10, 10, 10, 0.45) !important;
 }
 body.theme-dark .header::after {
-  background: linear-gradient(90deg, transparent, #c9a227 20%, #f5e6a6 50%, #c9a227 80%, transparent) !important;
+  background: linear-gradient(90deg, transparent, #d8b25e 20%, #f3dfa6 50%, #d8b25e 80%, transparent) !important;
 }
 .logo-area {
   background: transparent !important;
@@ -2475,8 +2471,7 @@ body.theme-dark .header::after {
   box-shadow: none !important;
 }
 .logo-area img {
-  filter:
-    drop-shadow(0 1px 0 rgba(255, 240, 200, 0.55))
+  filter: drop-shadow(0 1px 0 rgba(255, 240, 200, 0.55))
     drop-shadow(0 -1px 1px rgba(70, 20, 10, 0.65))
     drop-shadow(0 3px 6px rgba(0, 0, 0, 0.50))
     drop-shadow(0 0 16px rgba(233, 203, 126, 0.30)) !important;
@@ -2485,37 +2480,37 @@ body.theme-dark .header::after {
 /* ---- بنرهای کرم (الگوی امین): متن عنابی خوانا ---- */
 body.theme-dark .backup-banner,
 body.theme-dark #seasonBanner {
-  background: linear-gradient(135deg, #4d1d29, #3b1520) !important;
-  border: 1px solid rgba(201, 162, 39, 0.55) !important;
-  color: #ffd7dd !important;
-  box-shadow: 0 6px 18px rgba(30, 10, 8, 0.30) !important;
+  background: linear-gradient(135deg, #111111, #111111) !important;
+  border: 1px solid rgba(216, 178, 94, 0.55) !important;
+  color: #ff6b6b !important;
+  box-shadow: 0 6px 18px rgba(10, 10, 10, 0.30) !important;
 }
 body.theme-dark .backup-banner div,
 body.theme-dark #seasonBanner * { color: var(--brand-ink) !important; }
 body.theme-dark .backup-banner button.btn-outline {
-  background: #fffdf9 !important;
-  color: #1b1f24 !important;
-  border-color: rgba(92, 18, 16, 0.35) !important;
+  background: #f3dfa6 !important;
+  color: #111111 !important;
+  border-color: rgba(17, 17, 17, 0.35) !important;
 }
 body.theme-dark .backup-banner button.btn-primary,
 body.theme-dark .backup-banner button.btn-gold {
-  background: linear-gradient(135deg, #e9cd7c, #c9a227) !important;
-  color: #14171b !important;
+  background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important;
+  color: #111111 !important;
 }
 
 /* ---- کارت‌ها و سطوح عنابی گرم ---- */
 body.theme-dark .card,
 body.theme-dark .uni-search-card,
 body.theme-dark #cloudPanel {
-  background: linear-gradient(165deg, #2b323c 0%, #232830 100%) !important;
-  border: 1px solid rgba(233, 203, 126, 0.24) !important;
+  background: linear-gradient(165deg, #2a2a2a 0%, #2a2a2a 100%) !important;
+  border: 1px solid rgba(243, 223, 166, 0.24) !important;
   color: var(--ink) !important;
-  box-shadow: 0 10px 28px rgba(25, 9, 7, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  box-shadow: 0 10px 28px rgba(10, 10, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
 }
 body.theme-dark .card h3 { color: var(--brand-text) !important; }
 body.theme-dark .stat {
-  background: linear-gradient(160deg, #2b323c, #232830) !important;
-  border: 1px solid rgba(233, 203, 126, 0.22) !important;
+  background: linear-gradient(160deg, #2a2a2a, #2a2a2a) !important;
+  border: 1px solid rgba(243, 223, 166, 0.22) !important;
 }
 body.theme-dark .stat .val { color: var(--brand-text) !important; }
 body.theme-dark .stat .lbl { color: var(--ink-3) !important; }
@@ -2525,46 +2520,46 @@ body.theme-dark input,
 body.theme-dark select,
 body.theme-dark textarea,
 body.theme-dark button:not(.btn-primary):not(.btn-danger) {
-  background: rgba(43, 19, 16, 0.60) !important;
+  background: rgba(17, 17, 17, 0.60) !important;
   color: var(--ink) !important;
-  border-color: rgba(233, 203, 126, 0.28) !important;
+  border-color: rgba(243, 223, 166, 0.28) !important;
 }
 body.theme-dark input:focus,
 body.theme-dark select:focus,
 body.theme-dark textarea:focus {
-  border-color: #e9cb7e !important;
-  box-shadow: 0 0 0 3px rgba(233, 203, 126, 0.20) !important;
+  border-color: #f3dfa6 !important;
+  box-shadow: 0 0 0 3px rgba(243, 223, 166, 0.20) !important;
 }
 body.theme-dark input::placeholder { color: #b98f7c !important; }
 body.theme-dark button.btn-primary,
 body.theme-dark button.btn-gold {
-  background: linear-gradient(135deg, #e9cd7c, #c9a227) !important;
-  color: #14171b !important;
+  background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important;
+  color: #111111 !important;
   border: none !important;
 }
 body.theme-dark button.btn-outline {
-  background: rgba(233, 203, 126, 0.08) !important;
-  border: 1.5px solid rgba(233, 203, 126, 0.45) !important;
-  color: #f2d789 !important;
+  background: rgba(243, 223, 166, 0.08) !important;
+  border: 1.5px solid rgba(243, 223, 166, 0.45) !important;
+  color: #f3dfa6 !important;
 }
 body.theme-dark button.btn-danger {
-  background: linear-gradient(135deg, #a04038, #7c2b25) !important;
-  color: #ffe8e2 !important;
+  background: linear-gradient(135deg, #ff6b6b, #7f1d1d) !important;
+  color: #ff6b6b !important;
   border: none !important;
 }
 body.theme-dark button.chip {
-  background: linear-gradient(160deg, #2b323c, #232830) !important;
-  border-color: rgba(233, 203, 126, 0.30) !important;
-  color: #f2d789 !important;
+  background: linear-gradient(160deg, #2a2a2a, #2a2a2a) !important;
+  border-color: rgba(243, 223, 166, 0.30) !important;
+  color: #f3dfa6 !important;
 }
 body.theme-dark button.chip.active {
-  background: linear-gradient(135deg, #e9cd7c, #c9a227) !important;
-  color: #14171b !important;
+  background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important;
+  color: #111111 !important;
   border-color: transparent !important;
 }
 body.theme-dark button.quick-tool-btn {
-  background: linear-gradient(160deg, #2b323c, #232830) !important;
-  border: 1px solid rgba(233, 203, 126, 0.26) !important;
+  background: linear-gradient(160deg, #2a2a2a, #2a2a2a) !important;
+  border: 1px solid rgba(243, 223, 166, 0.26) !important;
   color: var(--ink) !important;
 }
 body.theme-dark button.close-modal {
@@ -2573,12 +2568,12 @@ body.theme-dark button.close-modal {
 }
 body.theme-dark section#cloudPanel button#cloudLoginBtn,
 body.theme-dark section#cloudPanel button#cloudPullBtn {
-  background: linear-gradient(135deg, #232830, #1b1f24) !important;
-  color: #fff !important;
+  background: linear-gradient(135deg, #2a2a2a, #111111) !important;
+  color: #ffffff !important;
 }
 body.theme-dark section#cloudPanel button#cloudPushBtn {
-  background: linear-gradient(135deg, #1f7a4d, #155c39) !important;
-  color: #fff !important;
+  background: linear-gradient(135deg, #111111, #111111) !important;
+  color: #ffffff !important;
 }
 body.theme-dark section#cloudPanel button#cloudLogoutBtn {
   background: rgba(255, 255, 255, 0.10) !important;
@@ -2588,15 +2583,15 @@ body.theme-dark section#cloudPanel button#cloudLogoutBtn {
 /* ---- ناوبری پایینی: قرص طلایی برای تب فعال ---- */
 body.theme-dark .bottom-nav,
 body.theme-dark .nav-bar {
-  background: rgba(40, 17, 14, 0.94) !important;
-  border-top: 1px solid rgba(233, 203, 126, 0.25) !important;
+  background: rgba(17, 17, 17, 0.94) !important;
+  border-top: 1px solid rgba(243, 223, 166, 0.25) !important;
   backdrop-filter: blur(20px) saturate(1.3);
   -webkit-backdrop-filter: blur(20px) saturate(1.3);
 }
 body.theme-dark .bottom-nav button.nav-btn { background: transparent !important; color: var(--ink-3) !important; }
 body.theme-dark .bottom-nav button.nav-btn.active {
-  background: linear-gradient(135deg, #e9cd7c, #c9a227) !important;
-  color: #14171b !important;
+  background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important;
+  color: #111111 !important;
   border-radius: 14px !important;
 }
 
@@ -2604,115 +2599,115 @@ body.theme-dark .bottom-nav button.nav-btn.active {
 body.theme-dark table,
 body.theme-dark .table-wrap,
 body.theme-dark .table-container {
-  background: #1b1f24 !important;
+  background: #111111 !important;
   color: var(--ink) !important;
-  border-color: rgba(233, 203, 126, 0.22) !important;
+  border-color: rgba(243, 223, 166, 0.22) !important;
 }
 body.theme-dark th {
-  background: linear-gradient(180deg, #232830, #15181c) !important;
-  color: #f2d789 !important;
+  background: linear-gradient(180deg, #2a2a2a, #111111) !important;
+  color: #f3dfa6 !important;
 }
-body.theme-dark td { border-color: rgba(233, 203, 126, 0.14) !important; color: var(--ink) !important; }
+body.theme-dark td { border-color: rgba(243, 223, 166, 0.14) !important; color: var(--ink) !important; }
 body.theme-dark .swipe-strip td {
-  background: linear-gradient(135deg, #6b241c, #232830) !important;
+  background: linear-gradient(135deg, #7f1d1d, #2a2a2a) !important;
   color: var(--ink) !important;
 }
 
 /* ---- سایر سطوح ---- */
-body.theme-dark .load-bar { background: #1b1f24 !important; }
-body.theme-dark .load-bar.empty > span { background: #6a7480; }
+body.theme-dark .load-bar { background: #111111 !important; }
+body.theme-dark .load-bar.empty > span { background: #b9c3cf; }
 body.theme-dark .muted, body.theme-dark .empty { color: var(--ink-3) !important; }
 body.theme-dark .voice-hint {
-  background: #232830 !important;
-  border: 1px solid rgba(233, 203, 126, 0.28) !important;
+  background: #2a2a2a !important;
+  border: 1px solid rgba(243, 223, 166, 0.28) !important;
   color: var(--ink) !important;
 }
 body.theme-dark .today-queue {
-  background: linear-gradient(180deg, #2b323c 0%, #232830 70%) !important;
-  border-color: rgba(233, 203, 126, 0.45) !important;
+  background: linear-gradient(180deg, #2a2a2a 0%, #2a2a2a 70%) !important;
+  border-color: rgba(243, 223, 166, 0.45) !important;
 }
 body.theme-dark .tq-card {
-  background: linear-gradient(160deg, #2b323c, #232830) !important;
-  border-color: rgba(233, 203, 126, 0.22) !important;
+  background: linear-gradient(160deg, #2a2a2a, #2a2a2a) !important;
+  border-color: rgba(243, 223, 166, 0.22) !important;
 }
 body.theme-dark .tq-card .n { color: var(--brand-text) !important; }
 body.theme-dark .tq-card .l, body.theme-dark .tq-item .meta { color: var(--ink-3) !important; }
-body.theme-dark .tq-item { border-color: rgba(233, 203, 126, 0.13) !important; }
+body.theme-dark .tq-item { border-color: rgba(243, 223, 166, 0.13) !important; }
 body.theme-dark .cust-suggest {
-  background: #232830 !important;
-  border-color: rgba(233, 203, 126, 0.26) !important;
+  background: #2a2a2a !important;
+  border-color: rgba(243, 223, 166, 0.26) !important;
   box-shadow: 0 12px 32px rgba(20, 7, 6, 0.55) !important;
 }
-body.theme-dark .cust-suggest div { border-color: rgba(233, 203, 126, 0.12) !important; color: var(--ink) !important; }
-body.theme-dark .cust-suggest div:hover { background: rgba(233, 203, 126, 0.12) !important; }
+body.theme-dark .cust-suggest div { border-color: rgba(243, 223, 166, 0.12) !important; color: var(--ink) !important; }
+body.theme-dark .cust-suggest div:hover { background: rgba(243, 223, 166, 0.12) !important; }
 body.theme-dark .pin-box {
-  background: #232830 !important;
+  background: #2a2a2a !important;
   color: var(--ink) !important;
-  border: 1px solid rgba(233, 203, 126, 0.26) !important;
+  border: 1px solid rgba(243, 223, 166, 0.26) !important;
   border-bottom: none !important;
 }
 body.theme-dark .share-box {
-  background: #2e343d !important;
-  border-color: rgba(233, 203, 126, 0.42) !important;
+  background: #2a2a2a !important;
+  border-color: rgba(243, 223, 166, 0.42) !important;
   color: var(--ink) !important;
 }
-body.theme-dark .settings-search { background: rgba(43, 19, 16, 0.9) !important; color: var(--ink) !important; }
+body.theme-dark .settings-search { background: rgba(17, 17, 17, 0.9) !important; color: var(--ink) !important; }
 body.theme-dark .settings-search * { color: inherit !important; }
 body.theme-dark .foldHead {
-  background: linear-gradient(160deg, #2b323c, #232830) !important;
+  background: linear-gradient(160deg, #2a2a2a, #2a2a2a) !important;
   color: var(--brand-text) !important;
-  border-color: rgba(233, 203, 126, 0.20) !important;
+  border-color: rgba(243, 223, 166, 0.20) !important;
 }
 body.theme-dark section#cloudPanel #cloudStatus,
 body.theme-dark .cloud-settings-card #cloudPanel #cloudStatus,
 body.theme-dark #cloudSettingsCloudCard #cloudPanel #cloudStatus {
-  background: rgba(43, 19, 16, 0.85) !important;
+  background: rgba(17, 17, 17, 0.85) !important;
   color: var(--ink-2) !important;
-  border: 1px solid rgba(233, 203, 126, 0.22) !important;
+  border: 1px solid rgba(243, 223, 166, 0.22) !important;
 }
-body.theme-dark option { background: #232830 !important; color: var(--ink) !important; }
-body.theme-dark ::selection { background: rgba(233, 203, 126, 0.35); color: #2b0b14; }
-body.theme-dark :focus-visible { outline: 2px solid #e9cb7e !important; outline-offset: 2px; }
+body.theme-dark option { background: #2a2a2a !important; color: var(--ink) !important; }
+body.theme-dark ::selection { background: rgba(243, 223, 166, 0.35); color: #111111; }
+body.theme-dark :focus-visible { outline: 2px solid #f3dfa6 !important; outline-offset: 2px; }
 body.theme-dark .table-wrap::-webkit-scrollbar-thumb,
-body.theme-dark ::-webkit-scrollbar-thumb { background: rgba(233, 203, 126, 0.30); border-radius: 8px; }
+body.theme-dark ::-webkit-scrollbar-thumb { background: rgba(243, 223, 166, 0.30); border-radius: 8px; }
 body.theme-dark .table-wrap::-webkit-scrollbar-track,
 body.theme-dark ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
 
 /* ---- حالت روز: کاغذ گرم عنابی ---- */
 body:not(.theme-dark) {
-  --paper: #f8f1e7;
-  --surface: #fffcf6;
-  --surface-2: #f4ead9;
-  --line: #e8dcc6;
-  --line-strong: #d8c5a8;
-  --ink: #2b1512;
+  --paper: #f3dfa6;
+  --surface: #f3dfa6;
+  --surface-2: #f3dfa6;
+  --line: #f3dfa6;
+  --line-strong: #f3dfa6;
+  --ink: #111111;
   --ink-2: #5f463c;
   --ink-3: #6b5445;
   --muted: #6b5445;
-  --brand-text: #1b1f24;
+  --brand-text: #111111;
   --brand-tint: rgba(125, 37, 25, 0.07);
-  --bg: #f8f1e7;
-  --card: #fffcf6;
-  --text: #2b1512;
+  --bg: #f3dfa6;
+  --card: #f3dfa6;
+  --text: #111111;
   --text-2: #5f463c;
   --border: rgba(125, 37, 25, 0.16);
   color-scheme: light;
 }
 body:not(.theme-dark) .uni-search-card {
-  background: #fffcf6 !important;
-  border: 1px solid #e8dcc6 !important;
+  background: #f3dfa6 !important;
+  border: 1px solid #f3dfa6 !important;
 }
 body:not(.theme-dark) .backup-banner,
 body:not(.theme-dark) #seasonBanner {
-  background: linear-gradient(135deg, #fdf3d7, #f8e7b8) !important;
-  border: 1px solid rgba(201, 162, 39, 0.55) !important;
+  background: linear-gradient(135deg, #f3dfa6, #f3dfa6) !important;
+  border: 1px solid rgba(216, 178, 94, 0.55) !important;
   color: var(--brand-ink) !important;
 }
 body:not(.theme-dark) .backup-banner div { color: var(--brand-ink) !important; }
 body:not(.theme-dark) .backup-banner button.btn-outline {
-  background: #fffcf6 !important;
+  background: #f3dfa6 !important;
   color: var(--brand-ink) !important;
-  border-color: rgba(92, 18, 16, 0.35) !important;
+  border-color: rgba(17, 17, 17, 0.35) !important;
 }
 body:not(.theme-dark) .inv-swipe-hint { color: var(--muted) !important; }
 
@@ -2720,10 +2715,10 @@ body:not(.theme-dark) .inv-swipe-hint { color: var(--muted) !important; }
 #receipt > div,
 body.theme-dark #receipt > div { background-color: #ffffff !important; color: var(--text) !important; }
 body.theme-dark #receipt div[style*="background:#fff"],
-body.theme-dark #receipt div[style*="background:#ffffff"] { background-color: #ffffff !important; color: #111111 !important; }
-#receipt th { background-color: #a83048 !important; color: #ffffff !important; }
-body.theme-dark #dailyTableWrap { background: #fffdf8 !important; border-color: rgba(233, 203, 126, 0.30) !important; }
-body.theme-dark #dailyTableWrap tr:nth-child(even) td { background: #f6efe2 !important; }
+body.theme-dark #receipt div[style*="background:#ffffff"] { background-color: #ffffff !important; color: #0a0a0a !important; }
+#receipt th { background-color: #b3261e !important; color: #ffffff !important; }
+body.theme-dark #dailyTableWrap { background: #f3dfa6 !important; border-color: rgba(243, 223, 166, 0.30) !important; }
+body.theme-dark #dailyTableWrap tr:nth-child(even) td { background: #f3dfa6 !important; }
 body.theme-dark textarea::placeholder { color: #b98f7c !important; }
 body:not(.theme-dark) textarea::placeholder { color: #a58876 !important; }
 
@@ -2739,12 +2734,12 @@ body.theme-dark #dailyTableWrap thead tr { background: transparent !important; }
 #receipt tbody tr:nth-child(odd) td { background: #ffffff !important; }
 #receipt tbody tr:nth-child(even) td { background: #faf7f2 !important; }
 #receipt tfoot td { background: #ffffff !important; }
-#receipt th { border: 1px solid #8f1d2c !important; }
+#receipt th { border: 1px solid #b3261e !important; }
 
 /* ===== v5.6.3 — زبرای گرم جدول موجودی در حالت شب (رفع ردیف‌های سفید) ===== */
 body.theme-dark #invTable tbody tr { background: transparent !important; }
-body.theme-dark #invTable tbody tr:nth-child(even) { background: rgba(255, 240, 214, 0.05) !important; }
-body.theme-dark #invTable tbody tr:hover { background: rgba(255, 240, 214, 0.09) !important; }
+body.theme-dark #invTable tbody tr:nth-child(even) { background: rgba(243, 223, 166, 0.05) !important; }
+body.theme-dark #invTable tbody tr:hover { background: rgba(243, 223, 166, 0.09) !important; }
 
 /* ===== v5.6.4 — جدول موجودی: الگوی هشت‌ستونی قاب‌بندی‌شده (ساختار امین v5.6/5.7) ===== */
 .inventory-table-wrap #invTable {
@@ -2760,8 +2755,8 @@ body.theme-dark #invTable tbody tr:hover { background: rgba(255, 240, 214, 0.09)
   word-break: keep-all !important;
   overflow-wrap: normal !important;
 }
-#invTable th { background: linear-gradient(180deg, #8f1d2c, #651020) !important; color: #f2d789 !important; }
-body:not(.theme-dark) #invTable th { background: #1b1f24 !important; color: #f5e6b8 !important; }
+#invTable th { background: linear-gradient(180deg, #b3261e, #b3261e) !important; color: #f2d789 !important; }
+body:not(.theme-dark) #invTable th { background: #111111 !important; color: #f3dfa6 !important; }
 #invTable td.empty { white-space: normal !important; text-align: center !important; }
 #invTable td:nth-child(2) { font-weight: 650; }
 
@@ -2816,32 +2811,31 @@ body:not(.theme-dark) #invTable th { background: #1b1f24 !important; color: #f5e
   pointer-events: none;
 }
 body.theme-dark .stat, body.theme-dark .ds-cell {
-  box-shadow: inset 0 0 0 1px rgba(233, 203, 126, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px rgba(10, 4, 3, 0.35) !important;
+  box-shadow: inset 0 0 0 1px rgba(243, 223, 166, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px rgba(10, 4, 3, 0.35) !important;
 }
 body:not(.theme-dark) .stat, body:not(.theme-dark) .ds-cell {
-  box-shadow: inset 0 0 0 1px rgba(125, 37, 25, 0.14), inset 0 1px 0 #ffffff, 0 3px 10px rgba(92, 18, 16, 0.10) !important;
+  box-shadow: inset 0 0 0 1px rgba(125, 37, 25, 0.14), inset 0 1px 0 #ffffff, 0 3px 10px rgba(17, 17, 17, 0.10) !important;
 }
 
 /* ===== v5.6.5 — تم زمردی-طلایی (حالت شب) ===== */
 body.theme-dark.emerald,
 body.theme-dark.emerald .main {
-  --paper: #10231a; --surface: #1a3527; --surface-2: #20402f;
-  --bg: #10231a; --card: #1a3527; --text: #eef7ef; --text-2: #cfe3d2; --border: rgba(233, 203, 126, 0.22);
-  --ink: #eef7ef; --ink-2: #cfe3d2; --ink-3: #a9c7ae; --muted: #a9c7ae;
+  --paper: #0a0a0a; --surface: #0a0a0a; --surface-2: #0a0a0a;
+  --bg: #0a0a0a; --card: #0a0a0a; --text: #7dffb2; --text-2: #e9edf2; --border: rgba(243, 223, 166, 0.22);
+  --ink: #7dffb2; --ink-2: #e9edf2; --ink-3: #a9c7ae; --muted: #a9c7ae;
   color-scheme: dark;
-  background:
-    radial-gradient(ellipse 120% 55% at 50% -10%, rgba(201, 162, 39, 0.10), transparent 55%),
-    linear-gradient(180deg, #173226 0%, #0f231a 55%, #0a1a12 100%) !important;
+  background: radial-gradient(ellipse 120% 55% at 50% -10%, rgba(216, 178, 94, 0.10), transparent 55%),
+    linear-gradient(180deg, #0a0a0a 0%, #0a0a0a 55%, #0a0a0a 100%) !important;
 }
-body.theme-dark.emerald .header { background: linear-gradient(180deg, #1f5c3d 0%, #123a26 100%) !important; }
+body.theme-dark.emerald .header { background: linear-gradient(180deg, #111111 0%, #0a0a0a 100%) !important; }
 body.theme-dark.emerald .card,
 body.theme-dark.emerald .uni-search-card,
-body.theme-dark.emerald #cloudPanel { background: linear-gradient(165deg, #21422f 0%, #173226 100%) !important; }
-body.theme-dark.emerald .stat { background: linear-gradient(160deg, #21422f, #173226) !important; }
+body.theme-dark.emerald #cloudPanel { background: linear-gradient(165deg, #0a0a0a 0%, #0a0a0a 100%) !important; }
+body.theme-dark.emerald .stat { background: linear-gradient(160deg, #0a0a0a, #0a0a0a) !important; }
 body.theme-dark.emerald input,
 body.theme-dark.emerald select,
 body.theme-dark.emerald textarea,
-body.theme-dark.emerald button:not(.btn-primary):not(.btn-danger) { background: rgba(12, 30, 21, 0.60) !important; }
+body.theme-dark.emerald button:not(.btn-primary):not(.btn-danger) { background: rgba(10, 10, 10, 0.60) !important; }
 body.theme-dark.emerald button.chip,
 body.theme-dark.emerald button.quick-tool-btn,
 body.theme-dark.emerald .foldHead,
@@ -2850,26 +2844,26 @@ body.theme-dark.emerald .pin-box,
 body.theme-dark.emerald .cust-suggest,
 body.theme-dark.emerald .voice-hint,
 body.theme-dark.emerald .settings-search,
-body.theme-dark.emerald .share-box { background: linear-gradient(160deg, #21422f, #173226) !important; }
+body.theme-dark.emerald .share-box { background: linear-gradient(160deg, #0a0a0a, #0a0a0a) !important; }
 body.theme-dark.emerald .bottom-nav,
-body.theme-dark.emerald .nav-bar { background: rgba(9, 26, 18, 0.94) !important; }
-body.theme-dark.emerald table { background: #14301f !important; }
-body.theme-dark.emerald .table-wrap { background: #14301f !important; }
-body.theme-dark.emerald th { background: linear-gradient(180deg, #1f5c3d, #123a26) !important; color: #f2d789 !important; }
-body.theme-dark.emerald #invTable th { background: linear-gradient(180deg, #1f5c3d, #123a26) !important; }
-body.theme-dark.emerald .swipe-strip td { background: #1d3a2a !important; }
-body.theme-dark.emerald .load-bar { background: #0c2318 !important; }
-body.theme-dark.emerald .today-queue { background: linear-gradient(180deg, #21422f 0%, #173226 70%) !important; }
+body.theme-dark.emerald .nav-bar { background: rgba(10, 10, 10, 0.94) !important; }
+body.theme-dark.emerald table { background: #0a0a0a !important; }
+body.theme-dark.emerald .table-wrap { background: #0a0a0a !important; }
+body.theme-dark.emerald th { background: linear-gradient(180deg, #111111, #0a0a0a) !important; color: #f3dfa6 !important; }
+body.theme-dark.emerald #invTable th { background: linear-gradient(180deg, #111111, #0a0a0a) !important; }
+body.theme-dark.emerald .swipe-strip td { background: #0a0a0a !important; }
+body.theme-dark.emerald .load-bar { background: #0a0a0a !important; }
+body.theme-dark.emerald .today-queue { background: linear-gradient(180deg, #0a0a0a 0%, #0a0a0a 70%) !important; }
 body.theme-dark.emerald section#cloudPanel #cloudStatus,
-body.theme-dark.emerald .cloud-settings-card #cloudPanel #cloudStatus { background: rgba(12, 30, 21, 0.85) !important; }
-body.theme-dark.emerald option { background: #1a3527 !important; color: #eef7ef !important; }
+body.theme-dark.emerald .cloud-settings-card #cloudPanel #cloudStatus { background: rgba(10, 10, 10, 0.85) !important; }
+body.theme-dark.emerald option { background: #0a0a0a !important; color: #7dffb2 !important; }
 
 /* v5.6.5 (تکمیلی) — کاشی‌های سبز زمردی + بج طلایی */
 body.theme-dark.emerald .ds-cell,
-body.theme-dark.emerald .quick-tool-btn { background: linear-gradient(165deg, #21422f, #173226) !important; }
-body.theme-dark.emerald button.chip.active { background: linear-gradient(135deg, #e9cd7c, #c9a227) !important; color: #12291d !important; }
-html body.theme-dark.emerald button:not(.btn-primary):not(.btn-danger):not(.chip.active) { background: rgba(17, 42, 29, 0.85) !important; }
-html body.theme-dark.emerald button.quick-tool-btn { background: linear-gradient(165deg, #21422f, #173226) !important; }
+body.theme-dark.emerald .quick-tool-btn { background: linear-gradient(165deg, #0a0a0a, #0a0a0a) !important; }
+body.theme-dark.emerald button.chip.active { background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important; color: #0a0a0a !important; }
+html body.theme-dark.emerald button:not(.btn-primary):not(.btn-danger):not(.chip.active) { background: rgba(10, 10, 10, 0.85) !important; }
+html body.theme-dark.emerald button.quick-tool-btn { background: linear-gradient(165deg, #0a0a0a, #0a0a0a) !important; }
 
 /* ===== v5.6.4 — اسکنر دوربین + دفتر حساب مشتریان ===== */
 #scanOverlay { position: fixed; inset: 0; z-index: 400; background: #0b0b0c; display: none; flex-direction: column; }
@@ -2919,8 +2913,8 @@ html body.theme-dark.emerald button.quick-tool-btn { background: linear-gradient
 .lg-form .row2 > * { flex: 1; min-width: 0; }
 .lg-pay { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; padding: 7px 4px; border-bottom: 1px dashed var(--border); color: var(--text); }
 .lg-del { background: none; border: none; color: var(--danger-ink); cursor: pointer; font-size: 13px; padding: 2px 6px; }
-body.theme-dark .lg-bal.owed { color: #f8b4b4 !important; }
-body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color: #7ddba9 !important; }
+body.theme-dark .lg-bal.owed { color: #ff6b6b !important; }
+body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color: #7dffb2 !important; }
 /* ===== v5.6.5 — شیشه مایع + شفق قطبی هدر + بنتو + میکروراکشن ===== */
 @media screen {
   :root {
@@ -2936,8 +2930,7 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
 
   /* —— شفق قطبی آرام روی هدر —— */
   .header, body.theme-dark .header, body.theme-dark.emerald .header {
-    background-image:
-      radial-gradient(46% 70% at 12% 18%, var(--au1), transparent 62%),
+    background-image: radial-gradient(46% 70% at 12% 18%, var(--au1), transparent 62%),
       radial-gradient(52% 80% at 88% 12%, var(--au2), transparent 58%),
       radial-gradient(64% 95% at 50% 108%, var(--au3), transparent 66%) !important;
     background-repeat: no-repeat !important;
@@ -2945,7 +2938,7 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
     animation: auroraShift 18s ease-in-out infinite alternate !important;
   }
   /* v5.7.0 — زمینه‌ی جگری زیر شفق: عنوان طلایی در روز و شب خوانا بماند */
-  .header { background-color: #7a1524 !important; }
+  .header { background-color: #b3261e !important; }
   body.theme-dark .header { background-color: #15181c !important; }
   body.theme-dark.emerald .header { background-color: #123528 !important; }
   @keyframes auroraShift {
@@ -2964,12 +2957,12 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
   }
 
   /* —— شیشه‌ی واقعی (بلور) روی کارت داشبورد و مودال‌ها —— */
-  .card:has(> .ds-grid) {
+  .card: has(> .ds-grid) {
     background: color-mix(in srgb, var(--card) 80%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.25);
     backdrop-filter: blur(14px) saturate(1.25);
   }
-  body.theme-dark .card:has(> .ds-grid) {
+  body.theme-dark .card: has(> .ds-grid) {
     background: color-mix(in srgb, var(--card) 78%, transparent) !important;
     -webkit-backdrop-filter: blur(14px) saturate(1.25);
     backdrop-filter: blur(14px) saturate(1.25);
@@ -2989,7 +2982,7 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
   /* —— چیدمان بنتو: خانه‌ی درشت برای کارتن بارگیری —— */
   .ds-grid { grid-template-columns: repeat(6, 1fr) !important; }
   .ds-grid .ds-cell { grid-column: span 2; }
-  .ds-grid .ds-cell:first-child {
+  .ds-grid .ds-cell: first-child {
     grid-column: span 4;
     grid-row: span 2;
     display: flex;
@@ -2997,8 +2990,8 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
     align-items: center;
     justify-content: center;
   }
-  .ds-grid .ds-cell:first-child .v { font-size: 30px !important; }
-  .ds-grid .ds-cell:first-child .l { font-size: 12px; }
+  .ds-grid .ds-cell: first-child .v { font-size: 30px !important; }
+  .ds-grid .ds-cell: first-child .l { font-size: 12px; }
 
   /* —— تایپوگرافی نمایشی —— */
   .header-title h1 { font-weight: 800; letter-spacing: .3px; }
@@ -3016,7 +3009,7 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
   }
   @keyframes rippleGo { to { transform: scale(1); opacity: 0; } }
   .btn, .chip { overflow: hidden; }
-  .btn:active, .chip:active, .quick-tool-btn:active { transform: scale(.97); }
+  .btn: active, .chip:active, .quick-tool-btn:active { transform: scale(.97); }
 
   /* —— ورود نرم تب‌ها —— */
   .tab-content.active { animation: fadeUp .26s ease; }
@@ -3058,19 +3051,19 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
 /* v5.6.6 (تکمیلی) — هویت قرمز کارت هشدار + طلایی کارت هدف */
 .low-card { border-color: rgba(185,28,28,.38); }
 .low-card h3 { color: var(--danger-ink); }
-body.theme-dark .low-card h3 { color: #f8b4b4; }
+body.theme-dark .low-card h3 { color: #ff6b6b; }
 .goal-card h3 { color: var(--brand); }
-body.theme-dark .goal-card h3 { color: #e9cd7c; }
+body.theme-dark .goal-card h3 { color: #f3dfa6; }
 
 /* v5.7.2 — داشبورد مدیریت: پیل و نوار و هیرو در حالت شب */
 body.theme-dark .dash-kpi .k, body.theme-dark .dash-list-item .meta { color: #e4ccbb !important; }
-body.theme-dark .dash-list-item b { color: #f8ede3; }
-body.theme-dark .dash-bar-fill { background: linear-gradient(90deg, #f2d789, #b98a2f); }
+body.theme-dark .dash-list-item b { color: #f3dfa6; }
+body.theme-dark .dash-bar-fill { background: linear-gradient(90deg, #f3dfa6, #d8b25e); }
 body.theme-dark .dash-pill { background: rgba(255,255,255,.10); color: #f3ddd2; }
-body.theme-dark .dash-pill.hot { background: rgba(185,28,28,.26); color: #ffb4a8; }
-body.theme-dark .dash-pill.warm { background: rgba(180,83,9,.26); color: #f5c98b; }
-body.theme-dark .dash-pill.cool { background: rgba(21,128,61,.26); color: #7fd8a5; }
-body.theme-dark .dash-hero { border: 1px solid rgba(233,203,126,.35) !important; }
+body.theme-dark .dash-pill.hot { background: rgba(255, 107, 107, .26); color: #ffb4a8; }
+body.theme-dark .dash-pill.warm { background: rgba(180,83,9,.26); color: #f3dfa6; }
+body.theme-dark .dash-pill.cool { background: rgba(17, 17, 17, .26); color: #7dffb2; }
+body.theme-dark .dash-hero { border: 1px solid rgba(243, 223, 166, .35) !important; }
 .dash-kpi .s { color: var(--muted); }
 
 /* ===== v5.6.7 — آیکون‌های سریع داشبورد + مودال‌های هدف/کمبود + نقشه در تم تیره ===== */
@@ -3084,7 +3077,7 @@ body.theme-dark .dash-hero { border: 1px solid rgba(233,203,126,.35) !important;
     display: inline-flex; align-items: center; justify-content: center;
     box-shadow: 0 3px 10px rgba(0,0,0,.12);
   }
-  .ds-tool:active { transform: scale(.93); }
+  .ds-tool: active { transform: scale(.93); }
   .ds-tool-badge {
     position: absolute; top: -6px; left: -6px; min-width: 17px; height: 17px;
     border-radius: 999px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700;
@@ -3101,12 +3094,12 @@ body.theme-dark .dash-hero { border: 1px solid rgba(233,203,126,.35) !important;
   body.theme-dark #whUnplaced div[style*="color:#6d6058"],
   body.theme-dark #whUnplaced div[style*="color:#55483f"],
   body.theme-dark #whMapBox div[style*="color:#55483f"] { color: var(--muted) !important; }
-  body.theme-dark #whPanel > div[style*="fdf3f4"] { background: rgba(72, 24, 38, .45) !important; border-color: #c9748a !important; }
-  body.theme-dark #whPanel div[style*="color:#232830"] { color: #f0c36a !important; }
-  body.theme-dark #whPanel span[style*="color:#101012"] { color: var(--text) !important; }
+  body.theme-dark #whPanel > div[style*="fdf3f4"] { background: rgba(17, 17, 17, .45) !important; border-color: #d9c9a8 !important; }
+  body.theme-dark #whPanel div[style*="color: #232830"] { color: #f0c36a !important; }
+  body.theme-dark #whPanel span[style*="color: #101012"] { color: var(--text) !important; }
   body.theme-dark #whPanel > div[style*="faf6f1"] { background: rgba(255,255,255,.06) !important; }
   body.theme-dark #whUnplaced details { background: rgba(255,255,255,.05) !important; }
-  body.theme-dark #whUnplaced div[style*="color:#15803d"] { color: #7ddba9 !important; }
+  body.theme-dark #whUnplaced div[style*="color: #15803d"] { color: #7ddba9 !important; }
   body.theme-dark #whMapBox > div[style*="overflow-x"] { border-radius: 14px; box-shadow: 0 0 0 1px rgba(201,162,39,.35), 0 10px 26px rgba(0,0,0,.35); }
   body.theme-dark #more-whmap .card { overflow-x: hidden; }
 }
@@ -3114,7 +3107,7 @@ body.theme-dark .dash-hero { border: 1px solid rgba(233,203,126,.35) !important;
 /* v5.6.7 (تکمیلی) — آیکون‌های SVG ابزار داشبورد */
 .ds-tool { color: var(--gold); }
 .ds-tool svg { width: 19px; height: 19px; display: block; }
-body.theme-dark .ds-tool { color: #e9cd7c; }
+body.theme-dark .ds-tool { color: #f3dfa6; }
 
 /* v5.6.8 — پیشنهاد شماره‌ها + صفحه پیام مشتری (فقط نمایش؛ چاپ دست‌نخورده) */
 @media screen {
@@ -3126,7 +3119,7 @@ body.theme-dark .ds-tool { color: #e9cd7c; }
   .wb-chips-body.closed { display: none !important; }
   .wb-more { flex: 0 0 auto; }
   .wb-more > summary { list-style: none; cursor: pointer; border: 1px dashed color-mix(in srgb, var(--muted) 65%, transparent); border-radius: 8px; padding: 4px 10px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-  .wb-more > summary::-webkit-details-marker { display: none; }
+  .wb-more > summary: :-webkit-details-marker { display: none; }
   .wb-more .wb-more-body { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
   .wb-chip { flex: 0 0 auto; border: 1px solid #c9a227; background: transparent; color: inherit; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .wb-chip-ph { font-size: 10px; opacity: .75; direction: ltr; display: inline-block; }
@@ -3225,19 +3218,19 @@ body.theme-dark .ds-tool { color: #e9cd7c; }
 
 /* در تم شب: همان زمینه‌های روشن، ولی متن روشن برای خوانایی */
 body.theme-dark .wb-line-info:has(.wb-line-ok) {
-  background: #0f2a1e !important;
-  color: #86efac !important;
-  border-inline-start-color: #22c55e !important;
+  background: #0a0a0a !important;
+  color: #7dffb2 !important;
+  border-inline-start-color: #00e676 !important;
 }
 body.theme-dark .wb-line-info:has(.wb-line-warn) {
-  background: #2a2312 !important;
-  color: #fcd34d !important;
-  border-inline-start-color: #d97706 !important;
+  background: #1a1500 !important;
+  color: #f3dfa6 !important;
+  border-inline-start-color: #d8b25e !important;
 }
 body.theme-dark .wb-sum-warn {
-  background: #2a2312 !important;
-  color: #fcd34d !important;
-  border-color: #5c4a1a !important;
+  background: #1a1500 !important;
+  color: #f3dfa6 !important;
+  border-color: #d8b25e !important;
 }
 
 /* ============================================================
@@ -3249,49 +3242,48 @@ body.theme-dark .wb-sum-warn {
    ============================================================ */
 body.theme-dark {
   /* تنکه‌های زغالی: نه سیاه مطلق، نه قهوه‌ای */
-  --char-0: #0c0f0e;
-  --char-1: #121615;
-  --char-2: #181d1c;
-  --char-3: #1f2523;
-  --char-4: #2a312e;
+  --char-0: #0a0a0a;
+  --char-1: #0a0a0a;
+  --char-2: #111111;
+  --char-3: #111111;
+  --char-4: #2a2a2a;
   /* سبز فسفری */
-  --phos: #d9b871;
-  --phos-soft: #efd9a4;
-  --phos-dim: #a8863f;
-  --phos-glow: rgba(217, 184, 113, 0.28);
+  --phos: #f3dfa6;
+  --phos-soft: #f3dfa6;
+  --phos-dim: #d8b25e;
+  --phos-glow: rgba(243, 223, 166, 0.28);
   /* رنگ‌های معنایی، بازخوانی‌شده روی زغال */
-  --ok-ink: #d9b871;
-  --brand-ink: #efd9a4;
-  --danger-ink: #ff9d9d;
-  --warn-ink: #ffd479;
-  --gold-ink: #ffd479;
+  --ok-ink: #f3dfa6;
+  --brand-ink: #f3dfa6;
+  --danger-ink: #ff6b6b;
+  --warn-ink: #f3dfa6;
+  --gold-ink: #f3dfa6;
 
   background: var(--char-0) !important;
-  color: #e3ebe7 !important;
+  color: #e9edf2 !important;
 }
 
 /* ---- زمینهٔ اصلی با هالهٔ ملایم فسفری ---- */
 body.theme-dark,
 body.theme-dark .main {
-  background:
-    radial-gradient(ellipse 900px 500px at 50% -10%, rgba(217, 184, 113, 0.10) 0%, transparent 62%),
-    linear-gradient(180deg, #101413 0%, #0c0f0e 55%, #080a09 100%) !important;
-  color: #e3ebe7 !important;
+  background: radial-gradient(ellipse 900px 500px at 50% -10%, rgba(243, 223, 166, 0.10) 0%, transparent 62%),
+    linear-gradient(180deg, #0a0a0a 0%, #0a0a0a 55%, #050505 100%) !important;
+  color: #e9edf2 !important;
 }
 
 /* ---- سربرگ: زغال با خط فسفری، نه قرمز ---- */
 body.theme-dark .header,
 body.theme-dark header {
-  background: linear-gradient(165deg, #1c2321 0%, #141918 48%, #0e1211 100%) !important;
-  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(217, 184, 113, 0.14) !important;
-  border-bottom: 1px solid rgba(217, 184, 113, 0.14) !important;
+  background: linear-gradient(165deg, #111111 0%, #0a0a0a 48%, #0a0a0a 100%) !important;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(243, 223, 166, 0.14) !important;
+  border-bottom: 1px solid rgba(243, 223, 166, 0.14) !important;
 }
 body.theme-dark .header::after {
-  background: linear-gradient(90deg, transparent, rgba(217,184,113,.15) 20%, var(--phos) 50%, rgba(217,184,113,.15) 80%, transparent) !important;
+  background: linear-gradient(90deg, transparent, rgba(243, 223, 166, .15) 20%, var(--phos) 50%, rgba(243, 223, 166, .15) 80%, transparent) !important;
   height: 2px !important;
   opacity: 0.85;
 }
-body.theme-dark .header-title h1 { color: #eef7f2 !important; text-shadow: 0 2px 10px rgba(0,0,0,.55); }
+body.theme-dark .header-title h1 { color: #7dffb2 !important; text-shadow: 0 2px 10px rgba(0,0,0,.55); }
 body.theme-dark .header-title .subtitle-fa,
 body.theme-dark .header-title p { color: var(--phos-soft) !important; }
 
@@ -3302,11 +3294,11 @@ body.theme-dark .msg,
 body.theme-dark #cloudPanel,
 body.theme-dark .tq-card {
   background: var(--char-2) !important;
-  color: #dde7e2 !important;
-  border-color: rgba(217, 184, 113, 0.13) !important;
+  color: #e9edf2 !important;
+  border-color: rgba(243, 223, 166, 0.13) !important;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42) !important;
 }
-body.theme-dark .card:hover { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(217,184,113,.10) !important; }
+body.theme-dark .card:hover { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(243, 223, 166, .10) !important; }
 body.theme-dark .card h3 { color: var(--phos-soft) !important; }
 
 /* ---- ورودی‌ها ---- */
@@ -3314,17 +3306,17 @@ body.theme-dark input,
 body.theme-dark select,
 body.theme-dark textarea {
   background: var(--char-1) !important;
-  color: #e8f1ec !important;
-  border-color: #2f3a36 !important;
+  color: #e9edf2 !important;
+  border-color: #2a2a2a !important;
 }
 body.theme-dark input:focus,
 body.theme-dark select:focus,
 body.theme-dark textarea:focus {
   outline: none !important;
   border-color: var(--phos-dim) !important;
-  box-shadow: 0 0 0 3px rgba(217, 184, 113, 0.14) !important;
+  box-shadow: 0 0 0 3px rgba(243, 223, 166, 0.14) !important;
 }
-body.theme-dark ::placeholder { color: #6b7a74 !important; }
+body.theme-dark ::placeholder { color: #b9c3cf !important; }
 body.theme-dark input[type="checkbox"],
 body.theme-dark input[type="radio"] { accent-color: var(--phos-dim); }
 
@@ -3332,20 +3324,20 @@ body.theme-dark input[type="radio"] { accent-color: var(--phos-dim); }
 body.theme-dark .bottom-nav,
 body.theme-dark .nav-bar {
   background: var(--char-1) !important;
-  border-color: rgba(217, 184, 113, 0.12) !important;
+  border-color: rgba(243, 223, 166, 0.12) !important;
   box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.5) !important;
 }
-body.theme-dark .nav-btn { color: #98a3b2 !important; }
+body.theme-dark .nav-btn { color: #b9c3cf !important; }
 body.theme-dark .nav-btn.active {
   color: var(--phos) !important;
-  background: rgba(217, 184, 113, 0.09) !important;
+  background: rgba(243, 223, 166, 0.09) !important;
   font-weight: 700;
 }
 
 /* ---- دکمه‌ها ---- */
 body.theme-dark .btn-primary {
-  background: linear-gradient(160deg, var(--phos-dim), #2fa86a) !important;
-  color: #06120c !important;
+  background: linear-gradient(160deg, var(--phos-dim), #00e676) !important;
+  color: #0a0a0a !important;
   border: none !important;
   font-weight: 700;
   box-shadow: 0 3px 12px var(--phos-glow) !important;
@@ -3354,26 +3346,26 @@ body.theme-dark .btn-primary:active { filter: brightness(.94); }
 body.theme-dark .btn-outline {
   background: transparent !important;
   color: var(--phos-soft) !important;
-  border-color: rgba(217, 184, 113, 0.30) !important;
+  border-color: rgba(243, 223, 166, 0.30) !important;
 }
-body.theme-dark .btn-outline:hover { background: rgba(217, 184, 113, 0.08) !important; }
-body.theme-dark .btn-danger { background: #7f1d1d !important; color: #ffd7d7 !important; }
-body.theme-dark .btn-gold { background: var(--phos) !important; color: #06120c !important; }
+body.theme-dark .btn-outline:hover { background: rgba(243, 223, 166, 0.08) !important; }
+body.theme-dark .btn-danger { background: #3a0d0d !important; background-image: none !important; color: #ffb3b3 !important; }
+body.theme-dark .btn-gold { background: var(--phos) !important; color: #0a0a0a !important; }
 
 /* ---- جدول‌ها ---- */
 body.theme-dark table { background: var(--char-2) !important; }
 body.theme-dark th {
-  background: linear-gradient(180deg, #29303a, #1e232b) !important;
+  background: linear-gradient(180deg, #2a2a2a, #111111) !important;
   color: var(--phos) !important;
-  border-color: rgba(217,184,113,.18) !important;
+  border-color: rgba(243, 223, 166, .18) !important;
 }
-body.theme-dark td { border-color: #262e2b !important; color: #dae5df !important; }
+body.theme-dark td { border-color: #2a2a2a !important; color: #e9edf2 !important; }
 body.theme-dark tr:nth-child(even) td { background: rgba(255, 255, 255, 0.017) !important; }
 
 /* ---- چیپ‌ها ---- */
-body.theme-dark .chip { background: var(--char-3) !important; color: #c9d6d0 !important; border-color: #33403b !important; }
+body.theme-dark .chip { background: var(--char-3) !important; color: #b9c3cf !important; border-color: #2a2a2a !important; }
 body.theme-dark .chip.active {
-  background: rgba(217, 184, 113, 0.16) !important;
+  background: rgba(243, 223, 166, 0.16) !important;
   color: var(--phos) !important;
   border-color: var(--phos-dim) !important;
 }
@@ -3381,16 +3373,16 @@ body.theme-dark .chip.active {
 /* ---- متن‌های کم‌رنگ و حالت خالی ---- */
 body.theme-dark .empty,
 body.theme-dark .muted,
-body.theme-dark .inv-swipe-hint { color: #8b9c95 !important; }
+body.theme-dark .inv-swipe-hint { color: #b9c3cf !important; }
 
 /* ---- نوارهای وضعیت ---- */
 body.theme-dark .load-bar { background: var(--char-3) !important; }
-body.theme-dark .voice-hint { background: var(--char-2) !important; border-color: rgba(217,184,113,.16) !important; }
+body.theme-dark .voice-hint { background: var(--char-2) !important; border-color: rgba(243, 223, 166, .16) !important; }
 body.theme-dark #backupStatus,
 body.theme-dark .backup-banner {
   background: var(--char-2) !important;
-  color: #dde7e2 !important;
-  border-color: rgba(217,184,113,.16) !important;
+  color: #e9edf2 !important;
+  border-color: rgba(243, 223, 166, .16) !important;
 }
 body.theme-dark #backupStatus h3,
 body.theme-dark .backup-banner h3 {
@@ -3401,24 +3393,23 @@ body.theme-dark .backup-banner h3 {
 
 /* ---- پنل ابری ---- */
 body.theme-dark #cloudLoginBtn,
-body.theme-dark #cloudPullBtn { background: #2fa86a !important; color: #06120c !important; font-weight: 700; }
-body.theme-dark #cloudPushBtn { background: var(--phos-dim) !important; color: #06120c !important; font-weight: 700; }
-body.theme-dark #cloudLogoutBtn { background: var(--char-3) !important; color: #c9d6d0 !important; }
+body.theme-dark #cloudPullBtn { background: #00e676 !important; color: #0a0a0a !important; font-weight: 700; }
+body.theme-dark #cloudPushBtn { background: var(--phos-dim) !important; color: #0a0a0a !important; font-weight: 700; }
+body.theme-dark #cloudLogoutBtn { background: var(--char-3) !important; color: #b9c3cf !important; }
 
 /* ---- توست و مودال‌ها ---- */
 body.theme-dark #toast {
-  background: #1c2422 !important;
+  background: #111111 !important;
   color: var(--phos-soft) !important;
-  border: 1px solid rgba(217, 184, 113, 0.26) !important;
+  border: 1px solid rgba(243, 223, 166, 0.26) !important;
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6) !important;
 }
 
 /* ---- لوگو: درخشش فسفری جای طلاییِ قرمز-محور ---- */
 body.theme-dark .logo-area img {
-  filter:
-    drop-shadow(0 1px 0 rgba(220, 255, 236, 0.35))
+  filter: drop-shadow(0 1px 0 rgba(125, 255, 178, 0.35))
     drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6))
-    drop-shadow(0 0 14px rgba(217, 184, 113, 0.34)) !important;
+    drop-shadow(0 0 14px rgba(243, 223, 166, 0.34)) !important;
 }
 
 /* ============================================================
@@ -3468,9 +3459,8 @@ body:not(.theme-dark) .logo-area img {
 
 /* در تم شب زغالی: درخشش فسفری */
 body.theme-dark .logo-area img {
-  filter:
-    drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6))
-    drop-shadow(0 0 12px rgba(217, 184, 113, 0.30)) !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 12px rgba(243, 223, 166, 0.30)) !important;
 }
 
 /* ============================================================
@@ -3489,38 +3479,37 @@ body.theme-dark .logo-area img {
    ============================================================ */
 body.theme-dark {
   /* زغال براق: تنکه‌ها با فاصله‌ی روشنایی یکنواخت، کمی سرد */
-  --char-0: #0d0f12;
-  --char-1: #14171b;
-  --char-2: #1b1f24;
-  --char-3: #232830;
-  --char-4: #2e343d;
-  --char-hi: #3a414c;          /* لبه‌ی روشن برای حس «براق» */
+  --char-0: #0a0a0a;
+  --char-1: #111111;
+  --char-2: #111111;
+  --char-3: #2a2a2a;
+  --char-4: #2a2a2a;
+  --char-hi: #2a2a2a;          /* لبه‌ی روشن برای حس «براق» */
 
   /* تأکید طلایی — جای سبز فسفری */
-  --gold-accent: #d9b871;
-  --gold-soft: #efd9a4;
-  --gold-dim: #a8863f;
-  --gold-glow: rgba(217, 184, 113, 0.26);
+  --gold-accent: #f3dfa6;
+  --gold-soft: #f3dfa6;
+  --gold-dim: #d8b25e;
+  --gold-glow: rgba(243, 223, 166, 0.26);
 
   /* رنگ‌های معنایی روی زغال */
-  --ok-ink: #c9c09a;
-  --brand-ink: #efd9a4;
-  --danger-ink: #ff9d9d;
-  --warn-ink: #ffd479;
-  --gold-ink: #efd9a4;
+  --ok-ink: #f3dfa6;
+  --brand-ink: #f3dfa6;
+  --danger-ink: #ff6b6b;
+  --warn-ink: #f3dfa6;
+  --gold-ink: #f3dfa6;
 
   /* متن */
-  --text: #e8ebef;
-  --muted: #9aa4b1;
+  --text: #e9edf2;
+  --muted: #b9c3cf;
 }
 
 /* ---- زمینهٔ اصلی: گرادیان زغالی براق، بدون هالهٔ رنگی ---- */
 body.theme-dark,
 body.theme-dark .main {
-  background:
-    radial-gradient(ellipse 90% 60% at 50% -12%, rgba(217, 184, 113, 0.07) 0%, transparent 62%),
-    linear-gradient(180deg, #14171b 0%, #0f1115 52%, #0a0c0f 100%) !important;
-  color: #e8ebef !important;
+  background: radial-gradient(ellipse 90% 60% at 50% -12%, rgba(243, 223, 166, 0.07) 0%, transparent 62%),
+    linear-gradient(180deg, #111111 0%, #0a0a0a 52%, #0a0a0a 100%) !important;
+  color: #e9edf2 !important;
 }
 
 /* ---- سربرگ: زغال براق با لبه‌ی طلایی ---- */
@@ -3528,23 +3517,21 @@ body.theme-dark .header,
 body.theme-dark header {
   background-image: none !important;
   background-color: transparent !important;
-  background:
-    linear-gradient(168deg, #262c34 0%, #1a1e24 46%, #131619 100%) !important;
-  box-shadow:
-    0 8px 30px rgba(0, 0, 0, 0.62),
+  background: linear-gradient(168deg, #2a2a2a 0%, #111111 46%, #0a0a0a 100%) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 0 rgba(217, 184, 113, 0.30) !important;
-  border-bottom: 1px solid rgba(217, 184, 113, 0.22) !important;
+    0 1px 0 rgba(243, 223, 166, 0.30) !important;
+  border-bottom: 1px solid rgba(243, 223, 166, 0.22) !important;
   animation: none !important;
 }
 /* نوار طلایی نازک زیر سربرگ، جای خط فسفری */
 body.theme-dark .header::after {
-  background: linear-gradient(90deg, transparent, rgba(217,184,113,.35) 22%, #efd9a4 50%, rgba(217,184,113,.35) 78%, transparent) !important;
+  background: linear-gradient(90deg, transparent, rgba(243, 223, 166, .35) 22%, #f3dfa6 50%, rgba(243, 223, 166, .35) 78%, transparent) !important;
   height: 2px !important;
   opacity: 0.8 !important;
 }
 body.theme-dark .header-title h1 {
-  color: #f2f4f7 !important;
+  color: #ffffff !important;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6) !important;
 }
 body.theme-dark .header-title .subtitle-fa,
@@ -3567,18 +3554,17 @@ body.theme-dark .share-box,
 body.theme-dark .today-queue {
   background: linear-gradient(180deg, var(--char-2) 0%, var(--char-1) 100%) !important;
   border-color: rgba(255, 255, 255, 0.07) !important;
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.35),
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.045) !important;
-  color: #e8ebef !important;
+  color: #e9edf2 !important;
 }
 body.theme-dark .drv-card.star {
-  background: linear-gradient(180deg, #2b2a20, #1b1f24) !important;
-  border-color: rgba(217, 184, 113, 0.34) !important;
+  background: linear-gradient(180deg, #111111, #111111) !important;
+  border-color: rgba(243, 223, 166, 0.34) !important;
 }
 
 /* ---- جدول ---- */
-body.theme-dark table { background: var(--char-1) !important; color: #e8ebef !important; }
+body.theme-dark table { background: var(--char-1) !important; color: #e9edf2 !important; }
 body.theme-dark th {
   background: linear-gradient(180deg, var(--char-3), var(--char-2)) !important;
   color: var(--gold-soft) !important;
@@ -3586,7 +3572,7 @@ body.theme-dark th {
 }
 body.theme-dark td {
   background: transparent !important;
-  color: #dfe4ea !important;
+  color: #e9edf2 !important;
   border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
@@ -3594,26 +3580,26 @@ body.theme-dark td {
 body.theme-dark .btn-outline {
   background: var(--char-2) !important;
   color: var(--gold-soft) !important;
-  border-color: rgba(217, 184, 113, 0.30) !important;
+  border-color: rgba(243, 223, 166, 0.30) !important;
 }
 body.theme-dark .btn-gold,
 body.theme-dark .btn-primary {
   background: linear-gradient(160deg, var(--gold-accent), var(--gold-dim)) !important;
-  color: #16181b !important;
+  color: #111111 !important;
   box-shadow: 0 3px 12px var(--gold-glow) !important;
 }
 
 /* ---- نوار پایین و تب فعال ---- */
 body.theme-dark .bottom-nav,
 body.theme-dark .nav-bar {
-  background: #101317 !important;
-  border-top-color: rgba(217, 184, 113, 0.20) !important;
+  background: #0a0a0a !important;
+  border-top-color: rgba(243, 223, 166, 0.20) !important;
   box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.55) !important;
 }
 body.theme-dark .bottom-nav .active,
 body.theme-dark .nav-btn.active,
 body.theme-dark .nav-btn[aria-selected="true"] {
-  color: #16181b !important;
+  color: #111111 !important;
   background: linear-gradient(160deg, var(--gold-accent), var(--gold-dim)) !important;
 }
 
@@ -3622,11 +3608,11 @@ body.theme-dark .chip,
 body.theme-dark .filter-chip {
   background: var(--char-3) !important;
   color: var(--gold-soft) !important;
-  border-color: rgba(217, 184, 113, 0.22) !important;
+  border-color: rgba(243, 223, 166, 0.22) !important;
 }
 body.theme-dark option {
   background: var(--char-2) !important;
-  color: #e8ebef !important;
+  color: #e9edf2 !important;
 }
 
 /* ---- عناوین کارت و متن‌های تأکیدی: طلایی، نه سبز ---- */
@@ -3642,17 +3628,17 @@ body.theme-dark input,
 body.theme-dark select,
 body.theme-dark textarea {
   background: var(--char-1) !important;
-  color: #e8ebef !important;
+  color: #e9edf2 !important;
   border-color: rgba(255, 255, 255, 0.10) !important;
 }
 body.theme-dark input:focus,
 body.theme-dark select:focus,
 body.theme-dark textarea:focus {
-  border-color: rgba(217, 184, 113, 0.55) !important;
-  box-shadow: 0 0 0 3px rgba(217, 184, 113, 0.16) !important;
+  border-color: rgba(243, 223, 166, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(243, 223, 166, 0.16) !important;
 }
 body.theme-dark input::placeholder,
-body.theme-dark textarea::placeholder { color: #7f8a97 !important; }
+body.theme-dark textarea::placeholder { color: #b9c3cf !important; }
 body.theme-dark input[type="radio"],
 body.theme-dark input[type="checkbox"] { accent-color: var(--gold-accent); }
 
@@ -3666,9 +3652,8 @@ body.theme-dark .logo-area:hover {
   padding: 0 !important;
 }
 body.theme-dark .logo-area img {
-  filter:
-    drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65))
-    drop-shadow(0 0 10px rgba(217, 184, 113, 0.26)) !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65))
+    drop-shadow(0 0 10px rgba(243, 223, 166, 0.26)) !important;
 }
 
 /* ---- اسپلش: زغالی، نه عنابی ---- */
@@ -3694,14 +3679,746 @@ body.theme-dark [style*="4fd68d"] {
 body.theme-dark .bottom-nav .nav-btn.active,
 body.theme-dark .nav-btn.active,
 body.theme-dark .nav-btn[aria-selected="true"] {
-  background: linear-gradient(160deg, #d9b871, #a8863f) !important;
-  background-color: #d9b871 !important;
-  color: #16181b !important;
-  box-shadow: 0 2px 10px rgba(217, 184, 113, 0.28) !important;
+  background: linear-gradient(160deg, #f3dfa6, #d8b25e) !important;
+  background-color: #f3dfa6 !important;
+  color: #111111 !important;
+  box-shadow: 0 2px 10px rgba(243, 223, 166, 0.28) !important;
   border-radius: 14px !important;
 }
 
 /* ---- v5.9.9: رنگ نهایی تب غیرفعال نوار پایین (خنثی، نه مایل به سبز) ---- */
 body.theme-dark .bottom-nav .nav-btn:not(.active) {
-  color: #98a3b2 !important;
+  color: #b9c3cf !important;
+}
+/* ============================================================
+   v6.0.0 — تم شب نهایی: سیاه سیاه سیاه + طلایی + سفید + سبز فسفری
+   درخواست کاربر: «زغالی یعنی سیاه سیاه سیاه‌ها» · «با ترکیب طلایی و
+   سفید و سبز فسفری» · «هیچ رنگ ناخوانایی تو قلم‌ها و متن‌ها» ·
+   «لوگو فقط آن ستاره و نوشته‌هایش مهم است، رنگ پشت‌زمینه هر جا
+   استفاده کردی هم رنگ آنجا کن».
+
+   این بلوک آخرِ فایل است و آخرین کلمه را می‌گوید. رنگ‌ها لیترال‌اند
+   (نه var) تا تست ظاهر بتواند مقدار نهایی را بسنجد. کنتراست همه‌ی
+   جفت‌ها بالای ۴.۵:۱ است (test/theme-contrast.test.js).
+   ============================================================ */
+
+/* ===== ۰) توکن‌های تم شب — مرجع واحد رنگ‌ها ===== */
+body.theme-dark {
+  --char-0: #050505 !important;
+  --char-1: #0a0a0a !important;
+  --char-2: #111111 !important;
+  --char-3: #111111 !important;
+  --char-hi: #1c1c1c !important;
+  --gold-accent: #d8b25e !important;
+  --gold-soft: #f3dfa6 !important;
+  --gold-dim: #a5842f !important;
+  --text: #ffffff !important;
+  --text-2: #e9edf2 !important;
+  --muted: #b9c3cf !important;
+  --ok: #00e676 !important;
+  --ok-soft: #7dffb2 !important;
+  --ok-ink: #7dffb2 !important;
+  --brand-ink: #f3dfa6 !important;
+  --danger-ink: #ff6b6b !important;
+  --warn-ink: #ffd166 !important;
+  --gold-ink: #f3dfa6 !important;
+  --danger: #ff6b6b !important;
+  --brand: #d8b25e !important;
+  --brand-red: #d8b25e !important;
+  --bg: #050505 !important;
+  --card: #111111 !important;
+  --border: #2a2a2a !important;
+  color-scheme: dark !important;
+}
+
+/* ===== ۱) صفحه: سیاه مطلق با هاله‌ی طلایی بسیار ملایم ===== */
+body.theme-dark,
+body.theme-dark .main {
+  background: radial-gradient(ellipse 90% 55% at 50% -14%, rgba(216, 178, 94, 0.08) 0%, transparent 62%),
+    linear-gradient(180deg, #0c0c0c 0%, #070707 52%, #000000 100%) !important;
+  background-color: #050505 !important;
+  color: #ffffff !important;
+}
+
+/* ===== ۲) سربرگ: سیاه براق، خط طلایی، تیتر سفید ===== */
+body.theme-dark .header,
+body.theme-dark header {
+  background-image: linear-gradient(168deg, #1a1a1a 0%, #0d0d0d 52%, #050505 100%) !important;
+  background-color: #0d0d0d !important;
+  border-bottom: 1px solid rgba(216, 178, 94, 0.30) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+body.theme-dark .header::after,
+body.theme-dark header::after {
+  display: none !important;
+}
+body.theme-dark .header h1,
+body.theme-dark .header-title h1 {
+  color: #ffffff !important;
+  background: none !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9) !important;
+}
+body.theme-dark .header p,
+body.theme-dark .header-title p {
+  color: #f3dfa6 !important;
+}
+
+/* ===== ۳) نشان: فقط ستاره و نوشته — بی قاب، بی مربع، هم‌رنگ زمینه ===== */
+body.theme-dark .logo-area,
+body.theme-dark .logo-wrap,
+body.theme-dark .bs-logo {
+  background: transparent !important;
+  border: 0 none transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  outline: none !important;
+}
+body.theme-dark .logo-area img {
+  background: transparent !important;
+  border: 0 none transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9)) !important;
+}
+
+/* ===== ۴) کارت و سطح‌ها: سیاه براق با لبه‌ی موی‌باریک ===== */
+body.theme-dark .card,
+body.theme-dark .stat,
+body.theme-dark .msg,
+body.theme-dark .panel,
+body.theme-dark .section,
+body.theme-dark .uni-search-card,
+body.theme-dark .cloud-settings-card,
+body.theme-dark .ds-cell,
+body.theme-dark .voice-hint,
+body.theme-dark .share-box,
+body.theme-dark #cloudPanel,
+body.theme-dark #seasonBanner,
+body.theme-dark .tq-item,
+body.theme-dark .cust-suggest,
+body.theme-dark .settings-card,
+body.theme-dark .card-block {
+  background-image: linear-gradient(165deg, #131313 0%, #0b0b0b 100%) !important;
+  background-color: #101010 !important;
+  border: 1px solid #2a2a2a !important;
+  color: #e9edf2 !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+body.theme-dark .card:hover,
+body.theme-dark .stat:hover {
+  border-color: rgba(216, 178, 94, 0.34) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+body.theme-dark .card h3,
+body.theme-dark .card > h2,
+body.theme-dark .panel h3,
+body.theme-dark .msg strong,
+body.theme-dark .card .sec-title,
+body.theme-dark .card h4 {
+  color: #f3dfa6 !important;
+  border-bottom-color: rgba(216, 178, 94, 0.22) !important;
+  background: none !important;
+}
+body.theme-dark .card p,
+body.theme-dark .card li,
+body.theme-dark .card span,
+body.theme-dark .card div,
+body.theme-dark .msg,
+body.theme-dark .card label,
+body.theme-dark .card small {
+  color: #e9edf2 !important;
+}
+body.theme-dark .muted,
+body.theme-dark .card .muted,
+body.theme-dark .hint,
+body.theme-dark .sub,
+body.theme-dark .card small {
+  color: #b9c3cf !important;
+}
+
+/* ===== ۵) جدول: سرستون طلایی، ردیف‌های یک‌درمیان سیاه ===== */
+body.theme-dark table,
+body.theme-dark .table-wrap,
+body.theme-dark #invTable,
+body.theme-dark #dailyTableWrap,
+body.theme-dark .swipe-strip {
+  background-color: #0b0b0b !important;
+  color: #e9edf2 !important;
+}
+body.theme-dark th,
+body.theme-dark #invTable th,
+body.theme-dark #dailyTableWrap th {
+  background-image: linear-gradient(180deg, #1c1c1c, #101010) !important;
+  background-color: #141414 !important;
+  color: #f3dfa6 !important;
+  border-color: #2a2a2a !important;
+  text-shadow: none !important;
+}
+body.theme-dark td,
+body.theme-dark #invTable td {
+  color: #e9edf2 !important;
+  border-color: #1c1c1c !important;
+}
+body.theme-dark tbody tr:nth-child(even),
+body.theme-dark #invTable tbody tr:nth-child(even),
+body.theme-dark .swipe-strip td {
+  background: #0e0e0e !important;
+}
+body.theme-dark tbody tr:hover,
+body.theme-dark #invTable tbody tr:hover {
+  background: rgba(216, 178, 94, 0.10) !important;
+}
+body.theme-dark tr.low-stock td,
+body.theme-dark tr.low-stock td:first-child {
+  background: rgba(255, 209, 102, 0.12) !important;
+  color: #ffd166 !important;
+}
+body.theme-dark #receipt > div,
+body.theme-dark #dailyTableWrap {
+  background: #ffffff !important;
+  color: #111111 !important;
+}
+
+/* ===== ۶) ورودی‌ها: سیاه، متن سفید، فوکوس طلایی ===== */
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea,
+body.theme-dark .settings-search,
+body.theme-dark input[type="text"],
+body.theme-dark input[type="number"],
+body.theme-dark input[type="email"],
+body.theme-dark input[type="password"] {
+  background: #0f0f0f !important;
+  color: #ffffff !important;
+  border: 1px solid #2c2c2c !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7) !important;
+}
+body.theme-dark input::placeholder,
+body.theme-dark textarea::placeholder {
+  color: #9aa0a6 !important;
+}
+body.theme-dark input:focus,
+body.theme-dark select:focus,
+body.theme-dark textarea:focus {
+  border-color: #d8b25e !important;
+  box-shadow: 0 0 0 3px rgba(216, 178, 94, 0.24) !important;
+  outline: none !important;
+}
+body.theme-dark input[type="checkbox"],
+body.theme-dark input[type="radio"] {
+  accent-color: #d8b25e !important;
+}
+body.theme-dark option {
+  background: #0f0f0f !important;
+  color: #ffffff !important;
+}
+
+/* ===== ۷) دکمه‌ها: طلایی پر، طلایی خط‌دار، قرمز فقط برای حذف ===== */
+body.theme-dark .btn-outline,
+body.theme-dark button.btn-outline,
+body.theme-dark .btn-ghost {
+  background: transparent !important;
+  color: #f3dfa6 !important;
+  border: 1px solid rgba(216, 178, 94, 0.55) !important;
+  text-shadow: none !important;
+}
+body.theme-dark .btn-outline:hover,
+body.theme-dark button.btn-outline:hover,
+body.theme-dark .btn-ghost:hover {
+  background: rgba(216, 178, 94, 0.12) !important;
+  color: #ffffff !important;
+}
+body.theme-dark .btn-primary,
+body.theme-dark .btn-gold,
+body.theme-dark button.btn-primary,
+body.theme-dark button.btn-gold,
+body.theme-dark .btn.btn-primary {
+  background-image: linear-gradient(135deg, #f3dfa6 0%, #d8b25e 100%) !important;
+  background-color: #d8b25e !important;
+  color: #0a0a0a !important;
+  border: 1px solid #a5842f !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+body.theme-dark .btn-primary:hover,
+body.theme-dark .btn-gold:hover {
+  filter: brightness(1.06) !important;
+}
+body.theme-dark .btn-danger,
+body.theme-dark button.btn-danger {
+  background-image: none !important;
+  background-color: #3a0d0d !important;
+  color: #ffb3b3 !important;
+  border: 1px solid #7a2020 !important;
+  text-shadow: none !important;
+}
+body.theme-dark .btn-danger:hover,
+body.theme-dark button.btn-danger:hover {
+  background-color: #4d1010 !important;
+  color: #ffffff !important;
+}
+
+/* ===== ۸) چیپ و فیلتر: طلایی وقتی فعال ===== */
+body.theme-dark .chip,
+body.theme-dark .filter-chip,
+body.theme-dark button.chip,
+body.theme-dark button.quick-chip,
+body.theme-dark .tag {
+  background: #141414 !important;
+  color: #e9edf2 !important;
+  border: 1px solid #2a2a2a !important;
+}
+body.theme-dark .chip.active,
+body.theme-dark .filter-chip.active,
+body.theme-dark button.chip.active,
+body.theme-dark button.chip[aria-pressed="true"],
+body.theme-dark .filter-chips .chip.active,
+body.theme-dark .wb-unit-chip.active {
+  background-image: linear-gradient(160deg, #f3dfa6, #d8b25e) !important;
+  background-color: #d8b25e !important;
+  color: #0a0a0a !important;
+  border: 1px solid #a5842f !important;
+  font-weight: 800 !important;
+}
+
+/* ===== ۹) نوار پایین: تب فعال طلایی، بقیه خاکستری-سفید ===== */
+body.theme-dark .bottom-nav,
+body.theme-dark .nav-bar,
+body.theme-dark nav,
+body.theme-dark #appNav {
+  background-color: #070707 !important;
+  border-top: 1px solid rgba(216, 178, 94, 0.28) !important;
+  box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.8) !important;
+}
+body.theme-dark .nav-btn:not(.active),
+body.theme-dark .bottom-nav .nav-btn:not(.active),
+body.theme-dark .nav-bar .nav-btn:not(.active) {
+  color: #b9c3cf !important;
+  background: transparent !important;
+}
+html body.theme-dark .nav-btn.active,
+html body.theme-dark .nav-btn[aria-selected="true"],
+html body.theme-dark .bottom-nav .nav-btn.active,
+html body.theme-dark .bottom-nav button.nav-btn.active,
+html body.theme-dark .nav-bar .nav-btn.active {
+  background-image: linear-gradient(160deg, #f3dfa6, #d8b25e) !important;
+  background-color: #d8b25e !important;
+  color: #0a0a0a !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 12px rgba(216, 178, 94, 0.38) !important;
+}
+
+/* ===== ۱۰) موفق/خطا: سبز فسفری و قرمز، هر دو خوانا ===== */
+body.theme-dark .status-strip.ok,
+body.theme-dark .net-banner.online-back,
+body.theme-dark .load-bar.done > span,
+body.theme-dark section#cloudPanel #cloudPushBtn,
+body.theme-dark #cloudPushBtn {
+  background: #00703a !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-color: rgba(0, 230, 118, 0.35) !important;
+}
+body.theme-dark #cloudStatus[data-state="ok"]::before {
+  background: #00e676 !important;
+}
+body.theme-dark #cloudStatus[data-state="bad"]::before {
+  background: #ff6b6b !important;
+}
+body.theme-dark .status-strip.danger,
+body.theme-dark .net-banner.offline,
+body.theme-dark .toast.error {
+  background: #3a0d0d !important;
+  color: #ffb3b3 !important;
+  border-color: #7a2020 !important;
+}
+body.theme-dark .goal-chip.up,
+body.theme-dark .wb-line-info {
+  color: #7dffb2 !important;
+}
+body.theme-dark .goal-chip.warn,
+body.theme-dark .wb-line-info:has(.wb-line-warn) {
+  background: #1a1500 !important;
+  background-image: none !important;
+  color: #ffd166 !important;
+  border-inline-start-color: #ffd166 !important;
+}
+body.theme-dark .wb-sum-warn {
+  background: #1a1500 !important;
+  background-image: none !important;
+  color: #ffd166 !important;
+  border-color: #6b5416 !important;
+}
+
+/* ===== ۱۱) آمار و شمارنده ===== */
+body.theme-dark .stat .val,
+body.theme-dark .ds-cell .v,
+body.theme-dark .stat strong {
+  color: #ffffff !important;
+}
+body.theme-dark .stat .lbl,
+body.theme-dark .ds-cell .l,
+body.theme-dark .stat span.lbl {
+  color: #b9c3cf !important;
+}
+body.theme-dark .dash-pill.hot {
+  background: rgba(255, 107, 107, 0.18) !important;
+  color: #ffb3b3 !important;
+}
+body.theme-dark .dash-pill.warm {
+  background: rgba(255, 209, 102, 0.18) !important;
+  color: #ffd166 !important;
+}
+body.theme-dark .dash-pill.cool {
+  background: rgba(0, 230, 118, 0.16) !important;
+  color: #7dffb2 !important;
+}
+
+/* ===== ۱۲) بنرهایی که رنگ روشن را با style مستقیم روی خود دارند ===== */
+body.theme-dark [style*="fffbeb"],
+body.theme-dark [style*="FFFBEB"] {
+  background: #1a1500 !important;
+  border-color: #6b5416 !important;
+  color: #ffd166 !important;
+}
+body.theme-dark [style*="fde68a"],
+body.theme-dark [style*="FDE68A"] {
+  border-color: #6b5416 !important;
+}
+body.theme-dark [style*="fef2f2"],
+body.theme-dark [style*="FEF2F2"] {
+  background: #1a0808 !important;
+  border-color: #7a2020 !important;
+  color: #ffb3b3 !important;
+}
+body.theme-dark [style*="f7eeee"],
+body.theme-dark [style*="F7EEEE"] {
+  background: #101010 !important;
+}
+body.theme-dark [style*="fbf6ea"],
+body.theme-dark [style*="FBF6EA"] {
+  background: #121212 !important;
+  color: #e9edf2 !important;
+}
+body.theme-dark [style*="fdf3f4"],
+body.theme-dark [style*="FDF3F4"] {
+  background: #141414 !important;
+  border-color: #7a2020 !important;
+  color: #e9edf2 !important;
+}
+body.theme-dark [style*="fef3c7"],
+body.theme-dark [style*="FEF3C7"] {
+  background: #1a1500 !important;
+  color: #ffd166 !important;
+}
+body.theme-dark [style*="fff7e0"],
+body.theme-dark [style*="FFF7E0"] {
+  background: #1a1500 !important;
+  color: #ffd166 !important;
+}
+body.theme-dark [style*="7d2519"],
+body.theme-dark [style*="7D2519"] {
+  color: #f3dfa6 !important;
+}
+body.theme-dark [style*="8f1d2c"],
+body.theme-dark [style*="8F1D2C"] {
+  color: #f3dfa6 !important;
+}
+body.theme-dark [style*="70101f"],
+body.theme-dark [style*="70101F"] {
+  color: #f3dfa6 !important;
+}
+body.theme-dark [style*="7c2d12"],
+body.theme-dark [style*="7C2D12"] {
+  color: #f3dfa6 !important;
+}
+body.theme-dark [style*="5c1a10"],
+body.theme-dark [style*="5C1A10"] {
+  color: #f3dfa6 !important;
+}
+
+/* ===== ۱۳) لینک، انتخاب متن، اسکرول‌بار ===== */
+body.theme-dark a {
+  color: #f3dfa6 !important;
+}
+body.theme-dark a:hover {
+  color: #ffffff !important;
+}
+body.theme-dark ::selection {
+  background: rgba(216, 178, 94, 0.35) !important;
+  color: #ffffff !important;
+}
+body.theme-dark ::-webkit-scrollbar-track {
+  background: #0a0a0a !important;
+}
+body.theme-dark ::-webkit-scrollbar-thumb {
+  background: rgba(216, 178, 94, 0.34) !important;
+  border-radius: 8px !important;
+}
+
+/* ===== ۱۴) فوتر، توست، مودال، اسپلش ===== */
+body.theme-dark .app-footer {
+  background: #070707 !important;
+  color: #b9c3cf !important;
+  border-top: 1px solid #1f1f1f !important;
+}
+body.theme-dark .toast {
+  background: #141414 !important;
+  background-image: none !important;
+  color: #f3dfa6 !important;
+  border: 1px solid rgba(216, 178, 94, 0.4) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8) !important;
+}
+body.theme-dark .modal,
+body.theme-dark .sheet,
+body.theme-dark .dialog,
+body.theme-dark #backupsModal > div {
+  background: #0d0d0d !important;
+  color: #e9edf2 !important;
+  border: 1px solid #2a2a2a !important;
+}
+body.theme-dark .brand-splash {
+  background: radial-gradient(circle at 50% 38%, #1a1a1a 0%, #0a0a0a 55%, #000000 100%) !important;
+}
+body.theme-dark .brand-splash .bs-title {
+  color: #ffffff !important;
+}
+body.theme-dark .brand-splash .bs-sub {
+  color: #f3dfa6 !important;
+}
+
+/* ============================================================
+   همان پالت در تم روز: سفید + طلایی خوانا (#8a6410 = ۵.۴:۱ روی
+   سفید) + سبز/قرمز خوانا. بدون عنابی، بدون فسفری روشن.
+   ============================================================ */
+
+/* ===== ۱۵) تم روز: سفید، متن سیاه، تأکید طلایی تیره ===== */
+body:not(.theme-dark),
+body:not(.theme-dark) .main {
+  background: #f7f6f3 !important;
+  background-image: none !important;
+  color: #111111 !important;
+}
+body:not(.theme-dark) .header,
+body:not(.theme-dark) header {
+  background-image: linear-gradient(168deg, #ffffff 0%, #f7f6f3 100%) !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #d9d9d9 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06) !important;
+  color: #111111 !important;
+}
+body:not(.theme-dark) .header h1,
+body:not(.theme-dark) .header-title h1 {
+  color: #111111 !important;
+}
+body:not(.theme-dark) .header p,
+body:not(.theme-dark) .header-title p {
+  color: #8a6410 !important;
+}
+body:not(.theme-dark) .card,
+body:not(.theme-dark) .stat,
+body:not(.theme-dark) .msg,
+body:not(.theme-dark) .panel,
+body:not(.theme-dark) #cloudPanel {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #111111 !important;
+  border: 1px solid #d9d9d9 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+body:not(.theme-dark) .card h3,
+body:not(.theme-dark) .card > h2 {
+  color: #8a6410 !important;
+  border-bottom-color: rgba(138, 100, 16, 0.30) !important;
+}
+body:not(.theme-dark) .muted,
+body:not(.theme-dark) .card .muted,
+body:not(.theme-dark) .hint {
+  color: #5a5a5a !important;
+}
+body:not(.theme-dark) th,
+body:not(.theme-dark) #invTable th {
+  background-image: linear-gradient(180deg, #fdf3d9, #f7e8c2) !important;
+  background-color: #fdf3d9 !important;
+  color: #111111 !important;
+}
+body:not(.theme-dark) input,
+body:not(.theme-dark) select,
+body:not(.theme-dark) textarea {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 1px solid #d9d9d9 !important;
+}
+body:not(.theme-dark) input:focus,
+body:not(.theme-dark) select:focus,
+body:not(.theme-dark) textarea:focus {
+  border-color: #8a6410 !important;
+  box-shadow: 0 0 0 3px rgba(138, 100, 16, 0.20) !important;
+}
+body:not(.theme-dark) .btn-primary,
+body:not(.theme-dark) .btn-gold,
+body:not(.theme-dark) button.btn-primary {
+  background-image: linear-gradient(135deg, #8a6410 0%, #6f4f0b 100%) !important;
+  background-color: #8a6410 !important;
+  color: #ffffff !important;
+  border: 1px solid #6f4f0b !important;
+  text-shadow: none !important;
+}
+body:not(.theme-dark) .btn-outline,
+body:not(.theme-dark) button.btn-outline {
+  background: #ffffff !important;
+  color: #8a6410 !important;
+  border: 1px solid #8a6410 !important;
+}
+body:not(.theme-dark) .chip.active,
+body:not(.theme-dark) button.chip.active,
+body:not(.theme-dark) .nav-btn.active,
+body:not(.theme-dark) .nav-btn[aria-selected="true"] {
+  background-image: linear-gradient(160deg, #f7e8c2, #e8d3a0) !important;
+  background-color: #fdf3d9 !important;
+  color: #111111 !important;
+}
+body:not(.theme-dark) .bottom-nav,
+body:not(.theme-dark) .nav-bar,
+body:not(.theme-dark) nav {
+  background-color: #ffffff !important;
+  border-top: 1px solid #d9d9d9 !important;
+}
+body:not(.theme-dark) .nav-btn,
+body:not(.theme-dark) .bottom-nav .nav-btn {
+  color: #5a5a5a !important;
+}
+html body:not(.theme-dark) .btn-danger,
+html body:not(.theme-dark) button.btn-danger,
+html body:not(.theme-dark) .btn-danger:hover,
+html body:not(.theme-dark) button.btn-danger:hover {
+  background-image: none !important;
+  background-color: #b3261e !important;
+  color: #ffffff !important;
+  border-color: #8f1c16 !important;
+  filter: none !important;
+}
+body:not(.theme-dark) .status-strip.ok,
+body:not(.theme-dark) .net-banner.online-back {
+  background: #0a7d3f !important;
+  color: #ffffff !important;
+}
+body:not(.theme-dark) .status-strip.danger,
+body:not(.theme-dark) .net-banner.offline {
+  background: #b3261e !important;
+  color: #ffffff !important;
+}
+body:not(.theme-dark) [style*="fffbeb"],
+body:not(.theme-dark) [style*="FFFBEB"] {
+  background: #fff4d6 !important;
+  border-color: #e0b64d !important;
+  color: #8a5a00 !important;
+}
+body:not(.theme-dark) [style*="f7eeee"],
+body:not(.theme-dark) [style*="F7EEEE"] {
+  background: #f3f3f3 !important;
+}
+body:not(.theme-dark) a {
+  color: #8a6410 !important;
+}
+
+/* ===== ۱۸) باقی‌مانده‌های گرم: سایه‌های عنابی و ته‌رنگ‌های قهوه‌ای ===== */
+body.theme-dark [style*="7d2519"],
+body.theme-dark [style*="7D2519"],
+body.theme-dark h2, body.theme-dark h1, body.theme-dark h3 {
+  color: #f3dfa6 !important;
+}
+body.theme-dark .btn, body.theme-dark .btn-primary, body.theme-dark .nav-btn,
+body.theme-dark .card, body.theme-dark .chip {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+body.theme-dark #whPanel > div[style*="fdf3f4"],
+body.theme-dark .drv-card.star {
+  background: #141414 !important;
+  color: #e9edf2 !important;
+}
+body.theme-dark .logo-area img {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9)) !important;
+}
+
+/* ===== ۱۹) تم روز: حذف آخرین لهجه‌های عنابی ===== */
+body:not(.theme-dark) h2[style*="7d2519"],
+body:not(.theme-dark) h2, body:not(.theme-dark) h1 {
+  color: #8a6410 !important;
+}
+body:not(.theme-dark) .btn-primary,
+body:not(.theme-dark) .btn-gold {
+  box-shadow: 0 4px 12px rgba(138, 100, 16, 0.24) !important;
+}
+body:not(.theme-dark) .card h3, body:not(.theme-dark) .btn, body:not(.theme-dark) .stat {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+}
+body:not(.theme-dark) .btn-danger {
+  border-color: #8f1c16 !important;
+  color: #ffffff !important;
+}
+
+/* ===== ۲۰) آیکون نوار پایین در تم روز: طلایی، نه عنابی ===== */
+body:not(.theme-dark) .nav-ico, body:not(.theme-dark) .nav-btn .nav-ico {
+  background-image: linear-gradient(145deg, rgba(138, 100, 16, 0.30), rgba(138, 100, 16, 0.10)) !important;
+  color: #8a6410 !important;
+}
+
+/* ===== ۲۱) جوهرهای تم روز: همه بالای ۴.۵:۱ روی سفید و کرم ===== */
+body:not(.theme-dark) {
+  --text: #111111 !important;
+  --text-2: #333333 !important;
+  --muted: #5a5a5a !important;
+  --border: #d9d9d9 !important;
+  --card: #ffffff !important;
+  --bg: #f7f6f3 !important;
+  --brand-ink: #8a6410 !important;
+  --gold-ink: #8a6410 !important;
+  --ok-ink: #0a7d3f !important;
+  --danger-ink: #b3261e !important;
+  --warn-ink: #8a5a00 !important;
+}
+
+/* ===== ۲۲) عناصر پرت که رنگ روشن تحمیلی داشتند ===== */
+body.theme-dark #cloudStatus {
+  color: #e9edf2 !important;
+  background: transparent !important;
+}
+body.theme-dark #autoBackupStatus,
+body.theme-dark #viewerUpdated,
+body.theme-dark [style*="color:#5a5a5a"],
+body.theme-dark [style*="color: #5a5a5a"] {
+  color: #b9c3cf !important;
+}
+
+/* ===== ۲۳) دکمه‌های ابری در تم روز روی زمینه‌ی سفید ===== */
+body:not(.theme-dark) #cloudLoginBtn,
+body:not(.theme-dark) #cloudPullBtn,
+body:not(.theme-dark) #cloudLoginBtn:hover,
+body:not(.theme-dark) #cloudPullBtn:hover {
+  background: #8a6410 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+body:not(.theme-dark) #cloudStatus {
+  color: #5a5a5a !important;
+}
+
+/* ===== ۲۴) عناصر پرت: نوار پایین، دکمه‌ی ابری، متن‌های ریز ===== */
+body.theme-dark .nav-btn:not(.active) .nav-lbl,
+body.theme-dark .nav-btn:not(.active) .nav-ico,
+body.theme-dark .bottom-nav .nav-btn:not(.active) {
+  color: #b9c3cf !important;
+}
+body.theme-dark #cloudPanel button,
+body.theme-dark #cloudPanel button:hover,
+body.theme-dark #cloudLogoutBtn {
+  background: #141414 !important;
+  background-image: none !important;
+  color: #e9edf2 !important;
+  border: 1px solid #2a2a2a !important;
+}
+body.theme-dark #cloudLogoutBtn:hover {
+  color: #ffffff !important;
 }

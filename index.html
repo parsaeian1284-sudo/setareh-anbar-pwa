@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0d0f12" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v5.9.9" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.0.0" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v5.9.9</title>
+  <title>انبار ستاره یزد · v6.0.0</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
   <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
-  <link rel="stylesheet" href="./styles.css?v=5.9.9" />
+  <link rel="stylesheet" href="./styles.css?v=6.0.0" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
 :root { --sec-head-bg: #8f1d2c; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #5c1a10; --nav-bg: #fffcf6; --nav-on: #8f1d2c; --bar-bg: #ffffff; --bar-tx: #5c1a10; --bar-on: #8f1d2c; --load-bg: #8f1d2c; --load-tx: #ffffff; --footer-tx: #8a6d5c; --footer-bg: transparent; --footer-size: 12px; }
@@ -70,12 +70,12 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <button id="cloudLogoutBtn" type="button" onclick="cloudLogout()">خروج</button>
     </div>
     <div id="cloudStatus" role="status">در حال آماده‌سازی اتصال آنلاین انبار ستاره...</div>
-    <div id="autoBackupStatus" style="font-size:12px;color:#666;margin-top:6px;line-height:1.6"></div>
+    <div id="autoBackupStatus" style="font-size:12px;color:#5a5a5a;margin-top:6px;line-height:1.6"></div>
   </section>
 
   <section id="inventoryViewer" dir="rtl" style="display:none;padding:14px;max-width:900px;margin:0 auto;width:100%">
     <h2 style="color:#7d2519;margin:8px 0">موجودی انبار ستاره</h2>
-    <p id="viewerUpdated" style="font-size:12px;color:#666">برای مشاهده آخرین موجودی، دریافت از سرور را بزنید.</p>
+    <p id="viewerUpdated" style="font-size:12px;color:#5a5a5a">برای مشاهده آخرین موجودی، دریافت از سرور را بزنید.</p>
     <input id="viewerSearch" type="search" placeholder="جستجوی کد یا نام کالا..." oninput="renderCloudInventory()"
       style="width:100%;padding:11px;border:1px solid #ccd2dc;border-radius:9px;font:inherit;margin:8px 0 12px">
     <div style="overflow:auto;background:#fff;border:1px solid #e5e7eb;border-radius:10px">
@@ -368,7 +368,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <div id="more-whmap" class="more-part" style="display:none">
         <div class="card">
           <h3>🗺️ نقشه انبار (۷۰ × ۳۰ متر)</h3>
-          <div style="font-size:11px;color:#666;margin-bottom:6px">شش ردیف A، BR، BL، CR، CL و D؛ هر ردیف ۱۰ قسمت. جایگاه کالا را در «ویرایش کالا» یا همین‌جا به شکل A1 یا BR10 بنویسید؛ نقشه خودکار به‌روز می‌شود.</div>
+          <div style="font-size:11px;color:#5a5a5a;margin-bottom:6px">شش ردیف A، BR، BL، CR، CL و D؛ هر ردیف ۱۰ قسمت. جایگاه کالا را در «ویرایش کالا» یا همین‌جا به شکل A1 یا BR10 بنویسید؛ نقشه خودکار به‌روز می‌شود.</div>
           <div style="display:flex;gap:6px"><input id="whSearch" placeholder="جستجوی کالا روی نقشه" oninput="whOnSearch()" style="flex:1"><button class="btn btn-outline" onclick="whClearHl()">پاک</button></div>
           <div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-outline" style="flex:1" onclick="whToggleOrient()">چرخش نقشه ⟳</button><button class="btn btn-outline" style="flex:1" onclick="whToggleMirror()">برعکس چپ و راست ⇄</button></div>
           <div id="whPanel" style="margin-top:8px"></div>
@@ -492,8 +492,8 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <!-- ========== TAB: تنظیمات ========== -->
     <div class="tab-content" id="tab-settings">
        <div class="card" id="backupStatus"></div>
-       <div class="card"><h3>پیام‌ها و صدای برنامه</h3><div style="font-size:11px;color:#666;margin-bottom:6px">برای هر کار، متن یا صدای دلخواه خودتان را بگذارید. اگر خالی باشد، پیام پیش‌فرض نشان داده می‌شود.</div><div id="voiceCfgBox"></div></div>
-       <div class="card"><h3>لحن برنامه</h3><button id="toneBtn" class="btn btn-outline btn-block" onclick="toggleTone()">لحن دوستانه / رسمی</button><div style="font-size:11px;color:#666;margin-top:4px">حالت دوستانه پیام‌ها را گرم‌تر و شاد می‌کند.</div></div>
+       <div class="card"><h3>پیام‌ها و صدای برنامه</h3><div style="font-size:11px;color:#5a5a5a;margin-bottom:6px">برای هر کار، متن یا صدای دلخواه خودتان را بگذارید. اگر خالی باشد، پیام پیش‌فرض نشان داده می‌شود.</div><div id="voiceCfgBox"></div></div>
+       <div class="card"><h3>لحن برنامه</h3><button id="toneBtn" class="btn btn-outline btn-block" onclick="toggleTone()">لحن دوستانه / رسمی</button><div style="font-size:11px;color:#5a5a5a;margin-top:4px">حالت دوستانه پیام‌ها را گرم‌تر و شاد می‌کند.</div></div>
        <div class="card"><h3>نمایش</h3><button id="themeBtn" class="btn btn-outline btn-block" onclick="toggleTheme()">حالت شب / روز</button><button id="accentBtn" class="btn btn-outline btn-block" onclick="toggleAccent()" style="margin-top:8px">💚 تم زمردی / عنابی</button><div style="font-size:11px;color:var(--muted);margin-top:4px">تم زمردی در حالت شب فعال است.</div></div>
       <div class="card" id="fontColorCard">
         <h3>🔤 فونت و رنگ نوشته‌ها</h3>
@@ -649,7 +649,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     <!-- فوتر داخلی برنامه -->
     <footer class="app-footer" id="appFooter">
       <div class="fbrand">✦ ستاره میبد ✦</div>
-      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 5.9.9</div>
+      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 6.0.0</div>
     </footer>
 <nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -756,8 +756,8 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <script src="./lib/health.js" defer></script>
   <script src="./lib/errors.js" defer></script>
   <script src="./lib/waybill-lines.js" defer></script>
-  <script src="./app.js?v=5.9.9" defer></script>
-  <script src="./addons.js?v=5.9.9" defer></script>
+  <script src="./app.js?v=6.0.0" defer></script>
+  <script src="./addons.js?v=6.0.0" defer></script>
   <script src="./scanner.js" defer></script>
   <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>

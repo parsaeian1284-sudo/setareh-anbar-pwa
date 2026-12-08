@@ -72,6 +72,47 @@ function pngColorType(file) {
   return buf[25];
 }
 
+
+// خواندن پیکسل‌های PNG (۸ بیت RGBA) برای سنجش رنگ گوشه‌ها
+function pngPixels(file) {
+  const zlib = require('node:zlib');
+  const buf = fs.readFileSync(path.join(ROOT, file));
+  let pos = 8, idat = [], w = 0, h = 0;
+  while (pos < buf.length) {
+    const ln = buf.readUInt32BE(pos);
+    const typ = buf.slice(pos + 4, pos + 8).toString();
+    const chunk = buf.slice(pos + 8, pos + 8 + ln);
+    if (typ === 'IHDR') { w = chunk.readUInt32BE(0); h = chunk.readUInt32BE(4); }
+    if (typ === 'IDAT') idat.push(chunk);
+    pos += 12 + ln;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const bpp = 4, stride = w * 4;
+  const rows = [];
+  let prev = Buffer.alloc(stride), i = 0;
+  for (let y = 0; y < h; y++) {
+    const f = raw[i++];
+    const row = Buffer.from(raw.slice(i, i + stride)); i += stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? row[x - bpp] : 0;
+      const b = prev[x];
+      const c = x >= bpp ? prev[x - bpp] : 0;
+      if (f === 1) row[x] = (row[x] + a) & 255;
+      else if (f === 2) row[x] = (row[x] + b) & 255;
+      else if (f === 3) row[x] = (row[x] + ((a + b) >> 1)) & 255;
+      else if (f === 4) {
+        const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        row[x] = (row[x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      }
+    }
+    rows.push(row); prev = row;
+  }
+  return {
+    w, h,
+    at(x, y) { const r = rows[y]; return [r[x * 4], r[x * 4 + 1], r[x * 4 + 2], r[x * 4 + 3]]; }
+  };
+}
+
 test.after(() => setTimeout(() => process.exit(0), 50));
 
 test('تصویر خوش‌آمد همان نشان شفاف سرصفحه است، نه آیکن مربعی', async () => {
@@ -90,8 +131,17 @@ test('نشانِ استفاده‌شده در خوش‌آمد واقعاً شف�
   assert.strictEqual(pngColorType('setareh-emblem-clear-512.png'), 6, 'نشان شفاف نیست');
 });
 
-test('آیکن PWA مات است — دلیل کادر دار شدن لوگو در نسخه‌ی قبل', async () => {
-  assert.strictEqual(pngColorType('icon-512.png'), 2, 'آیکن مات نیست؛ فرض تست عوض شده');
+test('آیکن PWA: زمینه‌ی سیاه مطلق زیر نشان، بدون قاب دور آن', async () => {
+  // v6.0.0: آیکن دیگر مربع عنابی نیست. زمینه سیاه مطلق است (#000) و نشان
+  // روی آن می‌نشیند. اگر روزی کسی رنگ زمینه را عوض کند، این تست می‌گیرد.
+  assert.strictEqual(pngColorType('icon-512.png'), 6, 'آیکن باید RGBA باشد');
+  const px = pngPixels('icon-512.png');
+  // گوشه‌ها باید سیاه مطلق باشند (نه عنابی، نه خاکستری)
+  [0, px.w - 1].forEach(x => [0, px.h - 1].forEach(y => {
+    const [r, g, b] = px.at(x, y);
+    assert.ok(r < 12 && g < 12 && b < 12,
+      'گوشه‌ی آیکن باید سیاه باشد (' + x + ',' + y + '): rgb(' + [r, g, b] + ')');
+  }));
 });
 
 test('قاعده‌ی CSS لوگوی خوش‌آمد را بدون زمینه و قاب می‌کند', async () => {

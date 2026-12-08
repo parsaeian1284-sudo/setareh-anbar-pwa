@@ -84,8 +84,9 @@ test('سربرگ تم شب در محدوده‌ی زغالی است (نه قهو
   assert.ok(cols.length > 0, 'رنگ قابل‌خواندنی در گرادیان نیست');
   cols.forEach(([r, g, b]) => {
     assert.ok(r < 70, 'سربرگ روشن است: ' + [r, g, b]);
-    // زغال سرد: آبی از قرمز کمتر نباشد (عنابی/قهوه‌ای آبی کمی دارد)
-    assert.ok(b >= r - 12, 'تکه‌ی گرم/عنابی در سربرگ: rgb(' + [r, g, b] + ')');
+    // سیاه سیاه سیاه: خنثای مطلق یا خیلی نزدیک به آن (اختلاف کانال‌ها < ۱۲)
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    assert.ok(spread < 12, 'تکه‌ی رنگی در سربرگ: rgb(' + [r, g, b] + ')');
   });
 });
 
@@ -122,25 +123,22 @@ test('کارت و جدول تم شب عنابی نیستند', () => {
   });
 });
 
-test('هیچ سبز فسفری در رنگ‌های نهایی تم شب نیست', () => {
+test('سبز فسفری در جایگاه «موفقیت» هست و در جایگاه «تأکید» نیست', () => {
+  // کاربر در دور آخر: «با ترکیب طلایی و سفید و سبز فسفری».
+  // پس سبز بودن کارت/دکمه/تب فعال خطاست؛ سبز بودن وضعیت موفق درست است.
   const { cs } = boot();
-  // فسفری قبلی #7dffb2 = rgb(125,255,178) و #4fd68d = rgb(79,214,141)
-  const PHOS = [[125, 255, 178], [184, 255, 212], [79, 214, 141]];
-  const props = ['.header', '.card h3', '.btn-outline', '.nav-btn.active'];
-  props.forEach(sel => {
+  const ACCENT = ['.header', '.card h3', '.btn-outline', '.nav-btn.active', '.btn-primary', '.chip.active'];
+  ACCENT.forEach(sel => {
     ['color', 'background-color', 'background-image'].forEach(prop => {
       let v;
       try { v = cs(sel, prop); } catch (e) { return; }
-      allColors(v).forEach(c => {
-        const cc = rgb(c);
-        if (!cc) return;
-        PHOS.forEach(p => {
-          const near = Math.abs(cc[0] - p[0]) < 26 && Math.abs(cc[1] - p[1]) < 26 && Math.abs(cc[2] - p[2]) < 26;
-          assert.ok(!near, sel + ' رنگ فسفری دارد (' + prop + '): ' + c);
-        });
+      allColors(v).map(rgb).filter(Boolean).forEach(([r, g, b]) => {
+        assert.ok(!(g > r + 40 && g > b + 25), sel + ' رنگ سبز در جایگاه تأکید دارد (' + prop + '): rgb(' + [r, g, b] + ')');
       });
     });
   });
+  // و سبز فسفری واقعاً در پالت تعریف شده است
+  assert.ok(/--ok-soft:\s*#7dffb2/i.test(CSS), 'رنگ سبز فسفری (موفق) در پالت نیست');
 });
 
 test('تم روشن دست‌نخورده است (کنترل منفی: باگ فقط در تم شب بود)', () => {
@@ -191,14 +189,16 @@ test('manifest رنگ زغالی دارد، نه عنابی', () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   assert.ok(!/5c1210|8f1d2c|70101f/i.test(m.background_color), 'manifest background عنابی است: ' + m.background_color);
   assert.ok(!/5c1210|8f1d2c|70101f/i.test(m.theme_color), 'manifest theme_color عنابی است: ' + m.theme_color);
-  assert.strictEqual(m.background_color.toLowerCase(), '#0d0f12');
+  assert.strictEqual(m.background_color.toLowerCase(), '#000000',
+    'زمینه‌ی آیکون/اسپلش باید سیاه مطلق باشد، نه ' + m.background_color);
 });
 
 test('theme-color صفحه زغالی است، نه عنابی', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const m = html.match(/<meta name="theme-color" content="([^"]+)"/);
   assert.ok(m, 'متای theme-color پیدا نشد');
-  assert.strictEqual(m[1].toLowerCase(), '#0d0f12');
+  assert.strictEqual(m[1].toLowerCase(), '#000000',
+    'theme-color صفحه باید سیاه مطلق باشد، نه ' + m[1]);
 });
 
 // ------------------------------------------------------------

@@ -442,17 +442,17 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 5.9.9 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 6.0.0 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '5.9.9');
+  assert.strictEqual(pkg.version, '6.0.0');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v5.9.9') !== -1, man.description);
+  assert.ok(man.description.indexOf('v6.0.0') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '5.9.9'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '6.0.0'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v5.9.9') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v6.0.0') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 5.9.9') !== -1, 'برچسب نسخه در صفحه باید 5.9.9 باشد');
+  assert.ok(html.indexOf('نسخه 6.0.0') !== -1, 'برچسب نسخه در صفحه باید 6.0.0 باشد');
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
