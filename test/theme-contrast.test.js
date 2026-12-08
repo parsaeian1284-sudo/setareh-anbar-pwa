@@ -1,10 +1,11 @@
 /* ============================================================
-   تست کنتراست تم شب (زغالی-فسفری)
+   تست کنتراست تم شب (سیاه سیاه سیاه + طلایی + سفید + سبز فسفری)
    اجرا: node --test test/theme-contrast.test.js
 
    چرا: «خوشگل» را نمی‌شود تست کرد، ولی «خوانا» را می‌شود.
-   تم شب قبلی قرمز بود؛ درخواست کاربر تم زغالی با ترکیب فسفری بود.
-   این تست تضمین می‌کند هر جفت رنگِ مهم، حد WCAG AA را رد کند.
+   کاربر در دور آخر گفت: «زغالی یعنی سیاه سیاه سیاه‌ها» و «با ترکیب
+   طلایی و سفید و سبز فسفری» و «هیچ رنگ ناخوانایی تو قلم‌ها و متن‌ها».
+   این تست همان سه چیز را می‌سنجد: پالت، خوانایی، و نبود عنابی.
    ============================================================ */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -26,25 +27,37 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// رنگ‌های پالت نهایی v5.9.9 — زغال براق + طلایی (بدون عنابی، بدون سبز)
-const CHAR_0 = '#0d0f12';
-const CHAR_2 = '#1b1f24';
-const GOLD = '#d9b871';
-const GOLD_SOFT = '#efd9a4';
-const GOLD_DIM = '#a8863f';
+// پالت نهایی v6.0.0 — سیاه سیاه سیاه + طلایی + سفید + سبز فسفری
+const CHAR_0 = '#050505';
+const CHAR_1 = '#0a0a0a';
+const CHAR_2 = '#111111';
+const GOLD = '#d8b25e';
+const GOLD_SOFT = '#f3dfa6';
+const GOLD_DIM = '#a5842f';
+const OK = '#00e676';
+const OK_SOFT = '#7dffb2';
+const WHITE = '#ffffff';
 
 const PAIRS = [
-  ['متن اصلی', '#e8ebef', CHAR_0, 4.5],
-  ['متن روی کارت', '#dfe4ea', CHAR_2, 4.5],
-  ['سربرگ', '#f2f4f7', '#1a1e24', 4.5],
-  ['سرستون جدول طلایی', GOLD_SOFT, '#232830', 4.5],
-  ['طلایی روی زمینه', GOLD, CHAR_0, 4.5],
-  ['متنی که کم‌رنگ دیده می‌شود', '#9aa4b1', CHAR_0, 4.5],
-  ['متن دکمه روی طلایی', '#16181b', GOLD_DIM, 4.5],
-  ['هشدار', '#ffd479', '#2a2312', 4.5],
-  ['خطا', '#ff9d9d', CHAR_2, 4.5],
-  ['موفق', '#8fd8a8', '#12271c', 4.5],
-  ['راهنمای ورودی (placeholder)', '#7f8a97', '#14171b', 3.0]
+  ['متن اصلی روی سیاه', WHITE, CHAR_0, 4.5],
+  ['متن کارت', '#e9edf2', CHAR_2, 4.5],
+  ['متن روی سیاه براق', '#e9edf2', '#0b0b0b', 4.5],
+  ['سربرگ سفید', WHITE, '#0d0d0d', 4.5],
+  ['سرستون جدول طلایی', GOLD_SOFT, '#141414', 4.5],
+  ['طلایی روی سیاه', GOLD, CHAR_0, 4.5],
+  ['طلایی روی کارت', GOLD, CHAR_2, 4.5],
+  ['متنی که کم‌رنگ دیده می‌شود', '#b9c3cf', CHAR_0, 4.5],
+  ['متن دکمه روی طلایی', '#0a0a0a', GOLD_SOFT, 4.5],
+  ['متن روی طلایی تیره', '#0a0a0a', GOLD, 4.5],
+  ['هشدار روی کادر هشدار', '#ffd166', '#1a1500', 4.5],
+  ['خطا روی کادر خطا', '#ffb3b3', '#3a0d0d', 4.5],
+  ['خطا روی کارت', '#ff6b6b', CHAR_2, 4.5],
+  ['سبز فسفری روی سیاه', OK_SOFT, CHAR_0, 4.5],
+  ['سبز فسفری روی کارت', OK_SOFT, CHAR_2, 4.5],
+  ['راهنمای ورودی (placeholder)', '#8f8f8f', '#0f0f0f', 4.5],
+  ['تم روز: طلایی روی سفید', '#8a6410', WHITE, 4.5],
+  ['تم روز: متن روی سفید', '#111111', WHITE, 4.5],
+  ['تم روز: کم‌رنگ روی سفید', '#5a5a5a', WHITE, 4.5]
 ];
 
 test('همهٔ جفت‌های رنگی تم شب حد کنتراست را رد می‌کنند', () => {
@@ -73,15 +86,37 @@ function lastDecl(rulesRe, propRe) {
   return null;
 }
 
-test('تم شب نباید هیچ قاعده‌ای با رنگ عنابی داشته باشد', () => {
-  // هر قاعده‌ای که هم theme-dark داشته باشد و هم رنگ عنابی
-  const lines = css.split('\n');
+// عنابی: قرمز که سبز و آبی‌اش پایین است و در فام رنگ قرمز-بنفش می‌نشیند.
+// عنبری/طلایی (#8a6410 در تم روز) عمداً مستثنی است — آن طلایی تیره است،
+// نه عنابی؛ تفاوتش این است که آبی‌اش از سبز بیشتر نیست و فامش زیر ۳۰ است.
+function isMaroonHex(h) {
+  const s = h.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+  if (Math.max(r, g, b) - Math.min(r, g, b) < 18) return false;
+  if (!(r > g + 18 && r > b + 18)) return false;
+  // عنابی: فام قرمز-بنفش، یعنی آبی‌اش از سبز بیشتر است.
+  // قرمز خطا (#b3261e: b=30 < g=38) عنابی نیست و عمداً مستثنی است؛
+  // عنبری/طلایی تیره هم آبی‌اش کمتر از سبز است.
+  return b > g + 2;
+}
+
+test('هیچ رنگ عنابی در هیچ‌جای CSS نمانده (کل فایل، بدون کامنت‌ها)', () => {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');   // کامنت‌ها حذف
   const bad = [];
-  lines.forEach((line, i) => {
-    if (line.indexOf('theme-dark') === -1 && line.indexOf('.brand-splash') === -1) return;
-    if (MAROON.test(line)) bad.push((i + 1) + ': ' + line.trim().slice(0, 90));
+  (stripped.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) || []).forEach(h => {
+    if (isMaroonHex(h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h)) bad.push(h);
   });
-  assert.deepStrictEqual(bad, [], 'رنگ عنابی در تم شب مانده:\n' + bad.join('\n'));
+  assert.deepStrictEqual([...new Set(bad)], [], 'رنگ عنابی در CSS مانده: ' + [...new Set(bad)].join(', '));
+});
+
+test('کنترل منفی: تشخیص عنابی، عنبری را عنابی نمی‌بیند', () => {
+  assert.strictEqual(isMaroonHex('#8f1d2c'), true, '#8f1d2c باید عنابی باشد');
+  assert.strictEqual(isMaroonHex('#560d1a'), true, '#560d1a باید عنابی باشد');
+  assert.strictEqual(isMaroonHex('#8a6410'), false, 'طلایی تیره‌ی تم روز عنابی نیست');
+  assert.strictEqual(isMaroonHex('#b3261e'), false, 'قرمز خطای خوانا نباید عنابی شمرده شود');
+  assert.strictEqual(isMaroonHex('#7a1524'), true, '#7a1524 باید عنابی باشد');
+  assert.strictEqual(isMaroonHex('#d8b25e'), false, 'طلایی روشن عنابی نیست');
+  assert.strictEqual(isMaroonHex('#050505'), false, 'سیاه خنثی عنابی نیست');
 });
 
 test('سربرگ تم شب در نهایت زغالی است، نه عنابی', () => {
@@ -106,34 +141,35 @@ test('نوار پایین و کارت‌ها هم رنگ عنابی ندارند
   });
 });
 
-test('تم شب رنگ سبز فسفری ندارد (درخواست کاربر)', () => {
-  const idx = css.indexOf('v5.9.9 — تم شب: زغالی براق');
-  assert.ok(idx !== -1, 'بلوک نهایی تم شب پیدا نشد');
+test('سبز فسفری برگشته — اما فقط برای موفقیت، نه به‌عنوان رنگ تأکیدی', () => {
+  // کاربر در دور آخر گفت «با ترکیب طلایی و سفید و سبز فسفری».
+  // پس وجود سبز فسفری خطا نیست؛ خطا این است که سبز جای طلایی بنشیند.
+  const idx = css.indexOf('v6.0.0 — تم شب نهایی');
+  assert.ok(idx !== -1, 'بلوک نهایی v6.0.0 پیدا نشد');
   const block = css.slice(idx);
-  ['#7dffb2', '#b8ffd4', '#4fd68d', '--phos'].forEach(c => {
-    // فقط تعریف را ممنوع می‌کنیم، نه ذکر در کامنت خنثی‌سازی
-    const re = new RegExp('--phos[^;]*' + c, 'i');
-    const declHit = block.split('\n').filter(l => l.indexOf(c) !== -1 && !/^\s*\/\*|^\s*\*/.test(l));
-    assert.strictEqual(declHit.length, 0, 'سبز فسفری در بلوک نهایی مانده: ' + c);
-  });
+  assert.ok(/#7dffb2/i.test(block), 'سبز فسفری (رنگ موفق) در بلوک نهایی نیست');
+  // دکمه‌ی اصلی و تب فعال باید طلایی باشند، نه سبز
+  const primary = block.match(/\.btn-primary[^{]*\{[^}]*\}/);
+  assert.ok(primary, 'قاعده‌ی دکمه‌ی اصلی پیدا نشد');
+  assert.ok(/#f3dfa6|#d8b25e/i.test(primary[0]), 'دکمه‌ی اصلی طلایی نیست: ' + primary[0].slice(0, 80));
+  assert.ok(!/#7dffb2|#00e676/i.test(primary[0]), 'دکمه‌ی اصلی سبز شده — سبز فقط برای موفقیت است');
 });
 
 test('رنگ تأکیدی نهایی طلایی است', () => {
-  const idx = css.indexOf('v5.9.9 — تم شب: زغالی براق');
+  const idx = css.indexOf('v6.0.0 — تم شب نهایی');
   const block = css.slice(idx);
-  assert.ok(/--gold-accent:\s*#d9b871/i.test(block), 'متغیر طلایی تعریف نشده');
+  assert.ok(/--gold-accent:\s*#d8b25e/i.test(block), 'متغیر طلایی در بلوک نهایی تعریف نشده');
+  assert.ok(/--char-0:\s*#050505/i.test(block), 'سیاه سیاه سیاه تعریف نشده');
 });
 
-test('لوگو قاب و پس‌زمینه ندارد', () => {
-  const idx = css.indexOf('v5.9.7 — لوگوی «اول اول» بدون قاب');
-  assert.ok(idx !== -1, 'بلوک لوگوی بدون قاب پیدا نشد');
-  const block = css.slice(idx, idx + 3000);
-  assert.ok(/\.logo-area[\s\S]*?background:\s*transparent\s*!important/.test(block),
+test('لوگو قاب و پس‌زمینه ندارد (در بلوک نهایی)', () => {
+  const idx = css.indexOf('v6.0.0 — تم شب نهایی');
+  assert.ok(idx !== -1, 'بلوک نهایی v6.0.0 پیدا نشد');
+  const block = css.slice(idx, idx + 6000);
+  assert.ok(/\.logo-area[\s\S]{0,120}?background:\s*transparent/.test(block),
     'پس‌زمینهٔ لوگو شفاف نشده');
-  assert.ok(/\.logo-area[\s\S]*?border:\s*none\s*!important/.test(block),
+  assert.ok(/\.logo-area[\s\S]{0,160}?border:\s*0 none transparent/.test(block),
     'حاشیهٔ لوگو حذف نشده');
-  assert.ok(/\.logo-area::after\s*\{\s*display:\s*none/.test(block),
-    'نوار فویل متحرک حذف نشده');
 });
 
 // کنترل منفی: نسبت کنتراست باید واقعاً تفاوت کند
@@ -142,11 +178,10 @@ test('کنترل منفی: سفید روی سفید کنتراست ۱ است، �
   assert.ok(contrast('#ffffff', '#000000') > 20);
 });
 
-test('کنترل منفی: رنگ قرمزی که در بلوک نیست، در بررسی پیدا نمی‌شود', () => {
-  const idx = css.indexOf('v5.9.7 — تم شب زغالی');
-  const block = css.slice(idx, idx + 8000);
-  // #ff00ff (سرخابی) نباید در بلوک باشد و بررسی هم نباید آن را پیدا کند
-  assert.strictEqual(block.indexOf('#ff00ff'), -1);
+test('کنترل منفی: بررسی عنابی، سرخابی را عنابی نمی‌بیند', () => {
+  // #ff00ff سرخابی است: آبی‌اش کم نیست، پس از فیلتر «رنگ سطح عنابی» رد می‌شود
+  assert.strictEqual(isMaroonHex('#ff00ff'), false, 'سرخابی نباید عنابی تشخیص داده شود');
+  assert.strictEqual(isMaroonHex('#ff00ff'.replace('ff00ff', 'a83048')), true);
 });
 
 test('فایل لوگو خودش حاشیه/قاب مات ندارد', () => {

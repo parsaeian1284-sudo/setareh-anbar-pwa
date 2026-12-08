@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '5.9.9';
+const APP_VERSION = '6.0.0';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -312,7 +312,7 @@ const APP_VERSION = '5.9.9';
             '<td>' + faNum(m.beforeM2 || 0) + ' ← ' + faNum(m.afterM2 || 0) + '</td><td>' + esc(m.reason || '') + '</td>' +
             '<td>' + esc(m.reference || '') + '</td><td>' + esc(m.actor || '') + '</td></tr>';
         }).join('');
-        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:#8f1d2c;color:#fff"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
+        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:#a5842f;color:#fff"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
       };
       overlay.querySelector('#smSearch').addEventListener('input', render);
       render();
@@ -630,16 +630,16 @@ const APP_VERSION = '5.9.9';
         const delta = Number(m.deltaM2) || 0;
         return '<tr><td style="' + td + '">' + esc(when) + '</td><td style="' + td + '">' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="' + td + '">' + (delta > 0 ? '+' : '') + faNum(delta) + '</td><td style="' + td + '">' + esc(m.reason || '') + '</td><td style="' + td + '">' + esc(m.reference || '') + '</td><td style="' + td + '">' + esc(m.actor || '') + '</td></tr>';
       }).join('');
-      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#8f1d2c;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
+      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#a5842f;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
       const body = rows.map(r => '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '"><b>' + esc(r.no) + '</b></td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td><td style="' + td + '">' + esc(r.colleague || '-') + '</td><td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>').join('');
       const ov = document.createElement('div');
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
       ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
-        '<div style="font-weight:700;color:#8f1d2c;font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
+        '<div style="font-weight:700;color:#8a6410;font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
         '<div style="font-size:12px;color:#555;margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
         '<div style="font-weight:700;margin:8px 0 4px">گردش ثبت‌شده از نسخهٔ جدید</div>' + auditTable +
         '<div style="font-weight:700;margin:10px 0 4px">حواله‌های موجود (سابقهٔ پیشین)</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:#8f1d2c;color:#fff"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:#a5842f;color:#fff"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
         '<tbody>' + (body || '<tr><td colspan="7" style="padding:10px">این کالا در هیچ حواله‌ای نیست</td></tr>') + '</tbody>' +
         '<tfoot><tr style="font-weight:700"><td colspan="4" style="padding:6px">جمع</td><td>' + fmtC(tc) + '</td><td>' + faNum(tm) + '</td><td>' + faNum(tk) + '</td></tr></tfoot></table>' +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="ikPrint" class="btn btn-primary" style="flex:1">چاپ / PDF</button><button id="ikClose" class="btn btn-outline" style="flex:1">بستن</button></div></div>';
@@ -2054,8 +2054,8 @@ const APP_VERSION = '5.9.9';
       const rows = items.map(i => { tm += i.stockM2 || 0; const c = i.m2PerCarton > 0 ? (i.stockM2 || 0) / i.m2PerCarton : 0; tc += c;
         return '<tr><td style="' + td + '">' + esc(String(i.code)) + '</td><td style="' + td + ';text-align:right">' + esc(i.name) + '</td><td style="' + td + '">' + esc(i.size) + '</td><td style="' + td + '">' + esc(gradeShow(i.grade)) + '</td>' +
           '<td style="' + td + ';font-weight:700">' + faNum(i.stockM2 || 0) + '</td><td style="' + td + '">' + fmtC(c) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#120c0b;color:#f5ebe6;padding:12px">' +
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('موجودی طرح‌های انتخابی', todayISO(), 'تاریخ', null, true) +
         '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">موجودی (متر)</th><th style="' + th + '">کارتن (تقریبی)</th></tr></thead>' +
         '<tbody>' + rows + '</tbody><tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع</td><td style="' + td + '">' + faNum(tm) + '</td><td style="' + td + '">' + fmtC(tc) + '</td></tr></tfoot></table>' + footLogoHtml() + '</div>';
@@ -2105,7 +2105,7 @@ const APP_VERSION = '5.9.9';
       const col = t.color || '#111111';
       const hw = t.headWeight || '700';
       const hc = t.headColor || '#ffffff';
-      const hb = t.headBg || '#a83048';
+      const hb = t.headBg || '#8a6410';
       return '#receipt table td, #dailyTableWrap table td, #receipt table th, #dailyTableWrap table th { font-family: ' + fam + ' !important; font-size: ' + size + 'px !important; font-weight: ' + w + ' !important; color: ' + col + ' !important; }' +
         '#receipt table th, #dailyTableWrap table th, #receipt thead th, #dailyTableWrap thead th { font-weight: ' + hw + ' !important; color: ' + hc + ' !important; background-color: ' + hb + ' !important; }';
     }
@@ -2135,7 +2135,7 @@ const APP_VERSION = '5.9.9';
         size: Number(document.getElementById('setFontSize')?.value) || 14,
         color: document.getElementById('setFontColorAuto')?.checked ? '' : (document.getElementById('setFontColor')?.value || '')
       };
-      state.settings.tbl = { family: document.getElementById('setTblFam')?.value || 'Vazirmatn, Tahoma, sans-serif', size: Number(document.getElementById('setTblSize')?.value) || 11.5, weight: document.getElementById('setTblWeight')?.value || '400', color: document.getElementById('setTblColor')?.value || '#111111', headWeight: document.getElementById('setTblHeadWeight')?.value || '700', headColor: document.getElementById('setTblHeadColor')?.value || '#ffffff', headBg: document.getElementById('setTblHeadBg')?.value || '#a83048' };
+      state.settings.tbl = { family: document.getElementById('setTblFam')?.value || 'Vazirmatn, Tahoma, sans-serif', size: Number(document.getElementById('setTblSize')?.value) || 11.5, weight: document.getElementById('setTblWeight')?.value || '400', color: document.getElementById('setTblColor')?.value || '#111111', headWeight: document.getElementById('setTblHeadWeight')?.value || '700', headColor: document.getElementById('setTblHeadColor')?.value || '#ffffff', headBg: document.getElementById('setTblHeadBg')?.value || '#8a6410' };
       state.settings.appHeaderColor = document.getElementById('setAppHeaderColor')?.value || '#ffffff';
       state.settings.dStyle = { bandText: document.getElementById('setDBandText')?.value || '#ffffff', sizeBg: document.getElementById('setDSizeBg')?.value || '#fbf1ef', sizeText: document.getElementById('setDSizeText')?.value || '#5c1a10', headText: document.getElementById('setDHeadText')?.value || '#ffffff' };
       state.settings.letterColor = document.getElementById('setLetterColor')?.value || '#e9c46a';
@@ -2177,7 +2177,7 @@ const APP_VERSION = '5.9.9';
       saveState(); applyThemeParts(); loadThemePartsToForm();
       toast('رنگ‌ها به حالت پیش‌فرض برگشت');
     }
-    const TP_DEFS_LIGHT = { secHeadBg:'#8f1d2c', secHeadTx:'#ffffff', cardBg:'#ffffff', cardTx:'#33201a', navBg:'#fffcf6', navTx:'#5c1a10', navOn:'#8f1d2c', barBg:'#ffffff', barTx:'#5c1a10', barOn:'#8f1d2c', loadBg:'#8f1d2c', loadTx:'#ffffff', footTx:'#8a6d5c', footBg:'#f4ead9', footSz:'12' };
+    const TP_DEFS_LIGHT = { secHeadBg:'#8a6410', secHeadTx:'#ffffff', cardBg:'#ffffff', cardTx:'#33201a', navBg:'#fffcf6', navTx:'#5c1a10', navOn:'#8a6410', barBg:'#ffffff', barTx:'#5c1a10', barOn:'#8a6410', loadBg:'#8a6410', loadTx:'#ffffff', footTx:'#8a6d5c', footBg:'#f4ead9', footSz:'12' };
     const TP_DEFS_DARK = { secHeadBg:'#481826', secHeadTx:'#ffe9b8', cardBg:'#451622', cardTx:'#f5ebe6', navBg:'#2b0b14', navTx:'#e8cdb6', navOn:'#f2c57d', barBg:'#2b0b14', barTx:'#e8cdb6', barOn:'#f2c57d', loadBg:'#481826', loadTx:'#ffe9b8', footTx:'#d9b49e', footBg:'#33121c', footSz:'12' };
     function loadThemePartsToForm() {
       const tp = state.settings.themeParts || {};
@@ -2251,8 +2251,8 @@ const APP_VERSION = '5.9.9';
       const rows = rowsData.map(r => { tc += r.cartons; tm += r.m2; tv += r.value;
         return '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '">' + esc(r.no) + '</td><td style="' + td + '">' + esc(r.code) + '</td><td style="' + td + ';text-align:right">' + esc(r.name) + '</td><td style="' + td + '">' + esc(r.size) + '</td>' +
           '<td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.value) + '</td><td style="' + td + ';text-align:right">' + esc(r.reason) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#120c0b;color:#f5ebe6;padding:12px">' +
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('گزارش شکستگی ماه', null, 'ماه', '', false) +
         '<div style="margin:10px 2px;font-size:13px">ماه: <b>' + esc(month) + '</b></div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">حواله</th><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th><th style="' + th + '">ارزش</th><th style="' + th + '">دلیل</th></tr></thead>' +
@@ -2296,8 +2296,8 @@ const APP_VERSION = '5.9.9';
         return '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '">' + esc(r.no) + '</td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td>' +
           '<td style="' + td + '">' + esc(r.code) + '</td><td style="' + td + ';text-align:right">' + esc(r.name) + '</td><td style="' + td + '">' + esc(r.size) + '</td><td style="' + td + '">' + esc(r.grade) + '</td>' +
           '<td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#120c0b;color:#f5ebe6;padding:12px">' +
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('کارتکس همکار: ' + esc(col), month ? month + '-01' : null, month ? 'ماه گزارش' : 'بازه', '') +
         '<div style="margin:10px 2px;font-size:13px">همکار: <b>' + esc(col) + '</b> · ' + (month ? 'ماه: <b>' + esc(month) + '</b>' : 'همه تاریخ‌ها') + '</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">حواله</th><th style="' + th + '">مشتری</th><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th><th style="' + th + '">وزن (کیلو)</th></tr></thead>' +
@@ -2511,7 +2511,7 @@ const APP_VERSION = '5.9.9';
       sizes.forEach(s => {
         const items = state.items.filter(i => (i.size || 'نامشخص') === s);
         html += '<div style="background:#f3dcd6;color:#5c1a10;font-weight:700;padding:6px 10px;margin-top:10px;border-radius:6px">سایز ' + esc(s) + ' — ' + faNum(items.length, 0) + ' طرح</div>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#a83048;color:#fff"><th style="padding:5px">کد</th><th>نام طرح</th><th>گرید</th><th>کارتن در پالت</th><th>متراژ هر کارتن</th><th>وزن هر کارتن</th></tr></thead><tbody>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#a5842f;color:#fff"><th style="padding:5px">کد</th><th>نام طرح</th><th>گرید</th><th>کارتن در پالت</th><th>متراژ هر کارتن</th><th>وزن هر کارتن</th></tr></thead><tbody>' +
           items.map(i => '<tr><td style="' + td + '">' + esc(i.code) + '</td><td style="' + td + ';text-align:right">' + esc(i.name) + '</td><td style="' + td + '">' + esc(gradeShow(i.grade)) + '</td><td style="' + td + '">' + faNum(i.cartonsPerPallet || 0, 0) + '</td><td style="' + td + '">' + faNum(i.m2PerCarton || 0) + '</td><td style="' + td + '">' + faNum(i.weightPerCarton || 0) + '</td></tr>').join('') +
           '</tbody></table>';
       });
@@ -2526,7 +2526,7 @@ const APP_VERSION = '5.9.9';
       document.getElementById('sizeRefOut').innerHTML = sizeRefHtml();
     }
     function sizeRefPrint() {
-      printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#120c0b;color:#f5ebe6;padding:12px">' + receiptHeaderHtml('مشخصات سایزها', null, '', null, false) + sizeRefHtml() + footLogoHtml() + '</div>');
+      printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' + receiptHeaderHtml('مشخصات سایزها', null, '', null, false) + sizeRefHtml() + footLogoHtml() + '</div>');
     }
 
     function saveDayNote() {
@@ -2545,7 +2545,7 @@ const APP_VERSION = '5.9.9';
       const brand = document.getElementById('dailyBrand')?.value || '';
       const pageBreak = document.getElementById('dailyPageBreak')?.checked;
       const BC = {
-        'ستاره': { bg: '#8f1d2c', fg: '#ffffff', head: '#a83048', z: '#f3dcd6', tx: '#5c1a10', title: 'کاشی ستاره' },
+        'ستاره': { bg: '#8a6410', fg: '#ffffff', head: '#8a6410', z: '#f3dcd6', tx: '#5c1a10', title: 'کاشی ستاره' },
         'حافظ':  { bg: '#93c572', fg: '#1f2d1a', head: '#6e9e4a', z: '#e2f0d4', tx: '#1f2d1a', title: 'کاشی حافظ' },
         'سایر':  { bg: '#f7c948', fg: '#3d2e00', head: '#c9a000', z: '#fff1b8', tx: '#3d2e00', title: 'سایر شرکت‌ها' }
       };
@@ -2564,7 +2564,7 @@ const APP_VERSION = '5.9.9';
       const logos = '<div style="width:64px;flex-shrink:0;text-align:center"><img src="' + LOGO_DATA + '" style="width:64px;height:auto;display:block" alt="ستاره" /></div>';
       const logos2 = '';
       const reportHeader =
-        '<div style="background:#8f1d2c;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '<div style="background:#a5842f;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
           logos +
           '<div style="text-align:center;flex:1">' +
             '<div style="font-size:12px;color:var(--gold-ink)">نماینده انحصاری استان یزد</div>' +
@@ -2630,7 +2630,7 @@ const APP_VERSION = '5.9.9';
         canvas.width = rect.width * 2;
         canvas.height = rect.height * 2;
         ctx.scale(2, 2);
-        ctx.strokeStyle = '#8f1d2c';
+        ctx.strokeStyle = '#8a6410';
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -2875,7 +2875,7 @@ const APP_VERSION = '5.9.9';
       }).join('');
       const totalCartons = (wb.items || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
       const loaded = (wb.items || []).reduce((s, l) => s + (Number(l.loaded) || 0), 0);
-      const th = 'border:1px solid #8f1d2c;padding:5px;background:#a83048;color:#fff;font-size:11px';
+      const th = 'border:1px solid #a5842f;padding:5px;background:#a5842f;color:#fff;font-size:11px';
       return '<div style="margin-top:12px"><div style="font-weight:700;font-size:12px;margin-bottom:4px">بارگیری‌ها: ' + faNum(trips.length, 0) + ' ماشین · بارگیری‌شده ' + faNum(loaded, 0) + ' از ' + faNum(totalCartons, 0) + ' کارتن</div>' +
         '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">ردیف</th><th style="' + th + '">تاریخ و ساعت</th><th style="' + th + '">راننده</th><th style="' + th + '">ماشین / پلاک</th><th style="' + th + '">اقلام بارگیری‌شده</th><th style="' + th + '">کارتن</th><th style="' + th + '">امضا</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
@@ -2896,7 +2896,7 @@ const APP_VERSION = '5.9.9';
         return '<tr' + (ri % 2 ? ' style="background:#faf6f1"' : '') + '>' + cols.map(col => '<td style="' + td + (col.right ? ';text-align:right' : '') + '">' + col.cell(it, ctx) + '</td>').join('') +
           (isLoading ? '<td style="' + td + '">' + faNum(remain, 0) + '</td><td style="' + td + '">' + faNum(l.loaded || 0, 0) + '</td>' : '') + '</tr>';
       }).join('');
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
       const foot = cols.map(col => {
         if (col.k === 'cartons') return fmtC(c);
         if (col.k === 'm2') return faNum(m);
@@ -2922,8 +2922,8 @@ const APP_VERSION = '5.9.9';
           cols.slice(labelSpan).map((col, idx) => '<td style="border:1px solid #d6cbc2;padding:5px;text-align:center">' + foot[labelSpan + idx] + '</td>').join('') +
           (isLoading ? '<td colspan="2"></td>' : '') + '</tr></tfoot></table>' +
         // خلاصه‌ی بار برای بیمه‌ی محموله: ارزش تقریبی کل در یک کادر مشخص
-        '<div style="margin-top:10px;border:1.5px solid #8f1d2c;border-radius:10px;padding:8px 10px;background:#fffdf9">' +
-          '<div style="font-weight:700;color:#8f1d2c;font-size:12.5px;margin-bottom:5px">خلاصه‌ی بار — برآورد ارزش (برای بیمه)</div>' +
+        '<div style="margin-top:10px;border:1.5px solid #8a6410;border-radius:10px;padding:8px 10px;background:#fffdf9">' +
+          '<div style="font-weight:700;color:#8a6410;font-size:12.5px;margin-bottom:5px">خلاصه‌ی بار — برآورد ارزش (برای بیمه)</div>' +
           '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px">' +
             '<span>کارتن: <b>' + fmtC(c) + '</b></span>' +
             '<span>متراژ: <b>' + faNum(m) + '</b></span>' +
@@ -2937,7 +2937,7 @@ const APP_VERSION = '5.9.9';
           sigBlock('مسئول انبار', state.settings.stockSig || '', state.settings.manager || '') +
           sigBlock('تحویل‌گیرنده (مشتری)', (wb.signatures && wb.signatures.customer) || wb.signCustomer || state.settings.custSig || '') +
         '</div>' +
-        (state.settings.receiptFooter ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #8f1d2c;border-radius:8px;background:' + esc(state.settings.noteBg || '#ffffff') + ';color:' + esc(state.settings.noteColor || '#111111') + ';font-size:12px;white-space:pre-line">' + esc(state.settings.receiptFooter) + '</div>' : '') +
+        (state.settings.receiptFooter ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #a5842f;border-radius:8px;background:' + esc(state.settings.noteBg || '#ffffff') + ';color:' + esc(state.settings.noteColor || '#111111') + ';font-size:12px;white-space:pre-line">' + esc(state.settings.receiptFooter) + '</div>' : '') +
         '<div style="margin-top:14px;font-size:12px;color:#222;text-align:center;font-weight:600">آدرس انبار: ' + esc(state.settings.address || '-') + (state.settings.phone ? ' · تلفن مسئول انبار: ' + esc(state.settings.phone) : '') + '</div>' +
         footLogoHtml() + '</div></div>';
     }
@@ -2952,7 +2952,7 @@ const APP_VERSION = '5.9.9';
           '<td style="' + td + '">' + esc(l.size || it.size || '') + '</td>' + (showOpt('rGrade') ? '<td style="' + td + '">' + esc(gradeShow(it.grade)) + '</td>' : '') + '' +
           '<td style="' + td + '">' + fmtC(l.cartons) + '</td><td style="' + td + '">' + faNum(m2) + '</td></tr>';
       }).join('');
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
       return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#ffffff;color:#1f2937;padding:12px;position:relative">' +
         watermarkHtml() +
         '<div style="position:relative;z-index:1">' +
@@ -3055,7 +3055,7 @@ const APP_VERSION = '5.9.9';
     function monthlyHtml_(kind) {
       const p = monthlyPick_(); if (!p.y || !p.m) return '<div class="muted">ماه را انتخاب کنید</div>';
       const title = (kind === 'out' ? 'گزارش خروجی (فروش)' : 'گزارش ورودی (خرید از شرکت)') + ' — ' + PERSIAN_MONTHS[p.m - 1] + ' ' + faNum(p.y, 0);
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
       const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
       let body, summary, extra = '';
       if (kind === 'out') {
@@ -3083,7 +3083,7 @@ const APP_VERSION = '5.9.9';
     function showMonthly(kind) { document.getElementById('monthlyOut').innerHTML = monthlyHtml_(kind); }
     function shareMonthlyPdf(kind) {
       const p = monthlyPick_(); if (!p.y || !p.m) { toast('ماه را انتخاب کنید'); return; }
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#120c0b;color:#f5ebe6;padding:12px">' + reportHeaderHtml() + monthlyHtml_(kind) + '</div>';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' + reportHeaderHtml() + monthlyHtml_(kind) + '</div>';
       sharePdfFromHtml_(html, (kind === 'out' ? 'گزارش-خروجی-' : 'گزارش-ورودی-') + p.y + '-' + p.m + '.pdf', 'گزارش ماهانه');
     }
     function renderMonthly() {
@@ -3108,7 +3108,7 @@ const APP_VERSION = '5.9.9';
       if (!keys.length) return '<div class="empty">جایگاهی ثبت نشده است</div>';
       return '<div style="display:flex;flex-wrap:wrap;gap:8px">' + keys.map(k => {
         const g = groups[k]; const hot = g.m2 > 200;
-        return '<div style="min-width:92px;padding:10px;border-radius:12px;text-align:center;background:' + (hot ? '#8f1d2c' : '#f3dcd6') + ';color:' + (hot ? '#fff' : '#5c1a10') + ';box-shadow:0 2px 6px rgba(0,0,0,.08)"><div style="font-weight:700;font-size:15px">' + esc(k) + '</div><div style="font-size:11px;margin-top:4px">' + faNum(g.n, 0) + ' طرح</div><div style="font-size:11px">' + faNum(Math.round(g.m2)) + ' متر</div></div>';
+        return '<div style="min-width:92px;padding:10px;border-radius:12px;text-align:center;background:' + (hot ? '#8a6410' : '#f3dcd6') + ';color:' + (hot ? '#fff' : '#5c1a10') + ';box-shadow:0 2px 6px rgba(0,0,0,.08)"><div style="font-weight:700;font-size:15px">' + esc(k) + '</div><div style="font-size:11px;margin-top:4px">' + faNum(g.n, 0) + ' طرح</div><div style="font-size:11px">' + faNum(Math.round(g.m2)) + ' متر</div></div>';
       }).join('') + '</div>';
     }
 
@@ -3121,7 +3121,7 @@ const APP_VERSION = '5.9.9';
     function setSeasonBanner() {
       const el = document.getElementById('seasonBanner'); if (!el) return;
       const p = persianParts_();
-      let text = '', bg = '#8f1d2c';
+      let text = '', bg = '#8a6410';
       if (p.m === 9 && p.d === 30) { text = 'شب یلدا مبارک! امشب، انار و حافظ را فراموش نکنید.'; bg = '#4c1d95'; }
       else if (p.m === 12 && p.d >= 20) { text = 'نوروز نزدیک است؛ انبار را تمیز و مرتب کنیم تا سال نو با نظم شروع شود.'; bg = '#15803d'; }
       else if (p.m >= 1 && p.m <= 3) { text = 'بهار است؛ زمان نوسازی و خانه‌تکانی، فروش را پرانرژی کنیم.'; bg = '#16a34a'; }
@@ -3181,7 +3181,7 @@ const APP_VERSION = '5.9.9';
       if (!keys.length) return '<div class="empty">جایگاهی ثبت نشده است</div>';
       return '<div style="display:flex;flex-wrap:wrap;gap:8px">' + keys.map(k => {
         const g = groups[k]; const on = hl.has(k); const hot = g.m2 > 200;
-        const bg = on ? '#facc15' : (hot ? '#8f1d2c' : '#f3dcd6');
+        const bg = on ? '#facc15' : (hot ? '#8a6410' : '#f3dcd6');
         const fg = on ? '#1f2937' : (hot ? '#fff' : '#5c1a10');
         const ring = on ? 'box-shadow:0 0 0 3px #f59e0b,0 6px 16px rgba(245,158,11,.45);transform:scale(1.06);' : 'box-shadow:0 2px 6px rgba(0,0,0,.08);';
         return '<div style="min-width:92px;padding:10px;border-radius:12px;text-align:center;background:' + bg + ';color:' + fg + ';transition:all .25s ease;' + ring + '"><div style="font-weight:700;font-size:15px">' + (on ? '📍 ' : '') + esc(k) + '</div><div style="font-size:11px;margin-top:4px">' + faNum(g.n, 0) + ' طرح</div><div style="font-size:11px">' + faNum(Math.round(g.m2)) + ' متر</div></div>';
@@ -3432,12 +3432,12 @@ const APP_VERSION = '5.9.9';
       });
       WH_ROWS.forEach(row => {
         const mid = (row.v0 + row.v1) / 2, lp = whPt(WH_LEN + 3, mid);
-        s += '<text x="' + lp[0] + '" y="' + lp[1] + '" font-size="14" font-weight="700" fill="#8f1d2c" text-anchor="middle" dy=".35em">' + row.k + '</text>';
+        s += '<text x="' + lp[0] + '" y="' + lp[1] + '" font-size="14" font-weight="700" fill="#8a6410" text-anchor="middle" dy=".35em">' + row.k + '</text>';
         for (let k = 1; k <= WH_PARTS; k++) {
           const code = row.k + k, r = whRect((k - 1) * (WH_LEN / WH_PARTS), k * (WH_LEN / WH_PARTS), row.v0, row.v1);
           const arr = idx.map[code] || [], m2 = arr.reduce((t, x) => t + (Number(x.it.stockM2) || 0) / x.n, 0);
           const col = whFill_(m2, arr.length), isHl = hl.set.has(code), isSel = whSel === code;
-          const stroke = isSel ? '#8f1d2c' : (isHl ? '#dc2626' : '#6d6058'), sw = isSel ? 3 : (isHl ? 3 : 1);
+          const stroke = isSel ? '#8a6410' : (isHl ? '#dc2626' : '#6d6058'), sw = isSel ? 3 : (isHl ? 3 : 1);
           const fill = isHl ? '#fef08a' : col[0];
           const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
           s += '<g data-cell="' + code + '" data-n="' + arr.length + '" data-hl="' + (isHl ? 1 : 0) + '" onclick="whSelect(\'' + escJsAttr(code) + '\')" style="cursor:pointer">' +
@@ -3468,7 +3468,7 @@ const APP_VERSION = '5.9.9';
       const key = whSel.replace(/\d+$/, ''), num = Number(whSel.match(/\d+$/)[0]);
       const items = idx.map[whSel] || [], seg = WH_LEN / WH_PARTS;
       const dl = (state.items || []).map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
-      el.innerHTML = '<div style="border:2px solid #8f1d2c;border-radius:12px;padding:10px;background:#fdf3f4;color: var(--text)">' +
+      el.innerHTML = '<div style="border:2px solid #8a6410;border-radius:12px;padding:10px;background:#fdf3f4;color: var(--text)">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:16px;color:var(--brand-ink)">جایگاه ' + whSel + '</div><button class="btn btn-outline btn-sm" onclick="whSelect(null)">بستن ✕</button></div>' +
         '<div style="font-size:12px;color:var(--muted);margin:2px 0 8px">ردیف ' + key + ' · قسمت ' + faNum(num, 0) + ' · ' + faNum(seg, 0) + ' متر × ۳ متر · از متر ' + faNum((num - 1) * seg, 0) + ' تا ' + faNum(num * seg, 0) + ' از ورودی</div>' +
         (items.length ? items.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3d9de"><div style="flex:1;font-size:13px"><b>' + esc(x.it.name) + '</b> <span style="color:var(--brand-ink)">' + esc(x.it.size || '') + '</span> · گرید ' + esc(gradeShow(x.it.grade)) + '<div style="font-size:11px;color:var(--muted)">کد ' + esc(x.it.code || '') + ' · موجودی کل ' + faNum(Math.round((x.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (x.n > 1 ? ' · در ' + faNum(x.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + escJsAttr(whSel) + '\',\'' + escJsAttr(x.it.id) + '\')">حذف</button></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">این جایگاه خالی است.</div>') +
@@ -3815,7 +3815,7 @@ const APP_VERSION = '5.9.9';
       const r = window._reconResult; if (!r) return;
       const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
       const rows = r.diffs.map(d => '<tr><td style="' + td + '">' + esc(d.code) + '</td><td style="' + td + ';text-align:right">' + esc(d.name) + '</td><td style="' + td + '">' + esc(d.size) + '</td><td style="' + td + '">' + faNum(d.sys) + '</td><td style="' + td + '">' + faNum(d.acct) + '</td><td style="' + td + ';font-weight:700">' + (d.diff > 0 ? '+' : '') + faNum(d.diff) + '</td></tr>').join('');
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
       printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('مغایرت متراژ با حسابداری', null, 'تاریخ', '') +
         '<div style="margin:10px 2px;font-size:12px">فایل: ' + esc(r.file) + ' · اختلاف = سیستم − حسابداری</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام</th><th style="' + th + '">سایز</th><th style="' + th + '">سیستم</th><th style="' + th + '">حسابداری</th><th style="' + th + '">اختلاف</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" style="' + td + '">مغایرتی نیست</td></tr>') + '</tbody></table></div>');
@@ -3883,7 +3883,7 @@ const APP_VERSION = '5.9.9';
       const sumT = t => inMonth.filter(c => c.type === t).reduce((s, c) => s + c.amount, 0);
       const totalIn = inMonth.filter(c => cashIsIn(c.type)).reduce((s, c) => s + c.amount, 0);
       const totalOut = inMonth.filter(c => !cashIsIn(c.type)).reduce((s, c) => s + c.amount, 0);
-      const th = 'border:1px solid #8f1d2c;padding:6px;background:#a83048;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
       printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('گزارش ماهانه صندوق', month + '-01', 'ماه', '') +
         '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">نوع</th><th style="' + th + '">توضیح</th><th style="' + th + '">مبلغ (تومان)</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" style="' + td + '">تراکنشی نیست</td></tr>') + '</tbody></table>' +
         '<div style="margin-top:12px;font-size:13px;line-height:2">دریافت از باربری: <b>' + faNum(sumT('in-barbari')) + '</b> · فروش پالت خالی: <b>' + faNum(sumT('in-pallet')) + '</b><br>پرداخت لیفتراک / چرثقیل: <b>' + faNum(sumT('out-forklift')) + '</b> · صبحانه / هزینه انبار: <b>' + faNum(sumT('out-breakfast')) + '</b><br>جمع دریافتی: <b>' + faNum(totalIn) + '</b> · جمع پرداختی: <b>' + faNum(totalOut) + '</b><br><b>موجودی صندوق پایان ماه: ' + faNum(cashBalanceUntil(month)) + ' تومان</b></div></div>');
@@ -3935,10 +3935,10 @@ const APP_VERSION = '5.9.9';
           '<td style="' + td + '">' + (sh ? esc(sh.tin) : '—') + '</td><td style="' + td + '">' + (sh ? esc(sh.tout) : '—') + '</td>' +
           '<td style="' + td + '">' + hrs + '</td><td style="' + td + '">' + (sh ? faNum(sh.loads || 0, 0) : '—') + '</td></tr>';
       }).join('');
-      const th = 'border:1px solid #8f1d2c;padding:7px;background:#a83048;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:7px;background:#a5842f;color:#fff';
       const note = (state.shiftNotes || {})[d] || '';
       const blank = Array.from({ length: 15 }, (_, k) => '<tr><td style="border:1px solid #d6cbc2;height:26px;width:34px;text-align:center;color:#999">' + faNum(k + 1, 0) + '</td><td style="border:1px solid #d6cbc2"></td></tr>').join('');
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#120c0b;color:#f5ebe6;padding:12px">' +
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('گزارش کار انبار', d, 'تاریخ', '', false) +
         '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px"><thead><tr><th style="' + th + '">ردیف</th><th style="' + th + '">نام</th><th style="' + th + '">نقش</th><th style="' + th + '">ساعت ورود</th><th style="' + th + '">ساعت خروج</th><th style="' + th + '">ساعت کار</th><th style="' + th + '">تعداد بارگیری</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (note ? '<div style="margin-top:12px;padding:8px 10px;border:1px solid #d6cbc2;border-radius:8px;white-space:pre-line;font-size:12px"><b>یادداشت:</b><br>' + esc(note) + '</div>' : '') +
@@ -4133,7 +4133,7 @@ const APP_VERSION = '5.9.9';
             doc.querySelectorAll('*').forEach(node => {
               if (node.style) {
                 const bg = node.style.background || '';
-                if (bg.includes('gradient')) node.style.background = '#8f1d2c';
+                if (bg.includes('gradient')) node.style.background = '#8a6410';
               }
             });
           }
@@ -4179,7 +4179,7 @@ const APP_VERSION = '5.9.9';
       const old = document.getElementById('sendBar'); if (old) old.remove();
       const bar = document.createElement('div');
       bar.id = 'sendBar';
-      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#8f1d2c;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#a5842f;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
       const txt = document.createElement('span'); txt.textContent = 'PDF ذخیره شد';
       const btn = document.createElement('button'); btn.textContent = 'ارسال فایل';
       btn.style.cssText='background:#f5d98a;color:#3d2e00;border:0;border-radius:8px;padding:10px 14px;font-weight:700';
@@ -5846,7 +5846,7 @@ const APP_VERSION = '5.9.9';
     const dark = (h >= 18 || h < 6);
     document.body.classList.toggle('theme-dark', dark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#3a121d' : '#8f1d2c');
+    if (meta) meta.setAttribute('content', dark ? '#3a121d' : '#8a6410');
     const b = document.getElementById('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     syncAutoBtn_();
