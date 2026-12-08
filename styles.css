@@ -4422,3 +4422,225 @@ body.theme-dark #cloudLogoutBtn {
 body.theme-dark #cloudLogoutBtn:hover {
   color: #ffffff !important;
 }
+
+/* ============================================================
+   v6.1.0 — قرمز جیغ جای عنابی · سربرگ گزارش قرمز · لوگوی طلایی
+   درخواست کاربر:
+     «حواله خروجی گزارشات سر برگ مشکی شده و خراب شده»
+     «کلا رنگ عنابی حذف کن»
+     «از رنگ سبز جیغ و طلایی و سفید، و قرمز جیغ استفاده کن»
+     «حواله‌ها رو با همان جدول رنگ قرمز تند یا جیغ»
+     «در حالت روز … از قرمز جیغ برای سر برگ اصلی و لوگو فقط ستاره
+      طلایی باشد و زمینه لوگو با سربرگ یکی»
+     «جایی رنگ نوشته‌ها ناخوانا نباشد»
+   تم شب دست‌نخورده می‌ماند (کاربر گفت «زمینه عالی است»).
+
+   دو تصمیم که با کنتراست گرفته شد:
+   ۱) سربرگ/جدول/مودیال: قرمز #8a1a1a — سفید رویش ۸.۲ و
+      طلایی #f3dfa6 رویش ۵.۴، پس هم متن سفید هم ستارهٔ طلایی خوانا.
+   ۲) لهجهٔ «جیغ»: #d32020 و #b21010 برای تب فعال و نشانه‌ها.
+      هیچ‌کدام از خانوادهٔ عنابی (#7d2519 با آبی > سبز) نیستند.
+   ============================================================ */
+
+/* ===== ۱۰۱) توکن‌های قرمز در تم روز؛ تم شب دست‌نخورده ===== */
+body:not(.theme-dark) {
+  --brand-red: #d32020 !important;
+  --brand: #d32020 !important;
+  --brand-red-2: #b21010 !important;
+  --soft-tint: #fdeef0 !important;
+  --red-low: #fbd0d0 !important;
+  --red-text: #8a1a1a !important;
+  --brand-ink: #8a1a1a !important;
+}
+
+/* ===== ۱۰۲) سربرگ برنامه در تم روز: قرمز با خط طلایی ===== */
+body:not(.theme-dark) .header,
+body:not(.theme-dark) header {
+  background-image: linear-gradient(168deg, #a01d1d 0%, #8a1a1a 55%, #781414 100%) !important;
+  background-color: #8a1a1a !important;
+  border-bottom: 3px solid #d8b25e !important;
+  box-shadow: 0 6px 20px rgba(138, 21, 32, 0.28) !important;
+  color: #ffffff !important;
+}
+body:not(.theme-dark) .header h1,
+body:not(.theme-dark) .header-title h1 {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+body:not(.theme-dark) .header p,
+body:not(.theme-dark) .header-title p,
+body:not(.theme-dark) .header .subtitle-fa {
+  color: #f3dfa6 !important;
+}
+body:not(.theme-dark) .header::after {
+  background: linear-gradient(90deg, transparent, #d8b25e 20%, #f3dfa6 50%, #d8b25e 80%, transparent) !important;
+}
+body:not(.theme-dark) .header .btn,
+body:not(.theme-dark) .header button {
+  background: rgba(255, 255, 255, 0.14) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+}
+
+/* ===== ۱۰۳) لوگو: بی قاب و بی زمینه، فقط ستاره و نوشته =====
+   ریشهٔ «مربع عنابی»: logo.js از PNG بدون کانال آلفا ساخته شده بود و
+   زمینهٔ #7d2519 داخل خود تصویر پخته شده بود؛ CSS هرچه می‌گفت بی‌اثر
+   بود. با tools/purge_logo_maroon.py به setareh-emblem-gold-512.png
+   اصلاح شد و logo.js هم از همان ساخته می‌شود. */
+body:not(.theme-dark) .logo-area,
+body:not(.theme-dark) .logo-wrap,
+body:not(.theme-dark) .bs-logo {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 none transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+body:not(.theme-dark) .logo-area img {
+  background: transparent !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.22)) !important;
+}
+body:not(.theme-dark) .logo-en {
+  color: #f3dfa6 !important;
+}
+
+/* ===== ۱۰۴) سر فصل‌ها و دکمه‌های اصلی تم روز: قرمز ===== */
+/* h1/h3 داخل سربرگ باید سفید بمانند؛ بدون این استثنا روی زمینهٔ قرمز
+   به کنتراست ۱:۱ می‌رسند (تست readability.dom این را گرفت). */
+body:not(.theme-dark) h1:not(.header h1),
+body:not(.theme-dark) h2:not(.header h2),
+body:not(.theme-dark) h3:not(.header h3),
+body:not(.theme-dark) .card h3,
+body:not(.theme-dark) .stat .val {
+  color: #8a1a1a !important;
+}
+/* مودال در تم روز باید زمینهٔ روشن داشته باشد، وگرنه h3 تیره روی
+   مشکی می‌نشیند (تست readability.dom این را گرفت: ۱.۱۱:۱). */
+body:not(.theme-dark) .modal,
+body:not(.theme-dark) .modal > div,
+body:not(.theme-dark) .sheet,
+body:not(.theme-dark) .dialog {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #111111 !important;
+  border: 1px solid #eec9c9 !important;
+}
+body:not(.theme-dark) .modal h1,
+body:not(.theme-dark) .modal h2,
+body:not(.theme-dark) .modal h3,
+body:not(.theme-dark) .sheet h3,
+body:not(.theme-dark) .dialog h3 {
+  color: #8a1a1a !important;
+}
+body:not(.theme-dark) .modal-overlay {
+  background: rgba(17, 17, 17, 0.55) !important;
+}
+body:not(.theme-dark) .header h1,
+body:not(.theme-dark) .header h2,
+body:not(.theme-dark) .header h3,
+body:not(.theme-dark) .modal-overlay h3,
+body:not(.theme-dark) .sheet h3,
+body:not(.theme-dark) #receipt h1,
+body:not(.theme-dark) #receipt h2,
+body:not(.theme-dark) #receipt h3 {
+  color: inherit !important;
+}
+body:not(.theme-dark) .card h3::before {
+  background: linear-gradient(135deg, #d8b25e, #b21010) !important;
+}
+body:not(.theme-dark) .chip.active {
+  background: #b21010 !important;
+  border-color: #b21010 !important;
+  color: #ffffff !important;
+}
+body:not(.theme-dark) .btn-primary,
+body:not(.theme-dark) button.btn-primary,
+body:not(.theme-dark) .btn.btn-primary {
+  background-image: linear-gradient(135deg, #b21010 0%, #8a1a1a 100%) !important;
+  background-color: #8a1a1a !important;
+  color: #ffffff !important;
+  border: 1px solid #781414 !important;
+  box-shadow: 0 4px 12px rgba(138, 21, 32, 0.24) !important;
+}
+body:not(.theme-dark) .btn-outline {
+  border: 1.5px solid #eec9c9 !important;
+  color: #8a1a1a !important;
+  background: #ffffff !important;
+}
+body:not(.theme-dark) .btn-danger {
+  background: #b3261e !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+
+/* ===== ۱۰۵) سربرگ جدول‌ها و نوار گروه سایز ===== */
+body:not(.theme-dark) th,
+body:not(.theme-dark) #invTable th,
+body:not(.theme-dark) .dhead th {
+  background-image: linear-gradient(180deg, #b21010 0%, #8a1a1a 100%) !important;
+  background-color: #8a1a1a !important;
+  color: #ffffff !important;
+}
+body:not(.theme-dark) .dsize,
+body:not(.theme-dark) .dsize td {
+  color: #8a1a1a !important;
+}
+body:not(.theme-dark) .dsize,
+body:not(.theme-dark) [style*="f3dcd6"] {
+  background-color: #fdeef0 !important;
+}
+
+/* ===== ۱۰۶) نوار پایین تم روز: تب فعال قرمز، بقیه طلایی تیره ===== */
+body:not(.theme-dark) .bottom-nav,
+body:not(.theme-dark) .nav-bar {
+  background: #ffffff !important;
+  border-top: 1px solid #eec9c9 !important;
+  box-shadow: 0 -4px 16px rgba(138, 21, 32, 0.08) !important;
+}
+body:not(.theme-dark) .nav-btn:not(.active),
+body:not(.theme-dark) .nav-btn:not(.active) .nav-lbl {
+  color: #6b4a00 !important;
+}
+body:not(.theme-dark) .nav-btn:not(.active) .nav-ico {
+  background-image: none !important;
+  color: #6b4a00 !important;
+}
+body:not(.theme-dark) .nav-btn.active,
+body:not(.theme-dark) .nav-btn[aria-selected="true"],
+body:not(.theme-dark) .bottom-nav button.nav-btn.active {
+  background: #b21010 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(138, 21, 32, 0.28) !important;
+}
+body:not(.theme-dark) .nav-btn.active .nav-lbl,
+body:not(.theme-dark) .nav-btn.active .nav-ico,
+body:not(.theme-dark) .nav-btn[aria-selected="true"] .nav-lbl,
+body:not(.theme-dark) .nav-btn[aria-selected="true"] .nav-ico {
+  color: #ffffff !important;
+  background-image: none !important;
+}
+
+/* ===== ۱۰۹) عنابی‌های باقی‌مانده در استایل‌های درون‌خطی =====
+   #8a1a1a روی متن سفید ۸.۲ می‌دهد، پس امن است. */
+body:not(.theme-dark) [style*="7d2519"], body:not(.theme-dark) [style*="7D2519"],
+body:not(.theme-dark) [style*="70101f"], body:not(.theme-dark) [style*="70101F"],
+body:not(.theme-dark) [style*="8f1d2c"], body:not(.theme-dark) [style*="8F1D2C"],
+body:not(.theme-dark) [style*="7c2d12"], body:not(.theme-dark) [style*="7C2D12"],
+body:not(.theme-dark) [style*="5c1a10"], body:not(.theme-dark) [style*="5C1A10"],
+body:not(.theme-dark) [style*="5c1210"], body:not(.theme-dark) [style*="5C1210"],
+body:not(.theme-dark) [style*="a83048"], body:not(.theme-dark) [style*="A83048"] {
+  background-color: #8a1a1a !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+body.theme-dark [style*="7d2519"], body.theme-dark [style*="7D2519"],
+body.theme-dark [style*="70101f"], body.theme-dark [style*="70101F"],
+body.theme-dark [style*="8f1d2c"], body.theme-dark [style*="8F1D2C"],
+body.theme-dark [style*="5c1210"], body.theme-dark [style*="5C1210"] {
+  background-color: #b21010 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}

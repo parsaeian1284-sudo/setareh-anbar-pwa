@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.0.0';
+const APP_VERSION = '6.1.0';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
@@ -121,8 +121,13 @@ const APP_VERSION = '6.0.0';
             state = parsed;
             if (!state.settings) state.settings = { ...DEFAULT_SETTINGS };
     if (!state.settings.minStock) state.settings.minStock = {};
-    if (state.settings.letterBg === '#1b2a4a' || state.settings.letterBg === '#1b2a4b') state.settings.letterBg = '#70101f';
+    if (state.settings.letterBg === '#1b2a4a' || state.settings.letterBg === '#1b2a4b') state.settings.letterBg = '#8a1a1a';
     if (state.settings.sizeRowBg === '#dbeafe') delete state.settings.sizeRowBg;
+    // v6.1.0: عنابیِ ذخیره‌شده در تنظیمات گوشی → قرمز جیغ (درخواست: «کلا عنابی حذف شود»)
+    ['#70101f', '#7d2519', '#8f1d2c', '#5c1210', '#7c2d12', '#a83048'].forEach(function (old) {
+      if (String(state.settings.letterBg || '').toLowerCase() === old) state.settings.letterBg = '#8a1a1a';
+      if (String(state.settings.sizeRowTx || '').toLowerCase() === old) state.settings.sizeRowTx = '#8a1a1a';
+    });
             // v5.9.1: اعداد پیش‌فرض انگلیسی شد. یک‌بار برای داده‌های قبلی هم اعمال می‌شود؛
             // بعد از آن، انتخاب خود کاربر در تنظیمات دست‌نخورده می‌ماند.
             // v5.9.5: مهاجرت فقط وقتی مقدار پیش‌فرضِ قبلی روی «fa» نبوده اعمال می‌شود؛
@@ -132,7 +137,7 @@ const APP_VERSION = '6.0.0';
               state.settings.digitsDefaultV591 = true;
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             }
-    if (state.settings.sizeRowTx === '#8f1d2c') delete state.settings.sizeRowTx;
+    if (state.settings.sizeRowTx === '#8f1d2c') state.settings.sizeRowTx = '#8a1a1a';
             if (!Array.isArray(state.incomings)) state.incomings = [];
             if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
             reconcileZeroStockArchive_(true);
@@ -312,7 +317,7 @@ const APP_VERSION = '6.0.0';
             '<td>' + faNum(m.beforeM2 || 0) + ' ← ' + faNum(m.afterM2 || 0) + '</td><td>' + esc(m.reason || '') + '</td>' +
             '<td>' + esc(m.reference || '') + '</td><td>' + esc(m.actor || '') + '</td></tr>';
         }).join('');
-        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:#a5842f;color:#fff"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
+        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:#8a1a1a;color:#fff"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
       };
       overlay.querySelector('#smSearch').addEventListener('input', render);
       render();
@@ -630,7 +635,7 @@ const APP_VERSION = '6.0.0';
         const delta = Number(m.deltaM2) || 0;
         return '<tr><td style="' + td + '">' + esc(when) + '</td><td style="' + td + '">' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="' + td + '">' + (delta > 0 ? '+' : '') + faNum(delta) + '</td><td style="' + td + '">' + esc(m.reason || '') + '</td><td style="' + td + '">' + esc(m.reference || '') + '</td><td style="' + td + '">' + esc(m.actor || '') + '</td></tr>';
       }).join('');
-      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#a5842f;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
+      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#8a1a1a;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
       const body = rows.map(r => '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '"><b>' + esc(r.no) + '</b></td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td><td style="' + td + '">' + esc(r.colleague || '-') + '</td><td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>').join('');
       const ov = document.createElement('div');
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
@@ -639,7 +644,7 @@ const APP_VERSION = '6.0.0';
         '<div style="font-size:12px;color:#555;margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
         '<div style="font-weight:700;margin:8px 0 4px">گردش ثبت‌شده از نسخهٔ جدید</div>' + auditTable +
         '<div style="font-weight:700;margin:10px 0 4px">حواله‌های موجود (سابقهٔ پیشین)</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:#a5842f;color:#fff"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:#8a1a1a;color:#fff"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
         '<tbody>' + (body || '<tr><td colspan="7" style="padding:10px">این کالا در هیچ حواله‌ای نیست</td></tr>') + '</tbody>' +
         '<tfoot><tr style="font-weight:700"><td colspan="4" style="padding:6px">جمع</td><td>' + fmtC(tc) + '</td><td>' + faNum(tm) + '</td><td>' + faNum(tk) + '</td></tr></tfoot></table>' +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="ikPrint" class="btn btn-primary" style="flex:1">چاپ / PDF</button><button id="ikClose" class="btn btn-outline" style="flex:1">بستن</button></div></div>';
@@ -2054,7 +2059,7 @@ const APP_VERSION = '6.0.0';
       const rows = items.map(i => { tm += i.stockM2 || 0; const c = i.m2PerCarton > 0 ? (i.stockM2 || 0) / i.m2PerCarton : 0; tc += c;
         return '<tr><td style="' + td + '">' + esc(String(i.code)) + '</td><td style="' + td + ';text-align:right">' + esc(i.name) + '</td><td style="' + td + '">' + esc(i.size) + '</td><td style="' + td + '">' + esc(gradeShow(i.grade)) + '</td>' +
           '<td style="' + td + ';font-weight:700">' + faNum(i.stockM2 || 0) + '</td><td style="' + td + '">' + fmtC(c) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('موجودی طرح‌های انتخابی', todayISO(), 'تاریخ', null, true) +
         '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">موجودی (متر)</th><th style="' + th + '">کارتن (تقریبی)</th></tr></thead>' +
@@ -2119,7 +2124,7 @@ const APP_VERSION = '6.0.0';
       st.textContent = 'body, input, select, textarea, button, label, td, th, div, span { font-family: ' + fam + ' !important;' + (col ? ' color: ' + col + ';' : '') + ' } body { font-size: ' + size + 'px; }';
       st.textContent += tblCss();
       st.textContent += '.lh, .lh > * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
-      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8f1d2c !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
+      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8a1a1a !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
         ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
         ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
         ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
@@ -2127,7 +2132,7 @@ const APP_VERSION = '6.0.0';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
       st.textContent += '#sigModal { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; overflow: auto !important; background: #fff !important; padding: 12px !important; z-index: 100000 !important; } #sigModal .sig-box { height: 48vh !important; }';
       st.textContent += '.header-title, .header-title * { color: ' + (state.settings.appHeaderColor || '#ffffff') + ' !important; }';
-      st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#5c1a10') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
+      st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
     }
     function saveFontSettings() {
       state.settings.font = {
@@ -2137,7 +2142,7 @@ const APP_VERSION = '6.0.0';
       };
       state.settings.tbl = { family: document.getElementById('setTblFam')?.value || 'Vazirmatn, Tahoma, sans-serif', size: Number(document.getElementById('setTblSize')?.value) || 11.5, weight: document.getElementById('setTblWeight')?.value || '400', color: document.getElementById('setTblColor')?.value || '#111111', headWeight: document.getElementById('setTblHeadWeight')?.value || '700', headColor: document.getElementById('setTblHeadColor')?.value || '#ffffff', headBg: document.getElementById('setTblHeadBg')?.value || '#8a6410' };
       state.settings.appHeaderColor = document.getElementById('setAppHeaderColor')?.value || '#ffffff';
-      state.settings.dStyle = { bandText: document.getElementById('setDBandText')?.value || '#ffffff', sizeBg: document.getElementById('setDSizeBg')?.value || '#fbf1ef', sizeText: document.getElementById('setDSizeText')?.value || '#5c1a10', headText: document.getElementById('setDHeadText')?.value || '#ffffff' };
+      state.settings.dStyle = { bandText: document.getElementById('setDBandText')?.value || '#ffffff', sizeBg: document.getElementById('setDSizeBg')?.value || '#fbf1ef', sizeText: document.getElementById('setDSizeText')?.value || '#8a1a1a', headText: document.getElementById('setDHeadText')?.value || '#ffffff' };
       state.settings.letterColor = document.getElementById('setLetterColor')?.value || '#e9c46a';
       state.settings.sizeRowBg = document.getElementById('setSizeRowBg')?.value || ''; state.settings.sizeRowTx = document.getElementById('setSizeRowTx')?.value || ''; state.settings.letterBg = document.getElementById('setLetterBg')?.value || '';
       saveState(); applyFont(); applyThemeParts(); toast('تنظیمات فونت ذخیره شد');
@@ -2251,7 +2256,7 @@ const APP_VERSION = '6.0.0';
       const rows = rowsData.map(r => { tc += r.cartons; tm += r.m2; tv += r.value;
         return '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '">' + esc(r.no) + '</td><td style="' + td + '">' + esc(r.code) + '</td><td style="' + td + ';text-align:right">' + esc(r.name) + '</td><td style="' + td + '">' + esc(r.size) + '</td>' +
           '<td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.value) + '</td><td style="' + td + ';text-align:right">' + esc(r.reason) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('گزارش شکستگی ماه', null, 'ماه', '', false) +
         '<div style="margin:10px 2px;font-size:13px">ماه: <b>' + esc(month) + '</b></div>' +
@@ -2296,7 +2301,7 @@ const APP_VERSION = '6.0.0';
         return '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '">' + esc(r.no) + '</td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td>' +
           '<td style="' + td + '">' + esc(r.code) + '</td><td style="' + td + ';text-align:right">' + esc(r.name) + '</td><td style="' + td + '">' + esc(r.size) + '</td><td style="' + td + '">' + esc(r.grade) + '</td>' +
           '<td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
         receiptHeaderHtml('کارتکس همکار: ' + esc(col), month ? month + '-01' : null, month ? 'ماه گزارش' : 'بازه', '') +
         '<div style="margin:10px 2px;font-size:13px">همکار: <b>' + esc(col) + '</b> · ' + (month ? 'ماه: <b>' + esc(month) + '</b>' : 'همه تاریخ‌ها') + '</div>' +
@@ -2510,8 +2515,8 @@ const APP_VERSION = '6.0.0';
       let html = '';
       sizes.forEach(s => {
         const items = state.items.filter(i => (i.size || 'نامشخص') === s);
-        html += '<div style="background:#f3dcd6;color:#5c1a10;font-weight:700;padding:6px 10px;margin-top:10px;border-radius:6px">سایز ' + esc(s) + ' — ' + faNum(items.length, 0) + ' طرح</div>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#a5842f;color:#fff"><th style="padding:5px">کد</th><th>نام طرح</th><th>گرید</th><th>کارتن در پالت</th><th>متراژ هر کارتن</th><th>وزن هر کارتن</th></tr></thead><tbody>' +
+        html += '<div style="background:#f3dcd6;color:#8a1a1a;font-weight:700;padding:6px 10px;margin-top:10px;border-radius:6px">سایز ' + esc(s) + ' — ' + faNum(items.length, 0) + ' طرح</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#8a1a1a;color:#fff"><th style="padding:5px">کد</th><th>نام طرح</th><th>گرید</th><th>کارتن در پالت</th><th>متراژ هر کارتن</th><th>وزن هر کارتن</th></tr></thead><tbody>' +
           items.map(i => '<tr><td style="' + td + '">' + esc(i.code) + '</td><td style="' + td + ';text-align:right">' + esc(i.name) + '</td><td style="' + td + '">' + esc(gradeShow(i.grade)) + '</td><td style="' + td + '">' + faNum(i.cartonsPerPallet || 0, 0) + '</td><td style="' + td + '">' + faNum(i.m2PerCarton || 0) + '</td><td style="' + td + '">' + faNum(i.weightPerCarton || 0) + '</td></tr>').join('') +
           '</tbody></table>';
       });
@@ -2564,7 +2569,7 @@ const APP_VERSION = '6.0.0';
       const logos = '<div style="width:64px;flex-shrink:0;text-align:center"><img src="' + LOGO_DATA + '" style="width:64px;height:auto;display:block" alt="ستاره" /></div>';
       const logos2 = '';
       const reportHeader =
-        '<div style="background:#a5842f;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '<div style="background:#8a1a1a;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
           logos +
           '<div style="text-align:center;flex:1">' +
             '<div style="font-size:12px;color:var(--gold-ink)">نماینده انحصاری استان یزد</div>' +
@@ -2828,7 +2833,7 @@ const APP_VERSION = '6.0.0';
     }
 
     function reportHeaderHtml() {
-      return '<div class="lh" style="background:' + (state.settings.letterBg || '#70101f') + ';color:#fff;border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+      return '<div class="lh" style="background:' + (state.settings.letterBg || '#8a1a1a') + ';color:#fff;border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
         '<div style="width:24%;text-align:center"><img src="' + LOGO_DATA + '" style="height:60px;width:auto;display:block;margin:0 auto" />' +
           '<div style="color:var(--gold-ink);font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
         '<div style="flex:1;text-align:center"><div style="font-size:17px;font-weight:700;color:var(--gold-ink)">' + esc((state.settings.headerMain || 'نماینده انحصاری استان یزد')) + '</div>' +
@@ -2839,12 +2844,12 @@ const APP_VERSION = '6.0.0';
     function receiptHeaderHtml(title, dateIso, dateLabel, timeStr, showDT) {
       const t = timeStr || nowTime();
       const right = showDT === false ? '<div style="width:26%"></div>' :
-        '<div style="width:26%;text-align:center;font-size:11px;line-height:1.8;color:#e9c46a"><div>' + dateLabel + ': ' + dateTextOf(dateIso) + '</div><div>ساعت: ' + t + '</div></div>';
-      return '<div class="lh" style="background:' + (state.settings.letterBg || '#70101f') + ';border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+        '<div style="width:26%;text-align:center;font-size:11px;line-height:1.8;color:#f3dfa6"><div>' + dateLabel + ': ' + dateTextOf(dateIso) + '</div><div>ساعت: ' + t + '</div></div>';
+      return '<div class="lh" style="background:' + (state.settings.letterBg || '#8a1a1a') + ';border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
         '<div style="width:26%;text-align:center"><img src="' + LOGO_DATA + '" style="height:54px;width:auto;display:block;margin:0 auto" />' +
-          '<div style="color:#c9a227;font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
-        '<div style="flex:1;text-align:center"><div style="font-size:19px;font-weight:700;color:#e9c46a">' + title + '</div>' +
-          '<div style="font-size:11px;color:#c9a227;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterSub || 'Yazd Warehouse') + '</div></div>' +
+          '<div style="color:#f3dfa6;font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
+        '<div style="flex:1;text-align:center"><div style="font-size:19px;font-weight:700;color:#ffffff">' + title + '</div>' +
+          '<div style="font-size:11px;color:#f3dfa6;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterSub || 'Yazd Warehouse') + '</div></div>' +
         right +
       '</div>';
     }
@@ -2875,7 +2880,7 @@ const APP_VERSION = '6.0.0';
       }).join('');
       const totalCartons = (wb.items || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
       const loaded = (wb.items || []).reduce((s, l) => s + (Number(l.loaded) || 0), 0);
-      const th = 'border:1px solid #a5842f;padding:5px;background:#a5842f;color:#fff;font-size:11px';
+      const th = 'border:1px solid #a5842f;padding:5px;background:#8a1a1a;color:#fff;font-size:11px';
       return '<div style="margin-top:12px"><div style="font-weight:700;font-size:12px;margin-bottom:4px">بارگیری‌ها: ' + faNum(trips.length, 0) + ' ماشین · بارگیری‌شده ' + faNum(loaded, 0) + ' از ' + faNum(totalCartons, 0) + ' کارتن</div>' +
         '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">ردیف</th><th style="' + th + '">تاریخ و ساعت</th><th style="' + th + '">راننده</th><th style="' + th + '">ماشین / پلاک</th><th style="' + th + '">اقلام بارگیری‌شده</th><th style="' + th + '">کارتن</th><th style="' + th + '">امضا</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
@@ -2896,7 +2901,7 @@ const APP_VERSION = '6.0.0';
         return '<tr' + (ri % 2 ? ' style="background:#faf6f1"' : '') + '>' + cols.map(col => '<td style="' + td + (col.right ? ';text-align:right' : '') + '">' + col.cell(it, ctx) + '</td>').join('') +
           (isLoading ? '<td style="' + td + '">' + faNum(remain, 0) + '</td><td style="' + td + '">' + faNum(l.loaded || 0, 0) + '</td>' : '') + '</tr>';
       }).join('');
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       const foot = cols.map(col => {
         if (col.k === 'cartons') return fmtC(c);
         if (col.k === 'm2') return faNum(m);
@@ -2952,7 +2957,7 @@ const APP_VERSION = '6.0.0';
           '<td style="' + td + '">' + esc(l.size || it.size || '') + '</td>' + (showOpt('rGrade') ? '<td style="' + td + '">' + esc(gradeShow(it.grade)) + '</td>' : '') + '' +
           '<td style="' + td + '">' + fmtC(l.cartons) + '</td><td style="' + td + '">' + faNum(m2) + '</td></tr>';
       }).join('');
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#ffffff;color:#1f2937;padding:12px;position:relative">' +
         watermarkHtml() +
         '<div style="position:relative;z-index:1">' +
@@ -3055,7 +3060,7 @@ const APP_VERSION = '6.0.0';
     function monthlyHtml_(kind) {
       const p = monthlyPick_(); if (!p.y || !p.m) return '<div class="muted">ماه را انتخاب کنید</div>';
       const title = (kind === 'out' ? 'گزارش خروجی (فروش)' : 'گزارش ورودی (خرید از شرکت)') + ' — ' + PERSIAN_MONTHS[p.m - 1] + ' ' + faNum(p.y, 0);
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
       let body, summary, extra = '';
       if (kind === 'out') {
@@ -3815,7 +3820,7 @@ const APP_VERSION = '6.0.0';
       const r = window._reconResult; if (!r) return;
       const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
       const rows = r.diffs.map(d => '<tr><td style="' + td + '">' + esc(d.code) + '</td><td style="' + td + ';text-align:right">' + esc(d.name) + '</td><td style="' + td + '">' + esc(d.size) + '</td><td style="' + td + '">' + faNum(d.sys) + '</td><td style="' + td + '">' + faNum(d.acct) + '</td><td style="' + td + ';font-weight:700">' + (d.diff > 0 ? '+' : '') + faNum(d.diff) + '</td></tr>').join('');
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('مغایرت متراژ با حسابداری', null, 'تاریخ', '') +
         '<div style="margin:10px 2px;font-size:12px">فایل: ' + esc(r.file) + ' · اختلاف = سیستم − حسابداری</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام</th><th style="' + th + '">سایز</th><th style="' + th + '">سیستم</th><th style="' + th + '">حسابداری</th><th style="' + th + '">اختلاف</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" style="' + td + '">مغایرتی نیست</td></tr>') + '</tbody></table></div>');
@@ -3883,7 +3888,7 @@ const APP_VERSION = '6.0.0';
       const sumT = t => inMonth.filter(c => c.type === t).reduce((s, c) => s + c.amount, 0);
       const totalIn = inMonth.filter(c => cashIsIn(c.type)).reduce((s, c) => s + c.amount, 0);
       const totalOut = inMonth.filter(c => !cashIsIn(c.type)).reduce((s, c) => s + c.amount, 0);
-      const th = 'border:1px solid #a5842f;padding:6px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
       printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('گزارش ماهانه صندوق', month + '-01', 'ماه', '') +
         '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">نوع</th><th style="' + th + '">توضیح</th><th style="' + th + '">مبلغ (تومان)</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" style="' + td + '">تراکنشی نیست</td></tr>') + '</tbody></table>' +
         '<div style="margin-top:12px;font-size:13px;line-height:2">دریافت از باربری: <b>' + faNum(sumT('in-barbari')) + '</b> · فروش پالت خالی: <b>' + faNum(sumT('in-pallet')) + '</b><br>پرداخت لیفتراک / چرثقیل: <b>' + faNum(sumT('out-forklift')) + '</b> · صبحانه / هزینه انبار: <b>' + faNum(sumT('out-breakfast')) + '</b><br>جمع دریافتی: <b>' + faNum(totalIn) + '</b> · جمع پرداختی: <b>' + faNum(totalOut) + '</b><br><b>موجودی صندوق پایان ماه: ' + faNum(cashBalanceUntil(month)) + ' تومان</b></div></div>');
@@ -3935,7 +3940,7 @@ const APP_VERSION = '6.0.0';
           '<td style="' + td + '">' + (sh ? esc(sh.tin) : '—') + '</td><td style="' + td + '">' + (sh ? esc(sh.tout) : '—') + '</td>' +
           '<td style="' + td + '">' + hrs + '</td><td style="' + td + '">' + (sh ? faNum(sh.loads || 0, 0) : '—') + '</td></tr>';
       }).join('');
-      const th = 'border:1px solid #a5842f;padding:7px;background:#a5842f;color:#fff';
+      const th = 'border:1px solid #a5842f;padding:7px;background:#8a1a1a;color:#fff';
       const note = (state.shiftNotes || {})[d] || '';
       const blank = Array.from({ length: 15 }, (_, k) => '<tr><td style="border:1px solid #d6cbc2;height:26px;width:34px;text-align:center;color:#999">' + faNum(k + 1, 0) + '</td><td style="border:1px solid #d6cbc2"></td></tr>').join('');
       const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
@@ -3967,14 +3972,14 @@ const APP_VERSION = '6.0.0';
         ' tr { page-break-inside: avoid; } }';
       st.textContent += tblCss();
       st.textContent += '.lh, .lh > * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
-      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8f1d2c !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
+      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8a1a1a !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
         ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
         ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
         ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
         ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
       st.textContent += '.header-title, .header-title * { color: ' + (state.settings.appHeaderColor || '#ffffff') + ' !important; }';
-      st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#5c1a10') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
+      st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
       const el = document.getElementById('receipt');
       el.innerHTML = '<div class="bw">' + html + '</div>';
       paperSafeDom_(el.querySelector('.bw') || el);
@@ -4179,7 +4184,7 @@ const APP_VERSION = '6.0.0';
       const old = document.getElementById('sendBar'); if (old) old.remove();
       const bar = document.createElement('div');
       bar.id = 'sendBar';
-      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#a5842f;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#8a1a1a;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
       const txt = document.createElement('span'); txt.textContent = 'PDF ذخیره شد';
       const btn = document.createElement('button'); btn.textContent = 'ارسال فایل';
       btn.style.cssText='background:#f5d98a;color:#3d2e00;border:0;border-radius:8px;padding:10px 14px;font-weight:700';
@@ -4318,7 +4323,7 @@ const APP_VERSION = '6.0.0';
       document.getElementById('setPreparer').value = state.settings.preparer || 'Parsaeian';
       const sp = document.getElementById('setPhone'); if (sp) sp.value = state.settings.phone || '';
       const sf = document.getElementById('setFooter'); if (sf) sf.value = state.settings.receiptFooter || DEFAULT_SETTINGS.receiptFooter || '';
-      { const nc = document.getElementById('setNoteColor'); if (nc) nc.value = state.settings.noteColor || '#111111'; const nb = document.getElementById('setNoteBg'); if (nb) nb.value = state.settings.noteBg || '#ffffff'; const ll = document.getElementById('setLetterLatin'); if (ll) ll.value = state.settings.letterLatin || ''; const ls = document.getElementById('setLetterSub'); if (ls) ls.value = state.settings.letterSub || ''; const dd = document.getElementById('setDailyDate'); if (dd) dd.value = state.settings.dailyDate || ''; const dt = document.getElementById('setDailyTime'); if (dt) dt.value = state.settings.dailyTime || ''; const dc = document.getElementById('setDailyColor'); if (dc) dc.value = state.settings.dailyColor || '#e9c46a'; const lcol = document.getElementById('setLetterColor'); if (lcol) lcol.value = state.settings.letterColor || '#e9c46a'; const srb = document.getElementById('setSizeRowBg'); if (srb) srb.value = state.settings.sizeRowBg || '#f3dcd6'; const srt = document.getElementById('setSizeRowTx'); if (srt) srt.value = state.settings.sizeRowTx || '#5c1a10'; const lbg = document.getElementById('setLetterBg'); if (lbg) lbg.value = state.settings.letterBg || '#70101f'; const ahc = document.getElementById('setAppHeaderColor'); if (ahc) ahc.value = state.settings.appHeaderColor || '#ffffff'; const ds = state.settings.dStyle || {}; const db = document.getElementById('setDBandText'); if (db) db.value = ds.bandText || '#ffffff'; const dsb = document.getElementById('setDSizeBg'); if (dsb) dsb.value = ds.sizeBg || '#fbf1ef'; const dst = document.getElementById('setDSizeText'); if (dst) dst.value = ds.sizeText || '#5c1a10'; const dh = document.getElementById('setDHeadText'); if (dh) dh.value = ds.headText || '#ffffff'; const pp = document.getElementById('setPrepPos'); if (pp) pp.value = state.settings.prepPos || 'top'; const fo = document.getElementById('setFootOpacity'); if (fo) fo.value = state.settings.footOpacity || 15; const fsz = document.getElementById('setFootSize'); if (fsz) fsz.value = state.settings.footSize || 55; storageInfo(); const so = document.getElementById('setSizeOrder'); if (so) so.value = (state.settings.sizeOrder || []).join('\n'); loadThemePartsToForm(); renderColsBoxes(); { const f = state.settings.font || {}; const ff = document.getElementById('setFontFamily'); if (ff) ff.value = f.family || 'Vazirmatn, Tahoma, sans-serif'; const fs = document.getElementById('setFontSize'); if (fs) fs.value = f.size || 14; const fc = document.getElementById('setFontColor'); if (fc) fc.value = f.color || '#111111'; const fca = document.getElementById('setFontColorAuto'); if (fca) fca.checked = !f.color; } }
+      { const nc = document.getElementById('setNoteColor'); if (nc) nc.value = state.settings.noteColor || '#111111'; const nb = document.getElementById('setNoteBg'); if (nb) nb.value = state.settings.noteBg || '#ffffff'; const ll = document.getElementById('setLetterLatin'); if (ll) ll.value = state.settings.letterLatin || ''; const ls = document.getElementById('setLetterSub'); if (ls) ls.value = state.settings.letterSub || ''; const dd = document.getElementById('setDailyDate'); if (dd) dd.value = state.settings.dailyDate || ''; const dt = document.getElementById('setDailyTime'); if (dt) dt.value = state.settings.dailyTime || ''; const dc = document.getElementById('setDailyColor'); if (dc) dc.value = state.settings.dailyColor || '#e9c46a'; const lcol = document.getElementById('setLetterColor'); if (lcol) lcol.value = state.settings.letterColor || '#e9c46a'; const srb = document.getElementById('setSizeRowBg'); if (srb) srb.value = state.settings.sizeRowBg || '#f3dcd6'; const srt = document.getElementById('setSizeRowTx'); if (srt) srt.value = state.settings.sizeRowTx || '#8a1a1a'; const lbg = document.getElementById('setLetterBg'); if (lbg) lbg.value = state.settings.letterBg || '#8a1a1a'; const ahc = document.getElementById('setAppHeaderColor'); if (ahc) ahc.value = state.settings.appHeaderColor || '#ffffff'; const ds = state.settings.dStyle || {}; const db = document.getElementById('setDBandText'); if (db) db.value = ds.bandText || '#ffffff'; const dsb = document.getElementById('setDSizeBg'); if (dsb) dsb.value = ds.sizeBg || '#fbf1ef'; const dst = document.getElementById('setDSizeText'); if (dst) dst.value = ds.sizeText || '#8a1a1a'; const dh = document.getElementById('setDHeadText'); if (dh) dh.value = ds.headText || '#ffffff'; const pp = document.getElementById('setPrepPos'); if (pp) pp.value = state.settings.prepPos || 'top'; const fo = document.getElementById('setFootOpacity'); if (fo) fo.value = state.settings.footOpacity || 15; const fsz = document.getElementById('setFootSize'); if (fsz) fsz.value = state.settings.footSize || 55; storageInfo(); const so = document.getElementById('setSizeOrder'); if (so) so.value = (state.settings.sizeOrder || []).join('\n'); loadThemePartsToForm(); renderColsBoxes(); { const f = state.settings.font || {}; const ff = document.getElementById('setFontFamily'); if (ff) ff.value = f.family || 'Vazirmatn, Tahoma, sans-serif'; const fs = document.getElementById('setFontSize'); if (fs) fs.value = f.size || 14; const fc = document.getElementById('setFontColor'); if (fc) fc.value = f.color || '#111111'; const fca = document.getElementById('setFontColorAuto'); if (fca) fca.checked = !f.color; } }
       document.getElementById('setSms').value = state.settings.smsTemplate || DEFAULT_SETTINGS.smsTemplate;
       renderMinStock();
     }
@@ -4499,9 +4504,13 @@ const APP_VERSION = '6.0.0';
           const fixed = Object.assign({ items: [], waybills: [], incomings: [], stockMovements: [], shifts: [], dayNotes: {}, shiftNotes: {} }, parsed);
           fixed.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
           fixed.settings.minStock = Object.assign({}, (DEFAULT_SETTINGS && DEFAULT_SETTINGS.minStock) || {}, fixed.settings.minStock || {});
-          if (fixed.settings.letterBg === '#1b2a4a' || fixed.settings.letterBg === '#1b2a4b') fixed.settings.letterBg = '#70101f';
+          if (fixed.settings.letterBg === '#1b2a4a' || fixed.settings.letterBg === '#1b2a4b') fixed.settings.letterBg = '#8a1a1a';
           if (fixed.settings.sizeRowBg === '#dbeafe') delete fixed.settings.sizeRowBg;
-          if (fixed.settings.sizeRowTx === '#8f1d2c') delete fixed.settings.sizeRowTx;
+          ['#70101f', '#7d2519', '#8f1d2c', '#5c1210', '#7c2d12', '#a83048'].forEach(function (old) {
+            if (String(fixed.settings.letterBg || '').toLowerCase() === old) fixed.settings.letterBg = '#8a1a1a';
+            if (String(fixed.settings.sizeRowTx || '').toLowerCase() === old) fixed.settings.sizeRowTx = '#8a1a1a';
+          });
+          if (fixed.settings.sizeRowTx === '#8f1d2c') fixed.settings.sizeRowTx = '#8a1a1a';
 
           // فایلی که هم کالا و هم حواله‌اش خالی است، احتمالاً فایل اشتباه است
           // (یا پشتیبان یک گوشی خالی). با یک confirm دوباره و صریح رد می‌شود.
