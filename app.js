@@ -4789,10 +4789,18 @@ const APP_VERSION = '6.1.0';
       return true;
     }
     function bootCloud(){
+      // اگر اینترنت نیست، نقش تأییدشده‌ی قبلی همین دستگاه برای ورود محلی کافی است؛
+      // در این حالت نباید بارگذاری کتابخانه‌ی آنلاین مانع باز شدن برنامه شود.
+      if (!navigator.onLine && activateOfflineCachedRole_()) return;
       try { cloudInit(); } catch (e) {}
       const kick = () => {
         const p = (typeof loadHeavyLibs === 'function') ? loadHeavyLibs() : Promise.resolve();
-        Promise.resolve(p).then(() => { try { if (window.supabase) cloudInit(); } catch (e) {} });
+        Promise.resolve(p).then(() => {
+          try {
+            if (window.supabase) cloudInit();
+            else activateOfflineCachedRole_();
+          } catch (e) { activateOfflineCachedRole_(); }
+        }).catch(() => { activateOfflineCachedRole_(); });
       };
       if (document.readyState === 'complete') kick();
       else window.addEventListener('load', kick);
@@ -4842,6 +4850,28 @@ const APP_VERSION = '6.1.0';
         }
       } catch (e) {}
     }
+    function activateOfflineCachedRole_() {
+      const cached = readCachedRole_();
+      if (!cached || !['manager', 'viewer'].includes(cached.role) || !cached.userId) return false;
+      cloudRole = cached.role;
+      cloudUser = { id: cached.userId };
+      const login = document.getElementById('cloudLoginFields');
+      const actions = document.getElementById('cloudActions');
+      if (login) login.style.display = 'none';
+      if (actions) actions.style.display = 'none';
+      if (cached.role === 'manager') {
+        applyRoleUi_('manager');
+      } else {
+        try {
+          const saved = JSON.parse(localStorage.getItem('setareh_public_inventory_v1') || '{}');
+          cloudInventoryRows = Array.isArray(saved.rows) ? saved.rows : [];
+        } catch (e) { cloudInventoryRows = []; }
+        showInventoryOnly();
+        renderCloudInventory();
+      }
+      cloudStatus('اینترنت در دسترس نیست؛ ورود محلی با نقش تأییدشده‌ی قبلی فعال شد. تغییرات روی همین گوشی ذخیره می‌شود و همگام‌سازی پس از اتصال اینترنت انجام خواهد شد.', true);
+      return true;
+    }
     function renderCloudInventory(){
       const body=document.getElementById('viewerInventoryRows');
       if(!body)return;
@@ -4883,6 +4913,8 @@ const APP_VERSION = '6.1.0';
       cloudStatus('در حال بررسی دسترسی این حساب...');
       const {data:{user},error:authError}=await cloudClient.auth.getUser();
       if(authError||!user){
+        const networkFailure = !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(authError && authError.message || ''));
+        if (networkFailure && activateOfflineCachedRole_()) return;
         document.body.classList.remove('manager-authenticated','inventory-viewer-mode');
         document.getElementById('cloudLoginFields').style.display='flex';
         document.getElementById('cloudActions').style.display='none';
