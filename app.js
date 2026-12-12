@@ -4771,7 +4771,7 @@ const APP_VERSION = '6.1.0';
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
       // دسترسی به پنل فقط پس از تأیید عضویت مدیر/بیننده فعال می‌شود.
       if(!cfg.url || !cfg.anonKey || /PASTE_/.test(cfg.anonKey)){
-        cloudStatus('اتصال ابری تنظیم نشده است؛ برنامه به‌صورت محلی کار می‌کند.',true);
+        cloudStatus('تنظیمات اتصال ابری کامل نیست؛ ورود به برنامه تا تکمیل پیکربندی امکان‌پذیر نیست.',true);
         return false;
       }
       if(!window.supabase){
