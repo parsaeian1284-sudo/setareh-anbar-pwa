@@ -5264,14 +5264,7 @@ const APP_VERSION = '6.1.0';
     // ==================== INIT ====================
     document.getElementById('wbDate').value = todayISO();
     updateWbDateLabel();
-    (function(){
-      const cfg = window.WAREHOUSE_CLOUD_CONFIG || {};
-      const hasKey = typeof cfg.anonKey === 'string' && cfg.anonKey.trim() !== '' && !/PASTE_/.test(cfg.anonKey);
-      if (!hasKey) {
-        document.body.classList.add('manager-authenticated');
-        const p = document.getElementById('cloudPanel'); if (p) p.style.display = 'none';
-      }
-    })();
+    // هیچ حالت محلیِ بدون احراز هویت، پنل مدیریت را باز نمی‌کند.
     loadState();
     // هر تغییری در صفحه (مودال، لیست تازه، رندر مجدد) ارقام را با تنظیم هماهنگ می‌کند
     if (typeof MutationObserver === 'function' && document.body) {
