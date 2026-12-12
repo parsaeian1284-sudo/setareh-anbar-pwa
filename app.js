@@ -1874,8 +1874,9 @@ const APP_VERSION = '6.1.0';
 
     function openLoadModal(id) {
       if (typeof window.openTripModal === 'function') { window.openTripModal(id); return; }
-      toast('فرم بارگیری مرحله‌ای آماده نیست؛ صفحه را دوباره بارگذاری کنید');
-      return;
+      // جایگزین ساده وقتی فرم مرحله‌ای (addons.js) در دسترس نیست؛
+      // قبلاً یک return اضافی این مسیر را به کد مرده تبدیل کرده بود و
+      // تب بارگیری کاملاً از کار می‌افتاد.
       currentLoadWaybillId = id;
       const wb = state.waybills.find(w => w.id === id);
       if (!wb) return;
