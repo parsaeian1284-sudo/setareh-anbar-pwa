@@ -3632,7 +3632,7 @@ const APP_VERSION = '6.1.0';
     function openSigPad_(onOk) {
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
-      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
+      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><label for="spReceiver" style="font-size:12px;margin:4px 0">نام تحویل‌گیرنده (اختیاری)</label><input id="spReceiver" type="text" maxlength="100" placeholder="نام شخص تحویل‌گیرنده" style="width:100%;margin-bottom:8px"><canvas id="spCanvas" style="flex:1;min-height:180px;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
       document.body.appendChild(ov);
       const c = ov.querySelector('#spCanvas'); const r = c.getBoundingClientRect();
       c.width = Math.max(300, Math.round(r.width * 2)); c.height = Math.max(200, Math.round(r.height * 2));
@@ -3643,7 +3643,7 @@ const APP_VERSION = '6.1.0';
       ['pointerup', 'pointerleave'].forEach(ev => c.addEventListener(ev, () => { drawing = false; }));
       ov.querySelector('#spClr').onclick = () => { g.clearRect(0, 0, c.width, c.height); drew = false; };
       ov.querySelector('#spNo').onclick = () => ov.remove();
-      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); ov.remove(); onOk(data); };
+      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); const receiverName = (ov.querySelector('#spReceiver').value || '').trim(); ov.remove(); onOk(data, receiverName); };
     }
     function openTripModal(wbId) {
       const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
