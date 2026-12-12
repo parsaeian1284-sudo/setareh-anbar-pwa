@@ -396,7 +396,7 @@
         // (قبلاً در فرم خوانده می‌شد ولی هیچ‌وقت روی trip نمی‌نشست و
         // برگه‌ی چاپ «—» نشان می‌داد). اولویت با فیلد فرم است.
         trip.sig = sig;
-        const recvName = String(receiver || (window.__recvName || '') || '').trim();
+        const recvName = String(window.__recvName || '').trim();
         trip.receiver = recvName;
         window.__recvName = '';
         wb.trips = wb.trips || [];
