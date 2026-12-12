@@ -12,7 +12,7 @@ npm run serve          # http://localhost:8080
 سرور لازم است (نه باز کردن مستقیم فایل)، چون سرویس‌ورکر و `manifest.json` با `file://` کار نمی‌کنند.
 
 ```bash
-npm run verify         # بررسی syntax + تست‌های واحد (بدون هیچ وابستگی)
+npm run verify         # بررسی syntax + تست‌های وحد (بدون هیچ وابستگی)
 npm test               # تست‌های واحد: کل پوشه‌ی test/ — ۲۲۲ تست
 npm install            # فقط برای تست‌های انتها-به-انتها (jsdom)
 npm run test:e2e       # تست‌های e2e: کل پوشه‌ی e2e/ — ۱۳۶ تست
