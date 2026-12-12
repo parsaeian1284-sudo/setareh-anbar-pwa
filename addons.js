@@ -391,14 +391,9 @@
       if ((wb.trips || []).some(t => t.plate && t.plate === probe.plate && t.driver === probe.driver && t.date === probe.date && t.time === probe.time)) { toast('این بارگیری همین الان ثبت شده است'); return false; }
       const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId, checked: true, remainingBefore: p.before, remainingAfter: p.after, reason: p.reason })), sig: '' };
       ovx.remove();
-      openSigPad_(sig => {
-        // نام تحویل‌گیرنده واقعاً روی خود بارگیری ذخیره می‌شود
-        // (قبلاً در فرم خوانده می‌شد ولی هیچ‌وقت روی trip نمی‌نشست و
-        // برگه‌ی چاپ «—» نشان می‌داد). اولویت با فیلد فرم است.
+      openSigPad_((sig, receiverName) => {
         trip.sig = sig;
-        const recvName = String(window.__recvName || '').trim();
-        trip.receiver = recvName;
-        window.__recvName = '';
+        trip.receiver = String(receiverName || '').trim();
         wb.trips = wb.trips || [];
         picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
         wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
