@@ -69,10 +69,13 @@ self.addEventListener('message', (e) => {
 //     و باید همان رفتار بماند.
 function offlineResponse(request) {
   const navigational = request.mode === 'navigate';
-  return caches.match(request).then((cached) => {
+  // ignoreSearch: درخواست‌های نسخه‌دار (مثل ./app.js?v=6.1.0) باید به
+  // نسخه‌ی کش‌شده‌ی بدون کوئری (./app.js) برسند؛ وگرنه آفلاین هیچ
+  // JS/CSSای پیدا نمی‌شود و برنامه سفید لود می‌شود.
+  return caches.match(request, { ignoreSearch: true }).then((cached) => {
     if (cached) return cached;
     if (!navigational) return Promise.reject(new Error('offline'));
-    return caches.match('./index.html').then((shell) => shell || Promise.reject(new Error('offline')));
+    return caches.match('./index.html', { ignoreSearch: true }).then((shell) => shell || Promise.reject(new Error('offline')));
   });
 }
 
