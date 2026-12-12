@@ -4769,7 +4769,7 @@ const APP_VERSION = '6.1.0';
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
-      document.body.classList.add('manager-authenticated');
+      // دسترسی به پنل فقط پس از تأیید عضویت مدیر/بیننده فعال می‌شود.
       if(!cfg.url || !cfg.anonKey || /PASTE_/.test(cfg.anonKey)){
         cloudStatus('اتصال ابری تنظیم نشده است؛ برنامه به‌صورت محلی کار می‌کند.',true);
         return false;
