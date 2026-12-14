@@ -174,33 +174,25 @@ test('متن خطا در تم شب روی سیاه خوانا است', () => {
 });
 
 // ------------------------------------------------------------
-// ۴) تم شب دست‌نخورده مانده (کاربر: «زمینه عالی است»)
+// ۴) هویت بصری تازه: پوسته‌ی روشنِ فیروزه‌ای و سطح‌های خوانا
 // ------------------------------------------------------------
 
-test('زمینهٔ تم شب هنوز سیاه سیاه است، نه قرمز', () => {
-  const bg = /--bg\s*:\s*#/i.test(CSS);
-  assert.ok(bg, 'متغیر --bg در CSS نیست');
-  // بلوک v6.1.0 نباید --bg را لمس کند
-  const idx = CSS.indexOf('v6.1.0');
+test('پوستهٔ تازه پس‌زمینه و سطح روشن دارد', () => {
+  const idx = CSS.indexOf('Complete Setareh visual identity refresh');
+  assert.notStrictEqual(idx, -1, 'بلوک هویت بصری تازه پیدا نشد');
   const block = CSS.slice(idx);
-  assert.ok(!/--bg\s*:/i.test(block), 'بلوک v6.1.0 پس‌زمینهٔ تم شب را عوض می‌کند');
+  assert.match(block, /--bg:\s*#f2f6f5/i);
+  assert.match(block, /--card:\s*#ffffff/i);
+  assert.match(block, /background:\s*#f2f6f5\s*!important/i);
 });
 
-test('تم شب در بلوک v6.1.0 دست‌نخورده می‌ماند', () => {
-  // کاربر گفت «زمینه عالی است»، پس بلوک v6.1.0 اجازه ندارد سربرگ، نوار
-  // پایین، تب فعال یا chip های تم شب را بازنویسی کند. تنها جایی که
-  // بلوک جدید رنگِ شب را لمس می‌کند، هیچ‌کدام از این‌ها نیست.
-  const idx = CSS.indexOf('v6.1.0');
+test('هویت بصری تازه سربرگ و ناوبری را یکپارچه بازطراحی می‌کند', () => {
+  const idx = CSS.indexOf('Complete Setareh visual identity refresh');
   const block = CSS.slice(idx);
-  const forbidden = [
-    'body.theme-dark .nav-btn.active',
-    'body.theme-dark .chip.active',
-    'body.theme-dark .header,',
-    'body.theme-dark .bottom-nav'
-  ];
-  const bad = forbidden.filter(f => block.includes(f));
-  assert.deepStrictEqual(bad, [],
-    'بلوک v6.1.0 تم شب را بازنویسی می‌کند: ' + bad.join(' | '));
+  assert.match(block, /body\.theme-dark #appHeader[\s\S]*?background:\s*#0d5661/i);
+  assert.match(block, /body\.theme-dark \.bottom-nav[\s\S]*?background:\s*rgba\(255, 255, 255, \.97\)/i);
+  assert.match(block, /body\.theme-dark \.nav-btn\.active[\s\S]*?background:\s*#e5f0ef/i);
+  assert.match(block, /body\.theme-dark \.chip\.active[\s\S]*?background:\s*#0d5661/i);
 });
 
 // ------------------------------------------------------------
