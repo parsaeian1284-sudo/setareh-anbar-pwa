@@ -29,7 +29,6 @@ const SHELL = `<!doctype html><html><head></head><body class="theme-dark">
     <div class="card"><h3>عنوان کارت</h3></div>
     <table><thead><tr><th>سرستون</th></tr></thead><tbody><tr><td>خانه</td></tr></tbody></table>
     <input id="someInput" />
-    <button class="btn-primary">اقدام</button>
     <button class="btn-outline">دکمه</button>
   </div>
   <nav class="bottom-nav"><button class="nav-btn active">حواله</button></nav>
@@ -69,18 +68,26 @@ function allColors(str) {
   return out;
 }
 
-test('سربرگ تم شیفت انبار از جوهر سرمه‌ای-ذغالی استفاده می‌کند', () => {
+test('سربرگ تم شب: هیچ تکه‌ی عنابی در گرادیان نهایی نیست', () => {
   const { cs } = boot();
-  const bg = rgb(cs('.header', 'background-color'));
-  assert.deepStrictEqual(bg, [23, 35, 45], 'پس‌زمینه‌ی سربرگ باید رنگ جوهر انبار باشد');
-  assert.strictEqual(cs('.header', 'background-image'), 'none', 'سربرگ باید سطح یک‌دست و بی‌گرادیان داشته باشد');
+  const img = cs('.header', 'background-image');
+  assert.ok(img && img !== 'none', 'سربرگ هیچ گرادیانی ندارد');
+  const bad = allColors(img).filter(c => isMaroon(c));
+  assert.deepStrictEqual(bad, [],
+    'رنگ عنابی در سربرگ نهایی مانده: ' + bad.join(', ') + ' — مقدار: ' + img.slice(0, 120));
 });
 
-test('کهربایی فقط در نشانگرهای اقدام و نوار فعال دیده می‌شود', () => {
+test('سربرگ تم شب در محدوده‌ی زغالی است (نه قهوه‌ای، نه عنابی)', () => {
   const { cs } = boot();
-  assert.deepStrictEqual(rgb(cs('.btn-primary', 'background-color')), [229, 163, 58]);
-  assert.deepStrictEqual(rgb(cs('.nav-btn.active', 'background-color')), [229, 163, 58]);
-  assert.deepStrictEqual(rgb(cs('.card', 'background-color')), [34, 47, 57]);
+  const img = cs('.header', 'background-image');
+  const cols = allColors(img).map(rgb).filter(Boolean);
+  assert.ok(cols.length > 0, 'رنگ قابل‌خواندنی در گرادیان نیست');
+  cols.forEach(([r, g, b]) => {
+    assert.ok(r < 70, 'سربرگ روشن است: ' + [r, g, b]);
+    // سیاه سیاه سیاه: خنثای مطلق یا خیلی نزدیک به آن (اختلاف کانال‌ها < ۱۲)
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    assert.ok(spread < 12, 'تکه‌ی رنگی در سربرگ: rgb(' + [r, g, b] + ')');
+  });
 });
 
 test('لوگو در تم شب هیچ قاب و پس‌زمینه‌ای ندارد', () => {
@@ -190,8 +197,8 @@ test('theme-color صفحه زغالی است، نه عنابی', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const m = html.match(/<meta name="theme-color" content="([^"]+)"/);
   assert.ok(m, 'متای theme-color پیدا نشد');
-  assert.strictEqual(m[1].toLowerCase(), '#17232d',
-    'theme-color صفحه باید با هویت شیفت انبار هماهنگ باشد، نه ' + m[1]);
+  assert.strictEqual(m[1].toLowerCase(), '#000000',
+    'theme-color صفحه باید سیاه مطلق باشد، نه ' + m[1]);
 });
 
 // ------------------------------------------------------------
