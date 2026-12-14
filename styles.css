@@ -4644,3 +4644,211 @@ body.theme-dark [style*="5c1210"], body.theme-dark [style*="5C1210"] {
   background-image: none !important;
   color: #ffffff !important;
 }
+
+/* ===== Professional warehouse interface ===== */
+body.theme-dark {
+  --card: #20262d;
+  --border: #343c45;
+  --text: #edf0f2;
+  --muted: #a9b1ba;
+  color: #edf0f2 !important;
+}
+
+.theme-dark #appHeader {
+  background: #20262d !important;
+  border-bottom: 1px solid #414b56 !important;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .2) !important;
+}
+.theme-dark #appHeader::after {
+  height: 1px !important;
+  background: rgba(216, 178, 94, .75) !important;
+}
+body.theme-dark .header-title h1 {
+  font-size: 17px !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+}
+body.theme-dark .header-title .subtitle-fa { color: #edf0f2 !important; }
+
+body.theme-dark .tab-content { max-width: 1440px; margin-inline: auto; padding: 18px 16px 30px; }
+body.theme-dark .card,
+body.theme-dark .stat,
+body.theme-dark .msg,
+body.theme-dark .panel,
+body.theme-dark .section,
+body.theme-dark .today-queue,
+body.theme-dark .tq-card,
+body.theme-dark #cloudPanel {
+  background: #20262d !important;
+  color: #edf0f2 !important;
+  border: 1px solid #343c45 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .12) !important;
+}
+body.theme-dark .card h3,
+body.theme-dark #cloudPanel > strong {
+  color: #edf0f2 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid #39414a !important;
+  border-radius: 0 !important;
+  padding: 0 0 10px !important;
+  margin: 0 0 12px !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+}
+body.theme-dark .card h3::before { display: none !important; }
+body.theme-dark .card p,
+body.theme-dark .card label,
+body.theme-dark .card .muted,
+body.theme-dark .card small,
+body.theme-dark #cloudStatus { color: #a9b1ba !important; }
+
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea,
+body.theme-dark #cloudPanel input {
+  background: #171c22 !important;
+  color: #edf0f2 !important;
+  border: 1px solid #3b444e !important;
+  border-radius: 9px !important;
+}
+body.theme-dark input::placeholder,
+body.theme-dark textarea::placeholder { color: #89939e !important; }
+body.theme-dark input:focus,
+body.theme-dark select:focus,
+body.theme-dark textarea:focus {
+  border-color: #d8b25e !important;
+  box-shadow: 0 0 0 3px rgba(216, 178, 94, .22) !important;
+}
+body.theme-dark .btn-primary,
+body.theme-dark #cloudLoginBtn,
+body.theme-dark #cloudPullBtn {
+  background: #b3261e !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 1px solid #b3261e !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+}
+body.theme-dark .btn-outline {
+  background: #252c34 !important;
+  color: #e4e8eb !important;
+  border: 1px solid #414b56 !important;
+  border-radius: 9px !important;
+}
+body.theme-dark .btn { min-height: 40px; font-weight: 650; }
+body.theme-dark .btn:focus-visible,
+body.theme-dark .nav-btn:focus-visible,
+body.theme-dark button:focus-visible {
+  outline: 2px solid #dbc98f !important;
+  outline-offset: 2px;
+}
+
+.theme-dark #appNav,
+.theme-dark .nav-bar {
+  background: rgba(28, 33, 39, .98) !important;
+  border-top: 1px solid #343c45 !important;
+  box-shadow: 0 -5px 18px rgba(0, 0, 0, .2) !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+}
+body.theme-dark .nav-btn,
+#appNav .nav-btn,
+body.theme-dark .nav-btn:not(.active) .nav-lbl,
+body.theme-dark .nav-btn:not(.active) .nav-ico {
+  color: #a9b1ba !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#appNav .nav-btn.active,
+#appNav .nav-btn[aria-selected="true"] {
+  color: #f3f4f2 !important;
+  background: rgba(179, 38, 30, .14) !important;
+  box-shadow: none !important;
+  border-radius: 11px !important;
+}
+#appNav .nav-btn.active .nav-lbl,
+#appNav .nav-btn.active .nav-ico { color: #f3f4f2 !important; }
+#appNav .nav-btn.active svg { filter: none !important; animation: none !important; }
+
+body.theme-dark table { background: #20262d !important; }
+body.theme-dark th,
+body.theme-dark #invTable th {
+  background: #303840 !important;
+  background-image: none !important;
+  color: #edf0f2 !important;
+}
+body.theme-dark td { color: #e1e5e8 !important; border-color: #343c45 !important; }
+body.theme-dark tr:nth-child(even) { background: #252c33 !important; }
+body.theme-dark .stat .val,
+body.theme-dark .tq-card .n { color: #d8b25e !important; }
+body.theme-dark .today-queue { border-color: #414b56 !important; background: #20262d !important; }
+body.theme-dark .load-bar { background: #343c45 !important; }
+body.theme-dark #cloudPanel button { border-radius: 9px !important; }
+body.theme-dark #cloudLogoutBtn { background: #303840 !important; color: #e1e5e8 !important; }
+body.theme-dark .modal { background: #20262d !important; color: #edf0f2 !important; border: 1px solid #414b56 !important; }
+body.theme-dark .modal h3 { color: #edf0f2 !important; }
+
+@media (min-width: 760px) {
+  body.theme-dark .tab-content { padding-inline: 28px; }
+  body.theme-dark #cloudPanel { max-width: 1384px; margin: 14px auto !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.theme-dark *, body.theme-dark *::before, body.theme-dark *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+body:not(.manager-authenticated):not(.inventory-viewer-mode) #cloudPanel {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(34rem, calc(100% - 2rem)) !important;
+  margin: 0 !important;
+  z-index: 1200;
+  box-shadow: 0 24px 72px rgba(0, 0, 0, .42) !important;
+}
+
+body:not(.manager-authenticated):not(.inventory-viewer-mode) #appFooter {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+body.theme-dark section#cloudPanel button#cloudLoginBtn,
+body.theme-dark section#cloudPanel button#cloudPullBtn {
+  background: #b3261e !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 1px solid #b3261e !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+}
+
+#cloudLoginFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: .5rem;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  #cloudLoginFields {
+    grid-template-columns: 1fr;
+  }
+
+  #cloudLoginFields button {
+    width: 100%;
+  }
+}
