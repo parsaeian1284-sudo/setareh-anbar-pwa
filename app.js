@@ -3103,7 +3103,7 @@ const APP_VERSION = '6.1.0';
       localStorage.setItem('themeDark', on ? '1' : '0');
       if (typeof loadThemePartsToForm === 'function') loadThemePartsToForm();
     }
-    function applyStoredTheme() { const v = localStorage.getItem('themeDark'); document.body.classList.toggle('theme-dark', v === null ? true : v === '1'); if (localStorage.getItem('themeAccent') === 'emerald') document.body.classList.add('emerald'); }
+    function applyStoredTheme() { const v = localStorage.getItem('themeDark'); document.body.classList.toggle('theme-dark', v === null ? true : v === '1'); document.body.classList.remove('emerald'); localStorage.removeItem('themeAccent'); }
     function locationMapHtml() {
       const groups = {};
       (state.items || []).forEach(i => {
@@ -5361,12 +5361,7 @@ const APP_VERSION = '6.1.0';
       badgeObserver.observe(document.body, { childList: true, subtree: true });
     }
 
-    // ===== v5.6.5 — تم زمردی-طلایی + شمارنده‌ی اعداد =====
-    function toggleAccent() {
-      var on = document.body.classList.toggle('emerald');
-      localStorage.setItem('themeAccent', on ? 'emerald' : 'classic');
-      toast(on ? 'تم زمردی-طلایی فعال شد' : 'تم عنابی کلاسیک فعال شد');
-    }
+    // ===== شمارنده‌ی اعداد =====
     function countUpStats_() {
       try {
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

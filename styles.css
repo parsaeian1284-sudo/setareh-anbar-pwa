@@ -2817,54 +2817,6 @@ body:not(.theme-dark) .stat, body:not(.theme-dark) .ds-cell {
   box-shadow: inset 0 0 0 1px rgba(125, 37, 25, 0.14), inset 0 1px 0 #ffffff, 0 3px 10px rgba(17, 17, 17, 0.10) !important;
 }
 
-/* ===== v5.6.5 — تم زمردی-طلایی (حالت شب) ===== */
-body.theme-dark.emerald,
-body.theme-dark.emerald .main {
-  --paper: #0a0a0a; --surface: #0a0a0a; --surface-2: #0a0a0a;
-  --bg: #0a0a0a; --card: #0a0a0a; --text: #7dffb2; --text-2: #e9edf2; --border: rgba(243, 223, 166, 0.22);
-  --ink: #7dffb2; --ink-2: #e9edf2; --ink-3: #a9c7ae; --muted: #a9c7ae;
-  color-scheme: dark;
-  background: radial-gradient(ellipse 120% 55% at 50% -10%, rgba(216, 178, 94, 0.10), transparent 55%),
-    linear-gradient(180deg, #0a0a0a 0%, #0a0a0a 55%, #0a0a0a 100%) !important;
-}
-body.theme-dark.emerald .header { background: linear-gradient(180deg, #111111 0%, #0a0a0a 100%) !important; }
-body.theme-dark.emerald .card,
-body.theme-dark.emerald .uni-search-card,
-body.theme-dark.emerald #cloudPanel { background: linear-gradient(165deg, #0a0a0a 0%, #0a0a0a 100%) !important; }
-body.theme-dark.emerald .stat { background: linear-gradient(160deg, #0a0a0a, #0a0a0a) !important; }
-body.theme-dark.emerald input,
-body.theme-dark.emerald select,
-body.theme-dark.emerald textarea,
-body.theme-dark.emerald button:not(.btn-primary):not(.btn-danger) { background: rgba(10, 10, 10, 0.60) !important; }
-body.theme-dark.emerald button.chip,
-body.theme-dark.emerald button.quick-tool-btn,
-body.theme-dark.emerald .foldHead,
-body.theme-dark.emerald .tq-card,
-body.theme-dark.emerald .pin-box,
-body.theme-dark.emerald .cust-suggest,
-body.theme-dark.emerald .voice-hint,
-body.theme-dark.emerald .settings-search,
-body.theme-dark.emerald .share-box { background: linear-gradient(160deg, #0a0a0a, #0a0a0a) !important; }
-body.theme-dark.emerald .bottom-nav,
-body.theme-dark.emerald .nav-bar { background: rgba(10, 10, 10, 0.94) !important; }
-body.theme-dark.emerald table { background: #0a0a0a !important; }
-body.theme-dark.emerald .table-wrap { background: #0a0a0a !important; }
-body.theme-dark.emerald th { background: linear-gradient(180deg, #111111, #0a0a0a) !important; color: #f3dfa6 !important; }
-body.theme-dark.emerald #invTable th { background: linear-gradient(180deg, #111111, #0a0a0a) !important; }
-body.theme-dark.emerald .swipe-strip td { background: #0a0a0a !important; }
-body.theme-dark.emerald .load-bar { background: #0a0a0a !important; }
-body.theme-dark.emerald .today-queue { background: linear-gradient(180deg, #0a0a0a 0%, #0a0a0a 70%) !important; }
-body.theme-dark.emerald section#cloudPanel #cloudStatus,
-body.theme-dark.emerald .cloud-settings-card #cloudPanel #cloudStatus { background: rgba(10, 10, 10, 0.85) !important; }
-body.theme-dark.emerald option { background: #0a0a0a !important; color: #7dffb2 !important; }
-
-/* v5.6.5 (تکمیلی) — کاشی‌های سبز زمردی + بج طلایی */
-body.theme-dark.emerald .ds-cell,
-body.theme-dark.emerald .quick-tool-btn { background: linear-gradient(165deg, #0a0a0a, #0a0a0a) !important; }
-body.theme-dark.emerald button.chip.active { background: linear-gradient(135deg, #f3dfa6, #d8b25e) !important; color: #0a0a0a !important; }
-html body.theme-dark.emerald button:not(.btn-primary):not(.btn-danger):not(.chip.active) { background: rgba(10, 10, 10, 0.85) !important; }
-html body.theme-dark.emerald button.quick-tool-btn { background: linear-gradient(165deg, #0a0a0a, #0a0a0a) !important; }
-
 /* ===== v5.6.4 — اسکنر دوربین + دفتر حساب مشتریان ===== */
 #scanOverlay { position: fixed; inset: 0; z-index: 400; background: #0b0b0c; display: none; flex-direction: column; }
 #scanOverlay.show { display: flex; }
@@ -2922,14 +2874,8 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
     --au2: rgba(255,255,255,.08);
     --au3: rgba(233,205,124,.10);
   }
-  body.theme-dark.emerald {
-    --au1: rgba(233,205,124,.16);
-    --au2: rgba(125,219,169,.15);
-    --au3: rgba(233,205,124,.09);
-  }
-
   /* —— شفق قطبی آرام روی هدر —— */
-  .header, body.theme-dark .header, body.theme-dark.emerald .header {
+  .header, body.theme-dark .header {
     background-image: radial-gradient(46% 70% at 12% 18%, var(--au1), transparent 62%),
       radial-gradient(52% 80% at 88% 12%, var(--au2), transparent 58%),
       radial-gradient(64% 95% at 50% 108%, var(--au3), transparent 66%) !important;
@@ -2940,8 +2886,7 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
   /* v5.7.0 — زمینه‌ی جگری زیر شفق: عنوان طلایی در روز و شب خوانا بماند */
   .header { background-color: #b3261e !important; }
   body.theme-dark .header { background-color: #15181c !important; }
-  body.theme-dark.emerald .header { background-color: #123528 !important; }
-  @keyframes auroraShift {
+    @keyframes auroraShift {
     0%   { background-position: 0% 0%, 100% 0%, 50% 100%; }
     50%  { background-position: 45% 30%, 50% 35%, 25% 75%; }
     100% { background-position: 18% 50%, 15% 60%, 75% 55%; }
@@ -3016,7 +2961,7 @@ body.theme-dark .lg-bal.ok, body.theme-dark .lg-stat b[style*="0a7a4a"] { color:
   @keyframes fadeUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .header, body.theme-dark .header, body.theme-dark.emerald .header { animation: none !important; }
+  .header, body.theme-dark .header { animation: none !important; }
   .tab-content.active { animation: none; }
   .ripple-ink { display: none; }
 }
@@ -3957,6 +3902,96 @@ body.theme-dark button.btn-danger:hover {
   background-color: #4d1010 !important;
   color: #ffffff !important;
 }
+
+/* ============================================================
+   v6.2.0 — طراحی تمیز انبار ستاره، هم‌خانواده با انبار امین
+   دو تم قطعی: روز قرمز و شب مشکی/نئونی قرمز؛ بدون تم زمردی.
+   این بلوک عمداً در انتهای فایل است تا overrideهای قدیمی را خنثی کند.
+   ============================================================ */
+:root {
+  --star-red: #b3261e; --star-red-strong: #b3261e;
+  --star-line: rgba(143,29,44,.16);
+}
+body:not(.theme-dark) {
+  background: linear-gradient(180deg, #f7f8fa 0%, #fff 48%, #f7f8fa 100%) !important;
+  color: #241b1a !important;
+}
+body:not(.theme-dark) .header {
+  background: linear-gradient(135deg, #b3261e 0%, #9d2020 58%, #9d2020 100%) !important;
+  box-shadow: 0 8px 26px rgba(125,24,28,.20) !important;
+}
+body:not(.theme-dark) .card, body:not(.theme-dark) .uni-search-card,
+body:not(.theme-dark) #cloudPanel {
+  background: rgba(255,255,255,.96) !important; border: 1px solid var(--star-line) !important;
+  border-radius: 16px !important; box-shadow: 0 6px 22px rgba(30,20,20,.07) !important;
+}
+body:not(.theme-dark) .card h3 { color: #b3261e !important; }
+body:not(.theme-dark) input, body:not(.theme-dark) select, body:not(.theme-dark) textarea {
+  border-color: rgba(143,29,44,.20) !important; border-radius: 10px !important; background: #fff !important;
+}
+body:not(.theme-dark) .btn-primary, body:not(.theme-dark) button.btn-primary {
+  background: linear-gradient(135deg, #b3261e, #b3261e) !important;
+  box-shadow: 0 4px 12px rgba(143,29,44,.20) !important;
+}
+body:not(.theme-dark) .btn-outline { border-color: #b3261e !important; color: #b3261e !important; }
+body:not(.theme-dark) .bottom-nav, body:not(.theme-dark) .nav-bar {
+  background: rgba(255,255,255,.97) !important; border-top: 1px solid rgba(143,29,44,.16) !important;
+  box-shadow: 0 -5px 18px rgba(30,20,20,.08) !important;
+}
+body:not(.theme-dark) .bottom-nav .nav-btn.active, body:not(.theme-dark) .nav-bar .nav-btn.active { color: #b3261e !important; }
+
+body.theme-dark {
+  --paper: #090a0c; --surface: #111317; --surface-2: #17191e; --bg: #090a0c;
+  --card: #111317; --text: #f4f6f8; --text-2: #d9dde3; --border: rgba(255,255,255,.12);
+  --ink: #f4f6f8; --ink-2: #d9dde3; --muted: #9da4ae; --brand: #ff4b4b;
+  --brand-ink: #ff7777; --gold: #ffb347; --danger: #ff5f5f; --ok: #48e0b0;
+  color-scheme: dark; background: radial-gradient(ellipse 120% 60% at 50% -12%, rgba(255,62,62,.13), transparent 58%), #090a0c !important;
+  color: #f4f6f8 !important;
+}
+body.theme-dark .header {
+  background: radial-gradient(70% 120% at 88% 0%, rgba(30,32,36,.72), transparent 62%), linear-gradient(135deg, #16181d, #090a0c) !important;
+  border-bottom: 1px solid rgba(255,75,75,.28) !important;
+  box-shadow: 0 8px 30px rgba(0,0,0,.42), 0 0 24px rgba(255,55,55,.08) !important;
+}
+body.theme-dark .card, body.theme-dark .uni-search-card, body.theme-dark #cloudPanel, body.theme-dark .modal {
+  background: linear-gradient(145deg, rgba(25,28,34,.97), rgba(14,16,20,.97)) !important;
+  border: 1px solid rgba(255,255,255,.10) !important; border-radius: 16px !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+body.theme-dark .card h3 { color: #ff6b6b !important; }
+body.theme-dark input, body.theme-dark select, body.theme-dark textarea {
+  color: #f4f6f8 !important; background: #0e1014 !important;
+  border: 1px solid rgba(255,75,75,.26) !important; border-radius: 10px !important;
+}
+body.theme-dark input::placeholder, body.theme-dark textarea::placeholder { color: #858d98 !important; }
+body.theme-dark .btn-primary, body.theme-dark button.btn-primary {
+  color: #fff !important; background: linear-gradient(135deg, #d32f2f, #b52a2a) !important;
+  box-shadow: 0 0 18px rgba(255,55,65,.22) !important;
+}
+body.theme-dark .btn-outline { color: #ff7777 !important; border-color: rgba(255,75,75,.58) !important; background: rgba(255,55,55,.045) !important; }
+body.theme-dark .bottom-nav, body.theme-dark .nav-bar {
+  background: rgba(12,14,18,.97) !important; border-top: 1px solid rgba(255,75,75,.25) !important;
+  box-shadow: 0 -8px 24px rgba(0,0,0,.40) !important;
+}
+body.theme-dark .bottom-nav .nav-btn, body.theme-dark .nav-bar .nav-btn { color: #9da4ae !important; }
+body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.active,
+body.theme-dark .bottom-nav .nav-btn.active .nav-ico, body.theme-dark .nav-bar .nav-btn.active .nav-ico {
+  color: #ff5a5a !important; text-shadow: 0 0 12px rgba(255,70,70,.52);
+}
+body.theme-dark table, body.theme-dark .table-wrap { background: #0d0f13 !important; }
+body.theme-dark th { background: linear-gradient(180deg, #242831, #171a20) !important; color: #ffb347 !important; }
+body.theme-dark td { border-color: rgba(255,255,255,.08) !important; }
+body.theme-dark .logo-area img { filter: drop-shadow(0 2px 5px rgba(0,0,0,.65)) drop-shadow(0 0 16px rgba(255,70,70,.28)) !important; }
+.logo-wrap, .logo-area { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.logo-area { padding: 0 !important; }
+.card, .uni-search-card { transition: transform .18s ease, box-shadow .18s ease; }
+.card:focus-within, .uni-search-card:focus-within { box-shadow: 0 10px 26px rgba(0,0,0,.14) !important; }
+@media (max-width: 640px) {
+  .card, .uni-search-card { border-radius: 14px !important; }
+  .header-inner { padding-inline: 12px !important; }
+  .header-title h1 { font-size: 20px !important; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .uni-search-card { transition: none; } }
 
 /* ===== ۸) چیپ و فیلتر: طلایی وقتی فعال ===== */
 body.theme-dark .chip,

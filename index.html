@@ -22,8 +22,8 @@
   <link rel="stylesheet" href="./styles.css?v=6.1.0" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
-:root { --sec-head-bg: #8f1d2c; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #5c1a10; --nav-bg: #fffcf6; --nav-on: #8f1d2c; --bar-bg: #ffffff; --bar-tx: #5c1a10; --bar-on: #8f1d2c; --load-bg: #8f1d2c; --load-tx: #ffffff; --footer-tx: #8a6d5c; --footer-bg: transparent; --footer-size: 12px; }
-body.theme-dark { --sec-head-bg: #481826; --sec-head-tx: #ffe9b8; --card-bg: #451622; --card-tx: #f5ebe6; --nav-tx: #e8cdb6; --nav-bg: #2b0b14; --nav-on: #f2c57d; --bar-bg: #2b0b14; --bar-tx: #e8cdb6; --bar-on: #f2c57d; --load-bg: #481826; --load-tx: #ffe9b8; --footer-tx: #d9b49e; --footer-bg: transparent; }
+:root { --sec-head-bg: #b3261e; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #6b4b48; --nav-bg: #ffffff; --nav-on: #b3261e; --bar-bg: #ffffff; --bar-tx: #6b4b48; --bar-on: #b3261e; --load-bg: #b3261e; --load-tx: #ffffff; --footer-tx: #766b68; --footer-bg: transparent; --footer-size: 12px; }
+body.theme-dark { --sec-head-bg: #1b1e24; --sec-head-tx: #ff7777; --card-bg: #111317; --card-tx: #f4f6f8; --nav-tx: #9da4ae; --nav-bg: #0c0e12; --nav-on: #ff5a5a; --bar-bg: #111317; --bar-tx: #d9dde3; --bar-on: #ff5a5a; --load-bg: #ff4545; --load-tx: #ffffff; --footer-tx: #9da4ae; --footer-bg: transparent; }
 .app-card { background: var(--card-bg) !important; color: var(--card-tx) !important; border: 1px solid rgba(201,162,39,.35); box-shadow: 0 6px 18px rgba(0,0,0,.10); }
 body.theme-dark .app-card { border-color: rgba(233,203,126,.3); }
 .app-card h3 { color: var(--sec-head-tx) !important; background: linear-gradient(90deg, var(--sec-head-bg), rgba(0,0,0,.18)) !important; padding: 9px 12px !important; margin: -14px -14px 10px !important; border-radius: 14px 14px 0 0 !important; border-bottom: 2px solid #c9a227 !important; font-weight: 800 !important; }
@@ -493,7 +493,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
        <div class="card" id="backupStatus"></div>
        <div class="card"><h3>پیام‌ها و صدای برنامه</h3><div style="font-size:11px;color:#5a5a5a;margin-bottom:6px">برای هر کار، متن یا صدای دلخواه خودتان را بگذارید. اگر خالی باشد، پیام پیش‌فرض نشان داده می‌شود.</div><div id="voiceCfgBox"></div></div>
        <div class="card"><h3>لحن برنامه</h3><button id="toneBtn" class="btn btn-outline btn-block" onclick="toggleTone()">لحن دوستانه / رسمی</button><div style="font-size:11px;color:#5a5a5a;margin-top:4px">حالت دوستانه پیام‌ها را گرم‌تر و شاد می‌کند.</div></div>
-       <div class="card"><h3>نمایش</h3><button id="themeBtn" class="btn btn-outline btn-block" onclick="toggleTheme()">حالت شب / روز</button><button id="accentBtn" class="btn btn-outline btn-block" onclick="toggleAccent()" style="margin-top:8px">💚 تم زمردی / عنابی</button><div style="font-size:11px;color:var(--muted);margin-top:4px">تم زمردی در حالت شب فعال است.</div></div>
+       <div class="card"><h3>نمایش</h3><button id="themeBtn" class="btn btn-outline btn-block" onclick="toggleTheme()">حالت شب / روز</button><div style="font-size:11px;color:var(--muted);margin-top:4px">دو حالت نمایش روزِ قرمز و شبِ نئونی در دسترس است.</div></div>
       <div class="card" id="fontColorCard">
         <h3>🔤 فونت و رنگ نوشته‌ها</h3>
         <div style="font-size:11px;color:var(--muted);margin-bottom:8px">همه‌ی تنظیمات فونت و رنگ متن‌ها — برنامه، جدول‌ها، رسید و گزارش‌ها — یک‌جا.</div>
