@@ -54,6 +54,8 @@ async function bootPage(seedState) {
     url: 'http://localhost/',
     virtualConsole: vc,
     beforeParse(window) {
+      // jsdom does not implement browser scrolling; prevent false runtime errors.
+      window.scrollTo = () => {};
       window.HTMLCanvasElement.prototype.getContext = () => ({
         clearRect(){}, fillRect(){}, drawImage(){}, beginPath(){}, moveTo(){}, lineTo(){},
         stroke(){}, fill(){}, measureText(){ return { width: 10 }; }, fillText(){},
@@ -152,6 +154,33 @@ test('حافظه‌ی کاملاً پر: هشدار «ذخیره نشد» می�
   assert.strictEqual(window.document.getElementById('unsavedBanner').style.display, 'none', 'هشدار بعد از ذخیره‌ی موفق برداشته نشد');
   assert.strictEqual(window.localStorage.getItem('setareh_last_save_failed'), null, 'ردِ هشدار پاک نشد');
   window.close();
+});
+
+test('گزارش روزانه ترتیب فارسی/عدد طبیعی را رعایت می‌کند و انتخاب خاموش ذخیره می‌شود', async () => {
+  const data = seed();
+  const specs = [
+    ['طرح ۱۰', 'N10'], ['ی', 'Y-B'], ['ي', 'Y-A'], ['ک', 'K-B'], ['ك', 'K-A'],
+    ['گ', 'G'], ['ژ', 'ZH'], ['چ', 'CH'], ['پ', 'P'], ['طرح ۲', 'N2']
+  ];
+  data.items = specs.map(([name, code], i) => ({
+    id: 'sort-' + i, code, name, size: '60×60', grade: '1', grade2: '1', brand: 'ستاره',
+    stockM2: 10, m2PerCarton: 1.44, valuePerM2: 100
+  }));
+  const { window: w } = await bootPage(data);
+  w.switchTab('daily');
+  const norm = value => String(value).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const readNames = () => [...w.document.querySelectorAll('#dailyTableWrap tbody tr:not(.dsize)')]
+    .map(row => {
+      const text = norm(row.textContent);
+      return specs.map(x => x[0]).find(name => text.includes(norm(name)));
+    });
+  assert.deepStrictEqual(readNames(), ['پ', 'چ', 'ژ', 'طرح ۲', 'طرح ۱۰', 'ك', 'ک', 'گ', 'ي', 'ی']);
+  w.setDailyAlpha(false);
+  assert.strictEqual(w.document.getElementById('dailyAlpha').checked, false);
+  assert.deepStrictEqual(readNames(), specs.map(x => x[0]), 'با خاموش‌کردن گزینه، ترتیب اولیه باید حفظ شود');
+  assert.strictEqual(JSON.parse(w.localStorage.getItem('setareh_v5')).settings.dailyAlpha, false);
+  w.close();
 });
 
 test('صفحه‌بندی و جستجوی همه حواله‌های فعال بدون تغییر داده', async () => {

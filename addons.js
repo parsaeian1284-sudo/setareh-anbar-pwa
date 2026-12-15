@@ -391,9 +391,14 @@
       if ((wb.trips || []).some(t => t.plate && t.plate === probe.plate && t.driver === probe.driver && t.date === probe.date && t.time === probe.time)) { toast('این بارگیری همین الان ثبت شده است'); return false; }
       const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId, checked: true, remainingBefore: p.before, remainingAfter: p.after, reason: p.reason })), sig: '' };
       ovx.remove();
-      openSigPad_((sig, receiverName) => {
+      openSigPad_(sig => {
+        // نام تحویل‌گیرنده واقعاً روی خود بارگیری ذخیره می‌شود
+        // (قبلاً در فرم خوانده می‌شد ولی هیچ‌وقت روی trip نمی‌نشست و
+        // برگه‌ی چاپ «—» نشان می‌داد). اولویت با فیلد فرم است.
         trip.sig = sig;
-        trip.receiver = String(receiverName || '').trim();
+        const recvName = String(receiver || (window.__recvName || '') || '').trim();
+        trip.receiver = recvName;
+        window.__recvName = '';
         wb.trips = wb.trips || [];
         picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
         wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
@@ -2068,21 +2073,29 @@
     return { todayOut: todayOut.length, loadedCartons, closed, openLoad, todayIn, lowN };
   }
 
-  /* ----- Splash: custom M.PARSAEIAN entry screen only ----- */
+  /* ----- Splash ----- */
   function mountSplash() {
     if ($('brandSplash') || sessionStorage.getItem('brandSplashShown') === '1') return;
-    const logo = './setareh-emblem-clear-512.png';
+    const b = brandName();
+    document.documentElement.style.setProperty('--brand-deep', b.deep);
+    document.documentElement.style.setProperty('--brand-mid', b.mid);
+    // نشان شفاف (همان تصویر سرصفحه) تا لوگو بدون کادر و زمینه دیده شود
+    const logo = 'setareh-emblem-clear-512.png';
     const el = document.createElement('div');
     el.id = 'brandSplash';
     el.className = 'brand-splash';
-    el.style.cssText = 'background:#000;flex-direction:column;justify-content:center;align-items:center;padding:0;overflow:hidden;';
-    el.innerHTML = '<div class="bs-logo"><img alt="نشان شفاف ستاره" src="' + logo + '" style="display:block;width:min(88vw,360px);height:auto;max-height:88vh;object-fit:contain;margin:0"></div>';
+    el.innerHTML =
+      '<div class="bs-logo"><img alt="لوگوی انبار ستاره" src="' + (logo || '') + '"></div>' +
+      '<div class="bs-title">' + b.name + '</div>' +
+      '<div class="bs-sub">' + b.sub + '</div>' +
+      '<div class="bs-line"></div>' +
+      '<div class="bs-hint">آماده برای کار امروز</div>';
     document.body.appendChild(el);
     setTimeout(() => {
       el.classList.add('hide');
       sessionStorage.setItem('brandSplashShown', '1');
       setTimeout(() => el.remove(), 600);
-    }, 5000);
+    }, 2200);
   }
 
   /* ----- Status strip ----- */
@@ -3144,5 +3157,92 @@ window.unitToCartons_ = unitToCartons_;
       if (!deferred && !document.getElementById('pwaInstallBtn')) ensureBtn().style.display = 'block';
       else if (!deferred) ensureBtn().style.display = 'block';
     }, 2500);
+  });
+})();
+
+/* --- addon: منوی سه‌خط سربرگ (جایگزین دکمهٔ گوشه/نوار پایین) --- */
+(function () {
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+  }
+  ready(function () {
+    const btn = document.getElementById('navToggle');
+    const nav = document.getElementById('appNav');
+    const backdrop = document.getElementById('navBackdrop');
+    if (!btn || !nav) return;
+
+    function setOpen(open) {
+      nav.classList.toggle('open', open);
+      document.body.classList.toggle('nav-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (backdrop) backdrop.classList.toggle('show', open);
+    }
+    window.toggleAppNav = function () { setOpen(!nav.classList.contains('open')); };
+    window.closeAppNav = function () { setOpen(false); };
+
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.toggleAppNav();
+    });
+    if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+    // انتخاب هر بخش، منو را می‌بندد
+    nav.querySelectorAll('.nav-btn').forEach(function (b) {
+      b.addEventListener('click', function () { setTimeout(function () { setOpen(false); }, 120); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('click', function (e) {
+      if (!nav.classList.contains('open')) return;
+      if (nav.contains(e.target) || btn.contains(e.target)) return;
+      setOpen(false);
+    });
+  });
+})();
+
+/* --- addon: دکمهٔ برگشت سربرگ + کلید برگشتِ گوشی (v6.2.1) --- */
+(function () {
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+  }
+  ready(function () {
+    const back = document.getElementById('navBack');
+    if (!back || typeof window.switchTab !== 'function') return;
+    const stack = [];
+    let fromPop = false;
+    function activeTab() {
+      const el = document.querySelector('.tab-content.active');
+      return el && el.id ? el.id.replace(/^tab-/, '') : 'inventory';
+    }
+    let cur = activeTab();
+    function sync(t) {
+      back.hidden = (t === 'inventory');
+      document.body.classList.toggle('not-home', t !== 'inventory');
+    }
+    const orig = window.switchTab;
+    window.switchTab = function (t) {
+      const prev = cur;
+      const r = orig.apply(this, arguments);
+      if (t !== cur) {
+        if (!fromPop) { stack.push(prev); try { history.pushState({ tab: t }, ''); } catch (e) {} }
+        cur = t;
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
+      sync(t);
+      return r;
+    };
+    function goBack() {
+      const prev = stack.length ? stack.pop() : 'inventory';
+      if (prev === cur) { sync(cur); return; }
+      fromPop = true;
+      try { window.switchTab(prev); } finally { fromPop = false; }
+    }
+    back.addEventListener('click', function () {
+      if (stack.length) { try { history.back(); return; } catch (e) {} }
+      goBack();
+    });
+    window.addEventListener('popstate', function () { if (cur !== 'inventory') goBack(); });
+    sync(cur);
   });
 })();

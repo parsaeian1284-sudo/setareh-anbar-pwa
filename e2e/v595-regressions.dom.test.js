@@ -63,6 +63,8 @@ async function bootPage(seedState, opts) {
     url: 'http://localhost/',
     virtualConsole: vc,
     beforeParse(window) {
+      // jsdom does not implement browser scrolling; prevent false runtime errors.
+      window.scrollTo = () => {};
       window.HTMLCanvasElement.prototype.getContext = () => ({
         clearRect(){}, fillRect(){}, drawImage(){}, beginPath(){}, moveTo(){}, lineTo(){},
         stroke(){}, fill(){}, measureText(){ return { width: 10 }; }, fillText(){},
@@ -442,17 +444,17 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 6.1.0 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 6.2.2 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '6.1.0');
+  assert.strictEqual(pkg.version, '6.2.2');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v6.1.0') !== -1, man.description);
+  assert.ok(man.description.indexOf('v6.2.2') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '6.1.0'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '6.2.2'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v6.1.0') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v6.2.2') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 6.1.0') !== -1, 'برچسب نسخه در صفحه باید 6.1.0 باشد');
+  assert.ok(html.indexOf('نسخه 6.2.2') !== -1, 'برچسب نسخه در صفحه باید 6.2.2 باشد');
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
