@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0d5661" />
+  <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.1.0" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
   <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
-  <link rel="stylesheet" href="./styles.css?v=6.1.2" />
+  <link rel="stylesheet" href="./styles.css?v=6.1.0" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
 :root { --sec-head-bg: #b3261e; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #6b4b48; --nav-bg: #ffffff; --nav-on: #b3261e; --bar-bg: #ffffff; --bar-tx: #6b4b48; --bar-on: #b3261e; --load-bg: #b3261e; --load-tx: #ffffff; --footer-tx: #766b68; --footer-bg: transparent; --footer-size: 12px; }
@@ -48,6 +48,16 @@ body.theme-dark .app-card { border-color: rgba(233,203,126,.3); }
 #themePartsCard input[type=number] { width: 90px; flex: none; }
 #themePartsCard .tp-sec { font-weight: 800; color: var(--sec-head-bg); margin-top: 14px; padding-bottom: 4px; border-bottom: 1px dashed rgba(201,162,39,.65); }
 body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bottom-color: rgba(233,203,126,.4); }
+</style>
+<style id="finalNightReadability">
+body.theme-dark label, body.theme-dark p, body.theme-dark small,
+body.theme-dark .muted, body.theme-dark .app-card .muted,
+body.theme-dark #cloudPanel strong, body.theme-dark #cloudPanel #cloudStatus,
+body.theme-dark #cloudPanel #autoBackupStatus { color: #d9dde3 !important; }
+body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.active {
+  background: linear-gradient(135deg, #ffcf70, #d8b25e) !important;
+  color: #111317 !important; border-radius: 12px !important;
+}
 </style>
 
 <script src="./cloud-config.js" defer></script>
