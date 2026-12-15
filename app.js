@@ -3632,7 +3632,7 @@ const APP_VERSION = '6.1.0';
     function openSigPad_(onOk) {
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
-      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
+      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><label for="spReceiver" style="font-size:12px;margin:4px 0">نام تحویل‌گیرنده (اختیاری)</label><input id="spReceiver" type="text" maxlength="100" placeholder="نام شخص تحویل‌گیرنده" style="width:100%;margin-bottom:8px"><canvas id="spCanvas" style="flex:1;min-height:180px;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
       document.body.appendChild(ov);
       const c = ov.querySelector('#spCanvas'); const r = c.getBoundingClientRect();
       c.width = Math.max(300, Math.round(r.width * 2)); c.height = Math.max(200, Math.round(r.height * 2));
@@ -3643,7 +3643,7 @@ const APP_VERSION = '6.1.0';
       ['pointerup', 'pointerleave'].forEach(ev => c.addEventListener(ev, () => { drawing = false; }));
       ov.querySelector('#spClr').onclick = () => { g.clearRect(0, 0, c.width, c.height); drew = false; };
       ov.querySelector('#spNo').onclick = () => ov.remove();
-      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); ov.remove(); onOk(data); };
+      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); const receiverName = (ov.querySelector('#spReceiver').value || '').trim(); ov.remove(); onOk(data, receiverName); };
     }
     function openTripModal(wbId) {
       const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
@@ -4769,9 +4769,9 @@ const APP_VERSION = '6.1.0';
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
-      document.body.classList.add('manager-authenticated');
+      // دسترسی به پنل فقط پس از تأیید عضویت مدیر/بیننده فعال می‌شود.
       if(!cfg.url || !cfg.anonKey || /PASTE_/.test(cfg.anonKey)){
-        cloudStatus('اتصال ابری تنظیم نشده است؛ برنامه به‌صورت محلی کار می‌کند.',true);
+        cloudStatus('تنظیمات اتصال ابری کامل نیست؛ ورود به برنامه تا تکمیل پیکربندی امکان‌پذیر نیست.',true);
         return false;
       }
       if(!window.supabase){
@@ -4789,10 +4789,18 @@ const APP_VERSION = '6.1.0';
       return true;
     }
     function bootCloud(){
+      // اگر اینترنت نیست، نقش تأییدشده‌ی قبلی همین دستگاه برای ورود محلی کافی است؛
+      // در این حالت نباید بارگذاری کتابخانه‌ی آنلاین مانع باز شدن برنامه شود.
+      if (!navigator.onLine && activateOfflineCachedRole_()) return;
       try { cloudInit(); } catch (e) {}
       const kick = () => {
         const p = (typeof loadHeavyLibs === 'function') ? loadHeavyLibs() : Promise.resolve();
-        Promise.resolve(p).then(() => { try { if (window.supabase) cloudInit(); } catch (e) {} });
+        Promise.resolve(p).then(() => {
+          try {
+            if (window.supabase) cloudInit();
+            else activateOfflineCachedRole_();
+          } catch (e) { activateOfflineCachedRole_(); }
+        }).catch(() => { activateOfflineCachedRole_(); });
       };
       if (document.readyState === 'complete') kick();
       else window.addEventListener('load', kick);
@@ -4842,6 +4850,28 @@ const APP_VERSION = '6.1.0';
         }
       } catch (e) {}
     }
+    function activateOfflineCachedRole_() {
+      const cached = readCachedRole_();
+      if (!cached || !['manager', 'viewer'].includes(cached.role) || !cached.userId) return false;
+      cloudRole = cached.role;
+      cloudUser = { id: cached.userId };
+      const login = document.getElementById('cloudLoginFields');
+      const actions = document.getElementById('cloudActions');
+      if (login) login.style.display = 'none';
+      if (actions) actions.style.display = 'none';
+      if (cached.role === 'manager') {
+        applyRoleUi_('manager');
+      } else {
+        try {
+          const saved = JSON.parse(localStorage.getItem('setareh_public_inventory_v1') || '{}');
+          cloudInventoryRows = Array.isArray(saved.rows) ? saved.rows : [];
+        } catch (e) { cloudInventoryRows = []; }
+        showInventoryOnly();
+        renderCloudInventory();
+      }
+      cloudStatus('اینترنت در دسترس نیست؛ ورود محلی با نقش تأییدشده‌ی قبلی فعال شد. تغییرات روی همین گوشی ذخیره می‌شود و همگام‌سازی پس از اتصال اینترنت انجام خواهد شد.', true);
+      return true;
+    }
     function renderCloudInventory(){
       const body=document.getElementById('viewerInventoryRows');
       if(!body)return;
@@ -4883,6 +4913,8 @@ const APP_VERSION = '6.1.0';
       cloudStatus('در حال بررسی دسترسی این حساب...');
       const {data:{user},error:authError}=await cloudClient.auth.getUser();
       if(authError||!user){
+        const networkFailure = !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(authError && authError.message || ''));
+        if (networkFailure && activateOfflineCachedRole_()) return;
         document.body.classList.remove('manager-authenticated','inventory-viewer-mode');
         document.getElementById('cloudLoginFields').style.display='flex';
         document.getElementById('cloudActions').style.display='none';
@@ -5264,14 +5296,7 @@ const APP_VERSION = '6.1.0';
     // ==================== INIT ====================
     document.getElementById('wbDate').value = todayISO();
     updateWbDateLabel();
-    (function(){
-      const cfg = window.WAREHOUSE_CLOUD_CONFIG || {};
-      const hasKey = typeof cfg.anonKey === 'string' && cfg.anonKey.trim() !== '' && !/PASTE_/.test(cfg.anonKey);
-      if (!hasKey) {
-        document.body.classList.add('manager-authenticated');
-        const p = document.getElementById('cloudPanel'); if (p) p.style.display = 'none';
-      }
-    })();
+    // هیچ حالت محلیِ بدون احراز هویت، پنل مدیریت را باز نمی‌کند.
     loadState();
     // هر تغییری در صفحه (مودال، لیست تازه، رندر مجدد) ارقام را با تنظیم هماهنگ می‌کند
     if (typeof MutationObserver === 'function' && document.body) {
