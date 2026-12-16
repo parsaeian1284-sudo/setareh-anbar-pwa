@@ -1,5 +1,5 @@
 /* ==========================================================================
-   انبار ستاره — v6.2.2 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
+   انبار ستاره — v6.2.4 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
    یک لایهٔ مستقل روی styles.css. @layer باعث می‌شود این فایل
    بر لایه‌های قدیمی (همهٔها و ۵ برابر کردن specificity) غلبه کند،
    بدون اینکه دستی با آن‌ها بجنگیم. چاپ دست‌نخورده می‌ماند (فقط @media screen).
@@ -296,7 +296,7 @@ html body .app-footer, html body .footer { background:transparent !important; co
 }/* @layer ds */ 
 
 /* ==========================================================================
-   v6.2.2 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
+   v6.2.4 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
    منوی سه‌خط. فقط ظاهر؛ منطق و داده دست‌نخورده.
    ========================================================================== */
 @layer ds {
@@ -404,5 +404,91 @@ html body .nav-back svg { width:22px !important; height:22px !important;}
 }
 @media (prefers-reduced-motion: reduce) {
   html body .bottom-nav.open, html body .bottom-nav.open .nav-btn, html body .nav-back { animation:none !important;}
+}
+}
+
+/* ==========================================================================
+   v6.2.3 — تنظیمات مرتب (جدول فونت، کارت‌های یکدست) مثل امین
+   ========================================================================== */
+@layer ds {
+@media screen {
+html body #tab-settings.active { display:flex !important; flex-direction:column !important; gap:12px !important;}
+html body #tab-settings > .settings-group-title { font-size:13px !important; font-weight:800 !important; color:var(--ds-acc) !important; background:color-mix(in srgb,var(--ds-acc) 14%,transparent) !important;
+  border:1px solid color-mix(in srgb,var(--ds-acc) 32%,transparent) !important; border-radius:12px !important; padding:9px 12px !important; margin:14px 0 2px !important;}
+html body #tab-settings > .settings-group-title.settings-hidden { display:none !important;}
+html body #tab-settings > .card { margin:0 !important;}
+html body #tab-settings .settings-card { padding:16px !important;}
+html body #tab-settings :is(.settings-card,.compact-theme-card).fold:not(.open) { padding:0 !important;}
+html body #tab-settings .settings-card h3 { margin:0 0 6px !important;}
+html body #tab-settings .settings-group-note { font-size:11.5px !important; color:var(--ds-muted) !important; margin:0 0 10px !important; line-height:1.7 !important;}
+html body #tab-settings .settings-table-wrap { overflow-x:auto !important; margin:8px 0 12px !important; border:0 !important; background:transparent !important; box-shadow:none !important;}
+html body #tab-settings .settings-table { width:100% !important; min-width:0 !important; border-collapse:separate !important; border-spacing:0 !important;
+  border:1px solid var(--ds-line) !important; border-radius:14px !important; overflow:hidden !important; background:var(--ds-surface-2) !important; table-layout:auto !important;}
+html body #tab-settings .settings-table th, html body #tab-settings .settings-table td {
+  padding:10px 12px !important; border-bottom:1px solid var(--ds-line) !important; text-align:right !important; vertical-align:middle !important; background:transparent !important; font-size:12.5px !important;}
+html body #tab-settings .settings-table tr:last-child td, html body #tab-settings .settings-table tr:last-child th { border-bottom:0 !important;}
+html body #tab-settings .settings-table th { color:var(--ds-acc) !important; background:color-mix(in srgb,var(--ds-acc) 13%,transparent) !important; font-size:12px !important; font-weight:800 !important;}
+html body #tab-settings .settings-table td:first-child { width:42% !important; color:var(--ds-text) !important; font-weight:650 !important;}
+html body #tab-settings .settings-table td:last-child { width:58% !important;}
+html body #tab-settings .settings-table select, html body #tab-settings .settings-table input[type="number"] { margin:0 !important; width:100% !important;}
+html body #tab-settings .settings-table input[type="color"] { width:52px !important; height:36px !important; padding:2px !important; margin:0 !important; min-height:0 !important; border-radius:10px !important;}
+html body #tab-settings .settings-inline { display:flex !important; gap:8px !important; align-items:center !important;}
+html body #tab-settings .settings-inline > * { flex:1 !important; min-width:0 !important;}
+html body #tab-settings .settings-inline input[type="color"] { flex:0 0 52px !important;}
+html body #tab-settings .settings-check { display:flex !important; align-items:center !important; gap:7px !important; margin:0 !important; font-size:12px !important;}
+html body #tab-settings .settings-check input { width:auto !important; min-height:0 !important; margin:0 !important;}
+html body #tab-settings .settings-table, html body #tab-settings .settings-table :is(thead,tbody,tr) { background:transparent !important; background-image:none !important;}
+html body #tab-settings .settings-table :is(select,input[type="number"],input[type="text"]) { background:var(--ds-field) !important; color:var(--ds-text) !important; border:1px solid var(--ds-line-2) !important;}
+html body input[type="checkbox"], html body input[type="radio"] { accent-color:var(--ds-acc) !important;}
+html body.theme-dark input[type="file"] { background:rgba(70,6,10,.30) !important; color:#fff !important; border:1px solid rgba(255,255,255,.26) !important;}
+html body.theme-dark input[type="file"]::file-selector-button { background:rgba(255,255,255,.16) !important; color:#fff !important; border:1px solid rgba(255,255,255,.3) !important; border-radius:9px !important; padding:6px 10px !important; margin-inline-end:8px !important;}
+html body #tab-settings .legacy-settings, html body #tab-settings .legacy-setting { display:none !important;}
+html body #tab-settings .compact-theme-card { padding-bottom:14px !important;}
+@media (max-width:520px) {
+  html body #tab-settings .settings-table td:first-child { width:45% !important;}
+  html body #tab-settings .settings-table td:last-child { width:55% !important;}
+  html body #tab-settings .settings-inline { flex-direction:column !important; align-items:stretch !important;}
+  html body #tab-settings .settings-inline input[type="color"] { align-self:flex-start !important;}
+}
+}
+}
+
+/* ==========================================================================
+   v6.2.4 — هدر بدون کادر: فقط لوگوی شفاف + نام لاتین؛ دکمه‌ها شناور؛ فوتر کوچک
+   ========================================================================== */
+@layer ds {
+@media screen {
+html body .header, html body.theme-dark .header, html body:not(.theme-dark) .header {
+  position:static !important; background:transparent !important; background-image:none !important; border:0 !important; box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important; min-height:0 !important;}
+html body .header-inner { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:10px !important;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 16px 6px !important; background:transparent !important; max-width:100% !important;}
+html body .logo-wrap { flex:0 0 auto !important;}
+html body .logo-area, html body .logo-area:hover { width:auto !important; height:auto !important; background:transparent !important; background-image:none !important;
+  border:0 !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important; overflow:visible !important; transform:none !important;}
+html body .logo-area img { height:56px !important; width:auto !important; max-width:none !important; object-fit:contain !important;
+  filter:drop-shadow(0 1px 1.5px rgba(70,22,10,.55)) drop-shadow(0 0 6px rgba(255,255,255,.18)) !important;}
+html body:not(.theme-dark) .logo-area img { filter:drop-shadow(0 1px 1px rgba(90,40,10,.75)) drop-shadow(0 0 1.5px rgba(90,40,10,.55)) !important;}
+html body .header-title { flex:0 1 auto !important; text-align:start !important; min-width:0 !important;}
+html body .header-title h1.brand-latin { direction:ltr !important; unicode-bidi:isolate !important; text-align:start !important;
+  font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif !important; font-size:14px !important; font-weight:800 !important; letter-spacing:.18em !important;
+  color:var(--ds-text) !important; text-shadow:none !important; margin:0 !important; white-space:nowrap !important;}
+html body .header-title .subtitle-fa { color:var(--ds-muted) !important; font-size:11px !important; margin:1px 0 0 !important;}
+html body .nav-toggle, html body .nav-back { position:fixed !important; top:calc(10px + env(safe-area-inset-top,0px)) !important; z-index:520 !important;
+  width:44px !important; height:44px !important; border-radius:14px !important; color:var(--ds-text) !important;
+  background:var(--ds-glass) !important; background-image:none !important; border:1px solid var(--ds-line-2) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.3) !important; backdrop-filter:blur(14px) saturate(1.3) !important;
+  box-shadow:0 8px 22px rgba(60,6,10,.22) !important;}
+html body .nav-toggle { left:12px !important; right:auto !important; margin:0 !important;}
+html body .nav-back { left:64px !important; right:auto !important; margin:0 !important;}
+html body .nav-toggle span { background:var(--ds-text) !important;}
+html body .app-footer { padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px)) !important; margin:0 !important; min-height:0 !important; text-align:center !important;
+  display:block !important; line-height:1.5 !important;}
+html body .app-footer .ft-line { display:flex !important; justify-content:center !important; align-items:center !important; gap:6px !important; flex-wrap:wrap !important;
+  font-size:10.5px !important; color:var(--ds-muted) !important; margin:0 !important;}
+html body .app-footer .fbrand { font-size:10.5px !important; font-weight:800 !important; color:var(--ds-acc) !important; margin:0 !important;}
+html body .app-footer #appVersionLabel { font-size:10.5px !important; color:var(--ds-muted) !important; margin:0 !important;}
+html body .app-footer #appVersionLabel::before { content:"·"; margin-inline-end:6px; opacity:.6;}
+html body .app-footer .ft-design { font-size:10px !important; color:var(--ds-muted) !important; opacity:.85 !important; margin:0 !important;}
 }
 }

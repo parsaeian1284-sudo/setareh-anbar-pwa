@@ -29,7 +29,9 @@
     const t = $('tab-settings'); if (!t || $('letterCard')) return;
     const card = document.createElement('div'); card.className = 'card'; card.id = 'letterCard';
     card.innerHTML = '<h3>🖼️ سربرگ و لوگو</h3><div style="font-size:11px;color:var(--muted);margin-bottom:6px">رنگ، فونت، لوگو و متن‌های سربرگ اصلی برنامه، جدول‌ها و گزارش‌ها.</div>';
-    const ids = ['setAppHeaderColor','setLetterBg','setLetterColor','setLetterLatin','setLetterSub','setHeaderMain','setHeaderSub','setFootLogo','setFootOpacity','setFootSize','setPrepSig','setStockSig','setTblFam','setTblSize','setTblWeight','setTblColor','setTblHeadWeight','setTblHeadColor','setTblHeadBg'];
+    // فونت برنامه، فونت چاپ و دو رنگ کاربردی در جدول تنظیمات خودشان قرار دارند؛
+    // نباید هنگام ساخت کارت سربرگ از جدول جدا شوند.
+    const ids = ['setLetterLatin','setLetterSub','setHeaderMain','setHeaderSub','setFootLogo','setFootOpacity','setFootSize','setPrepSig','setStockSig'];
     ids.forEach(id => {
       const el = $(id); if (!el) return;
       const wrap = el.closest('label') ? el.closest('label') : el;
@@ -1910,16 +1912,77 @@
 (function () {
   const $ = id => document.getElementById(id);
 
-  const SECTION_ORDER = [
-    'opsPinCard',
-    'sharePublicCard',
-    'letterCard',
-    // then by title keywords
+  /* ترتیب واحد و قطعی کارت‌های تنظیمات — همهٔ کارت‌های پویا (sfx، letter، pin، share، cloud)
+     بعد از ساخته شدن با این لیست مرتب می‌شوند تا صداها و تم‌ها هرگز با بخش‌های دیگر قاطی نشوند. */
+  const SETTINGS_GROUPS = [
+    { title: '🔔 صداها و پیام‌ها', match: [
+        c => c.id === 'sfxCard',
+        c => /پیام‌ها و صدای|پیام و صدا/.test(cardHead_(c)),
+        c => /لحن/.test(cardHead_(c))
+    ]},
+    { title: '🎨 ظاهر و تم', match: [
+        c => /نمایش|ظاهر برنامه/.test(cardHead_(c)),
+        c => c.id === 'fontColorCard',
+        c => c.id === 'themePartsCard',
+        c => c.id === 'letterCard'
+    ]},
+    { title: '🔐 عملیات و امنیت', match: [
+        c => c.id === 'opsPinCard',
+        c => c.id === 'sharePublicCard',
+        c => c.id === 'cloudSettingsCloudCard'
+    ]},
+    { title: '🏭 مشخصات انبار', match: [
+        c => /تنظیمات انبار|مشخصات انبار/.test(cardHead_(c))
+    ]},
+    { title: '💾 داده و پشتیبان', match: [
+        c => c.id === 'backupStatus',
+        c => /پشتیبان و داده/.test(cardHead_(c)),
+        c => /بازبینی/.test(cardHead_(c))
+    ]}
+    // کارت‌های ناشناخته (مثل پابرگ نسخه) آخر می‌مانند
   ];
+
+  function cardHead_(card) {
+    const h = card.querySelector(':scope > h3, :scope > .foldHead');
+    return h ? (h.textContent || '') : '';
+  }
+
+  /* اعمال ترتیب + درج تیتر هر گروه؛ idempotent و بدون دست زدن به شنونده‌ها/ مقادیر فیلدها */
+  function applySettingsGroups(tab) {
+    if (!tab) return;
+    tab.querySelectorAll(':scope > .settings-group-title').forEach(el => el.remove());
+    const ranked = Array.from(tab.querySelectorAll(':scope > .card')).map((card, seq) => {
+      let key = Infinity;
+      search: for (let g = 0; g < SETTINGS_GROUPS.length; g++) {
+        const rules = SETTINGS_GROUPS[g].match;
+        for (let r = 0; r < rules.length; r++) {
+          if (rules[r](card)) { key = g * 100 + r; break search; }
+        }
+      }
+      return { card, key, seq };
+    });
+    ranked.sort((a, b) => (a.key - b.key) || (a.seq - b.seq));
+    let curGroup = -1;
+    ranked.forEach(({ card, key }) => {
+      const g = key === Infinity ? -1 : Math.floor(key / 100);
+      if (g !== curGroup) {
+        if (g >= 0) {
+          const t = document.createElement('div');
+          t.className = 'settings-group-title';
+          t.textContent = SETTINGS_GROUPS[g].title;
+          tab.appendChild(t);
+        }
+        curGroup = g;
+      }
+      tab.appendChild(card);
+    });
+  }
 
   const TITLE_MAP = [
     { test: /قفل عملیات/, title: '🔐 قفل و امنیت', note: 'رمز کوتاه برای حذف و ارسال به سرور' },
     { test: /لینک عمومی/, title: '🔗 لینک عمومی موجودی', note: 'اشتراک فقط‌خواندنی با مهلت' },
+    { test: /فونت برنامه و فونت چاپ/, title: '🔤 فونت و چاپ', note: 'اندازه، نوع فونت و رنگ گزارش' },
+    { test: /ظاهر بخش/, title: '🧩 ظاهر بخش‌ها', note: 'بازگردانی ظاهر استاندارد' },
     { test: /نمایش/, title: '🎨 ظاهر برنامه', note: 'حالت شب و اندازه لمس' },
     { test: /لحن/, title: '💬 لحن پیام‌ها', note: 'دوستانه یا رسمی' },
     { test: /پیام‌ها و صدا/, title: '🔊 پیام و صدا', note: 'متن و صدای رویدادها' },
@@ -1927,6 +1990,7 @@
     { test: /بازبینی اطلاعات/, title: '✅ بازبینی پس از بازیابی', note: 'چک‌لیست سلامت داده' },
     { test: /پشتیبان و داده/, title: '💾 پشتیبان و داده', note: 'دانلود، بازیابی، پاک‌سازی' },
     { test: /تنظیمات انبار/, title: '🏭 مشخصات انبار و چاپ', note: 'مسئول، آدرس، امضا، فونت، حداقل موجودی' },
+    { test: /ورود مدیر|دریافت از سرور|اتصال آنلاین/, title: '☁️ اتصال آنلاین', note: '' },
     { test: /پشتیبان|وضعیت/, title: 'ℹ️ وضعیت پشتیبان', note: '' }
   ];
 
@@ -1970,9 +2034,9 @@
     card.classList.add('fold');
     let h = card.querySelector(':scope > h3');
     if (!h) {
-      // cards without h3 (backup status)
+      // کارت بدون عنوان: پابرگ نسخه vs کارت وضعیت پشتیبان
       h = document.createElement('h3');
-      h.textContent = 'ℹ️ وضعیت پشتیبان';
+      h.textContent = card.id === 'cloudSettingsCloudCard' ? '☁️ اتصال آنلاین' : (/setareh_v5/.test(card.textContent || '') ? 'ℹ️ درباره برنامه' : 'ℹ️ وضعیت پشتیبان');
       card.insertBefore(h, card.firstChild);
     }
     (window.bindFoldHead || (() => {}))(card, h);
@@ -1992,12 +2056,22 @@
         // keep closed when clearing search unless user opened
       }
     });
+    // تیتر گروه فقط وقتی دیده شود که دست‌کم یک کارت گروهش در نتیجه هست
+    let header = null, visible = 0;
+    const flush = () => { if (header) header.classList.toggle('settings-hidden', visible === 0); };
+    Array.from(tab.children).forEach(node => {
+      if (!(node instanceof Element)) return;
+      if (node.classList.contains('settings-group-title')) { flush(); header = node; visible = 0; }
+      else if (header && node.classList.contains('card') && !node.classList.contains('settings-hidden')) visible++;
+    });
+    flush();
   }
 
   function tidySettings() {
     const tab = $('tab-settings');
     if (!tab) return;
     ensureSearch();
+    applySettingsGroups(tab);
     // fold / accordion all cards
     tab.querySelectorAll(':scope > .card').forEach(card => {
       makeAccordion(card);
@@ -2005,9 +2079,7 @@
       // start collapsed
       card.classList.remove('open');
     });
-    // open first useful section lightly: appearance if exists
-    const prefer = [...tab.querySelectorAll(':scope > .card')].find(c => /ظاهر|نمایش/.test(c.textContent || ''));
-    if (prefer) prefer.classList.add('open');
+    // هیچ بخشی خودکار باز نمی‌شود؛ همه جمع می‌مانند تا کاربر خودش باز کند
   }
 
   // override older foldSettings behavior when settings tab opens
@@ -2021,8 +2093,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(tidySettings, 200);
-    // also when settings nav clicked
+    // فقط وقتی کاربر به تب تنظیمات می‌رود مرتب می‌شود — نه با هر بار باز کردن برنامه
     document.querySelectorAll('.nav-btn[data-tab="settings"]').forEach(b => {
       b.addEventListener('click', () => setTimeout(tidySettings, 50));
     });

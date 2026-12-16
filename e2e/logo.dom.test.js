@@ -115,16 +115,17 @@ function pngPixels(file) {
 
 test.after(() => setTimeout(() => process.exit(0), 50));
 
-test('تصویر خوش‌آمد همان نشان شفاف سرصفحه است، نه آیکن مربعی', async () => {
+test('نسخهٔ ۶.۲.۴: لوگوی سربرگ برش‌خورده و لوگوی خوش‌آمد شفاف‌اند', async () => {
   const window = await bootPage();
   const splash = window.document.getElementById('brandSplash');
   assert.ok(splash, 'تصویر خوش‌آمد ساخته نشد');
-  const img = splash.querySelector('.bs-logo img');
-  assert.ok(img, 'لوگوی خوش‌آمد پیدا نشد');
-  const src = img.getAttribute('src') || '';
-  assert.ok(/setareh-emblem-clear-512\.png$/.test(src), 'لوگوی خوش‌آمد آیکن مربعی است: ' + src);
+  const splashImg = splash.querySelector('.bs-logo img');
+  assert.ok(splashImg, 'لوگوی خوش‌آمد پیدا نشد');
+  assert.match(splashImg.getAttribute('src') || '', /setareh-emblem-clear-512\.png$/,
+    'نشان خوش‌آمد باید شفاف بماند');
   const headerImg = window.document.querySelector('.logo-area img').getAttribute('src');
-  assert.ok(/setareh-emblem-clear-512\.png$/.test(headerImg), 'سرصفحه از نشان شفاف استفاده نمی‌کند');
+  assert.strictEqual(headerImg, './setareh-logo-trim.png', 'سربرگ باید از لوگوی برش‌خوردهٔ نسخهٔ جدید استفاده کند');
+  assert.strictEqual(pngColorType('setareh-logo-trim.png'), 6, 'لوگوی برش‌خورده باید کانال شفافیت داشته باشد');
 });
 
 test('نشانِ استفاده‌شده در خوش‌آمد واقعاً شفاف است (کادر ندارد)', async () => {
