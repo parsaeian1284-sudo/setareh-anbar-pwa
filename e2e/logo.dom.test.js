@@ -115,17 +115,18 @@ function pngPixels(file) {
 
 test.after(() => setTimeout(() => process.exit(0), 50));
 
-test('نسخهٔ ۶.۲.۴: لوگوی سربرگ برش‌خورده و لوگوی خوش‌آمد شفاف‌اند', async () => {
+test('نسخهٔ ۶.۲.۵: اسپلش و فوتر از لوگوی برند جدید استفاده می‌کنند', async () => {
   const window = await bootPage();
   const splash = window.document.getElementById('brandSplash');
   assert.ok(splash, 'تصویر خوش‌آمد ساخته نشد');
   const splashImg = splash.querySelector('.bs-logo img');
   assert.ok(splashImg, 'لوگوی خوش‌آمد پیدا نشد');
-  assert.match(splashImg.getAttribute('src') || '', /setareh-emblem-clear-512\.png$/,
-    'نشان خوش‌آمد باید شفاف بماند');
+  assert.strictEqual(splashImg.getAttribute('src'), 'brand-mfs.png', 'اسپلش باید لوگوی جدید را به‌کار ببرد');
+  assert.strictEqual(pngColorType('brand-mfs.png'), 6, 'لوگوی جدید باید کانال شفافیت داشته باشد');
+  assert.ok(window.document.querySelector('.app-footer .ft-logo'), 'لوگوی گروه طراحی در فوتر نیست');
+  assert.strictEqual(window.document.querySelector('.app-footer .ft-logo').getAttribute('src'), './brand-mfs.png');
   const headerImg = window.document.querySelector('.logo-area img').getAttribute('src');
-  assert.strictEqual(headerImg, './setareh-logo-trim.png', 'سربرگ باید از لوگوی برش‌خوردهٔ نسخهٔ جدید استفاده کند');
-  assert.strictEqual(pngColorType('setareh-logo-trim.png'), 6, 'لوگوی برش‌خورده باید کانال شفافیت داشته باشد');
+  assert.strictEqual(headerImg, './setareh-logo-trim.png', 'سربرگ باید از لوگوی برش‌خورده استفاده کند');
 });
 
 test('نشانِ استفاده‌شده در خوش‌آمد واقعاً شفاف است (کادر ندارد)', async () => {

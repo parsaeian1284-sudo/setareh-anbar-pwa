@@ -1,5 +1,5 @@
 /* ==========================================================================
-   انبار ستاره — v6.2.4 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
+   انبار ستاره — v6.2.5 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
    یک لایهٔ مستقل روی styles.css. @layer باعث می‌شود این فایل
    بر لایه‌های قدیمی (همهٔها و ۵ برابر کردن specificity) غلبه کند،
    بدون اینکه دستی با آن‌ها بجنگیم. چاپ دست‌نخورده می‌ماند (فقط @media screen).
@@ -296,7 +296,7 @@ html body .app-footer, html body .footer { background:transparent !important; co
 }/* @layer ds */ 
 
 /* ==========================================================================
-   v6.2.4 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
+   v6.2.5 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
    منوی سه‌خط. فقط ظاهر؛ منطق و داده دست‌نخورده.
    ========================================================================== */
 @layer ds {
@@ -489,6 +489,14 @@ html body .app-footer .ft-line { display:flex !important; justify-content:center
 html body .app-footer .fbrand { font-size:10.5px !important; font-weight:800 !important; color:var(--ds-acc) !important; margin:0 !important;}
 html body .app-footer #appVersionLabel { font-size:10.5px !important; color:var(--ds-muted) !important; margin:0 !important;}
 html body .app-footer #appVersionLabel::before { content:"·"; margin-inline-end:6px; opacity:.6;}
-html body .app-footer .ft-design { font-size:10px !important; color:var(--ds-muted) !important; opacity:.85 !important; margin:0 !important;}
+html body .app-footer .ft-design { display:flex !important; justify-content:center !important; align-items:center !important; gap:8px !important; flex-wrap:wrap !important; font-size:10px !important; color:var(--ds-muted) !important; opacity:.9 !important; margin:0 !important;}
+html body .app-footer .ft-en { direction:ltr !important; unicode-bidi:isolate !important; font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif !important; font-size:9px !important; font-weight:700 !important; letter-spacing:.14em !important;}
+html body .app-footer .ft-en::before { content:none !important;}
 }
 }
+
+@layer ds { @media screen {
+html body .app-footer .ft-design { display:flex !important; align-items:center !important; justify-content:center !important; gap:6px !important; direction:rtl !important;}
+html body .app-footer .ft-logo { height:20px !important; width:auto !important; max-width:none !important; object-fit:contain !important; margin:0 !important;
+  filter:drop-shadow(0 0 4px rgba(255,30,40,.55)) !important; opacity:.95 !important;}
+}}

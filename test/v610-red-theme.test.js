@@ -16,6 +16,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const CSS = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const DESIGN = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 const LOGO_JS = fs.readFileSync(path.join(ROOT, 'logo.js'), 'utf8');
 
@@ -174,25 +175,21 @@ test('متن خطا در تم شب روی سیاه خوانا است', () => {
 });
 
 // ------------------------------------------------------------
-// ۴) هویت بصری تازه: پوسته‌ی روشنِ فیروزه‌ای و سطح‌های خوانا
+// ۴) هویت بصری v6.2.5: زمینهٔ گرادیانی قرمز و رابط شیشه‌ای
 // ------------------------------------------------------------
 
-test('پوستهٔ تازه پس‌زمینه و سطح روشن دارد', () => {
-  const idx = CSS.indexOf('Complete Setareh visual identity refresh');
-  assert.notStrictEqual(idx, -1, 'بلوک هویت بصری تازه پیدا نشد');
-  const block = CSS.slice(idx);
-  assert.match(block, /--bg:\s*#f2f6f5/i);
-  assert.match(block, /--card:\s*#ffffff/i);
-  assert.match(block, /background:\s*#f2f6f5\s*!important/i);
+test('پوستهٔ ۶.۲.۵ تم شب قرمز گرادیانی و تم روز صورتی روشن دارد', () => {
+  assert.match(DESIGN, /linear-gradient\(165deg,#E0414A 0%,#C42B31 42%,#A81F26 100%\)/i);
+  assert.match(DESIGN, /linear-gradient\(180deg,#FBE9E6 0%,#FBF3F1 34%\)/i);
+  assert.match(DESIGN, /--ds-surface:#FFFFFF/i);
+  assert.match(DESIGN, /--ds-acc:#FFD36E/i);
 });
 
-test('هویت بصری تازه سربرگ و ناوبری را یکپارچه بازطراحی می‌کند', () => {
-  const idx = CSS.indexOf('Complete Setareh visual identity refresh');
-  const block = CSS.slice(idx);
-  assert.match(block, /body\.theme-dark #appHeader[\s\S]*?background:\s*#0d5661/i);
-  assert.match(block, /body\.theme-dark \.bottom-nav[\s\S]*?background:\s*rgba\(255, 255, 255, \.97\)/i);
-  assert.match(block, /body\.theme-dark \.nav-btn\.active[\s\S]*?background:\s*#e5f0ef/i);
-  assert.match(block, /body\.theme-dark \.chip\.active[\s\S]*?background:\s*#0d5661/i);
+test('هویت بصری ۶.۲.۵ سربرگ، دکمه‌های شناور و منوی شیشه‌ای دارد', () => {
+  assert.match(DESIGN, /html body \.header, html body\.theme-dark \.header/);
+  assert.match(DESIGN, /html body \.nav-toggle, html body \.nav-back/);
+  assert.match(DESIGN, /html body \.bottom-nav, html body \.nav-bar/);
+  assert.match(DESIGN, /backdrop-filter:blur\(20px\) saturate\(1\.3\)/);
 });
 
 // ------------------------------------------------------------

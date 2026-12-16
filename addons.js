@@ -2151,7 +2151,7 @@
     document.documentElement.style.setProperty('--brand-deep', b.deep);
     document.documentElement.style.setProperty('--brand-mid', b.mid);
     // نشان شفاف (همان تصویر سرصفحه) تا لوگو بدون کادر و زمینه دیده شود
-    const logo = 'setareh-emblem-clear-512.png';
+    const logo = 'brand-mfs.png';
     const el = document.createElement('div');
     el.id = 'brandSplash';
     el.className = 'brand-splash';

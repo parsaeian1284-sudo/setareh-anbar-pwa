@@ -99,7 +99,7 @@ test('صفحه واقعی: app.js و addons.js با هم بالا می‌آین�
   window.close();
 });
 
-test('v6.2.4: لوگوی سربرگ موجود است و تنظیمات در گروه‌های مجزا مرتب می‌شوند', async () => {
+test('v6.2.5: لوگوی سربرگ موجود است و تنظیمات در گروه‌های مجزا مرتب می‌شوند', async () => {
   const { window, errors } = await bootPage(seedWithIncoming(20));
   const logo = window.document.querySelector('#appHeader .logo-area img');
   assert.ok(logo, 'لوگوی سربرگ پیدا نشد');
