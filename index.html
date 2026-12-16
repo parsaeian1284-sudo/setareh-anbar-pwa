@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.1.0" />
+  <meta name="theme-color" content="#C42B31" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.2.5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v6.1.0</title>
+  <title>انبار ستاره یزد · v6.2.5</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -19,11 +19,12 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
   <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
-  <link rel="stylesheet" href="./styles.css?v=6.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=6.2.5" />
+  <link rel="stylesheet" href="./design.css?v=6.2.5" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
-:root { --sec-head-bg: #b3261e; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #6b4b48; --nav-bg: #ffffff; --nav-on: #b3261e; --bar-bg: #ffffff; --bar-tx: #6b4b48; --bar-on: #b3261e; --load-bg: #b3261e; --load-tx: #ffffff; --footer-tx: #766b68; --footer-bg: transparent; --footer-size: 12px; }
-body.theme-dark { --sec-head-bg: #1b1e24; --sec-head-tx: #ff7777; --card-bg: #111317; --card-tx: #f4f6f8; --nav-tx: #9da4ae; --nav-bg: #0c0e12; --nav-on: #ff5a5a; --bar-bg: #111317; --bar-tx: #d9dde3; --bar-on: #ff5a5a; --load-bg: #ff4545; --load-tx: #ffffff; --footer-tx: #9da4ae; --footer-bg: transparent; }
+:root { --sec-head-bg: #8f1d2c; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #5c1a10; --nav-bg: #fffcf6; --nav-on: #8f1d2c; --bar-bg: #ffffff; --bar-tx: #5c1a10; --bar-on: #8f1d2c; --load-bg: #8f1d2c; --load-tx: #ffffff; --footer-tx: #8a6d5c; --footer-bg: transparent; --footer-size: 12px; }
+body.theme-dark { --sec-head-bg: #481826; --sec-head-tx: #ffe9b8; --card-bg: #451622; --card-tx: #f5ebe6; --nav-tx: #e8cdb6; --nav-bg: #2b0b14; --nav-on: #f2c57d; --bar-bg: #2b0b14; --bar-tx: #e8cdb6; --bar-on: #f2c57d; --load-bg: #481826; --load-tx: #ffe9b8; --footer-tx: #d9b49e; --footer-bg: transparent; }
 .app-card { background: var(--card-bg) !important; color: var(--card-tx) !important; border: 1px solid rgba(201,162,39,.35); box-shadow: 0 6px 18px rgba(0,0,0,.10); }
 body.theme-dark .app-card { border-color: rgba(233,203,126,.3); }
 .app-card h3 { color: var(--sec-head-tx) !important; background: linear-gradient(90deg, var(--sec-head-bg), rgba(0,0,0,.18)) !important; padding: 9px 12px !important; margin: -14px -14px 10px !important; border-radius: 14px 14px 0 0 !important; border-bottom: 2px solid #c9a227 !important; font-weight: 800 !important; }
@@ -48,16 +49,6 @@ body.theme-dark .app-card { border-color: rgba(233,203,126,.3); }
 #themePartsCard input[type=number] { width: 90px; flex: none; }
 #themePartsCard .tp-sec { font-weight: 800; color: var(--sec-head-bg); margin-top: 14px; padding-bottom: 4px; border-bottom: 1px dashed rgba(201,162,39,.65); }
 body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bottom-color: rgba(233,203,126,.4); }
-</style>
-<style id="finalNightReadability">
-body.theme-dark label, body.theme-dark p, body.theme-dark small,
-body.theme-dark .muted, body.theme-dark .app-card .muted,
-body.theme-dark #cloudPanel strong, body.theme-dark #cloudPanel #cloudStatus,
-body.theme-dark #cloudPanel #autoBackupStatus { color: #d9dde3 !important; }
-body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.active {
-  background: linear-gradient(135deg, #ffcf70, #d8b25e) !important;
-  color: #111317 !important; border-radius: 12px !important;
-}
 </style>
 
 <script src="./cloud-config.js" defer></script>
@@ -100,29 +91,42 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
 
   <div class="header" id="appHeader">
     <div class="header-inner" id="appHeaderInner">
+      <button class="nav-back" id="navBack" type="button" aria-label="برگشت به صفحهٔ قبل" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="logo-wrap">
-        <div class="logo-area"><img src="./setareh-emblem-clear-512.png" alt="نشان برجسته طلایی ستاره میبد" /></div>
+        <div class="logo-area"><img src="./setareh-logo-trim.png" alt="ستاره میبد" /></div>
       </div>
       <div class="header-title" id="appHeaderTitle">
-        <h1>انبار ستاره یزد</h1>
-        <p class="subtitle-fa">انبار یزد</p>
+        <h1 class="brand-latin">SETAREH TILE</h1>
+        <p class="subtitle-fa">انبار ستاره یزد</p>
       </div>
-      <div style="width:56px"></div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="منوی برنامه" aria-expanded="false" aria-controls="appNav">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </div>
 
   <div class="main" id="main">
     <!-- ========== TAB: موجودی ========== -->
-    <div id="backupBanner" class="backup-banner" style="display:none">
+    <div id="backupBanner" class="ds-banner" style="display:none">
       <div>وقت پشتیبان هفتگی است. اطلاعات فقط روی همین گوشی ذخیره می‌شود.</div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="backupJSON()">پشتیبان بگیر</button><button class="btn btn-outline btn-sm" onclick="hideBackupBanner()">بعداً</button></div>
     </div>
-    <div class="card uni-search-card" id="uniSearchCard">
-      <div style="display:flex;gap:6px"><input id="uniSearch" placeholder="جستجو: کالا، کد، سایز، مشتری، شماره حواله، همکار" oninput="runUniSearch()" style="flex:1" /><button type="button" class="btn btn-outline btn-sm" onclick="openScanner()" title="اسکن بارکد کالا">📷</button><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('uniSearch', runUniSearch)" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div>
+    <div class="ds-search" id="uniSearchCard">
+      <div style="display:flex;gap:6px"><input id="uniSearch" placeholder="جستجو: کالا، کد، سایز، مشتری، شماره حواله، همکار" oninput="runUniSearch()" style="flex:1" /><button type="button" class="btn btn-outline btn-sm" onclick="openScanner()" title="اسکن بارکد کالا"><svg class="ds-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('uniSearch', runUniSearch)"><svg class="ds-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button></div>
       <div id="uniResults" style="margin-top:8px"></div>
     </div>
     <div class="tab-content active" id="tab-inventory">
       <div id="seasonBanner"></div>
+      <nav class="nh" aria-label="کارهای اصلی">
+        <div class="nh-grid">
+          <button type="button" class="nh-tile" data-hue="lime" onclick="switchTab('newwaybill')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nh-t">حواله خروجی</span></button>
+          <button type="button" class="nh-tile" data-hue="green" onclick="switchTab('loading')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h13l3-7H7l-1.5 4"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="15.5" cy="19.5" r="1.5"/><path d="M16 10V6h3"/></svg></span><span class="nh-t">بارگیری</span></button>
+          <button type="button" class="nh-tile" data-hue="cyan" onclick="switchTab('waybills')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg></span><span class="nh-t">حواله‌های ثبت‌شده</span></button>
+          <button type="button" class="nh-tile" data-hue="amber" onclick="var e=document.getElementById('invSearch');if(e){e.scrollIntoView({block:'start'});e.focus({preventScroll:true})}"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span><span class="nh-t">موجودی</span></button>
+        </div>
+        <button type="button" class="nh-row" data-hue="violet" onclick="switchTab('daily')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg></span><span class="nh-t">گزارش روزانه</span><span class="nh-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></span></button>
+      </nav>
+      <details class="nh-more"><summary>ابزارهای بیشتر انبار</summary>
       <div class="card" style="border:2px dashed #f59e0b;background:#fffbeb"><h3>🧭 راهنمای جایگاه</h3><div style="display:flex;gap:6px"><input id="locSearch" placeholder="اسم یا کد کالا را بنویسید" style="flex:1"><button class="btn btn-primary" onclick="showLocationGuide()">بیاب!</button></div><div id="locGuideOut" style="margin-top:8px"></div></div>
       <div class="card"><h3>نقشه جایگاه</h3><div style="font-size:12px;color:var(--muted);margin-bottom:6px">هر کادر یک جایگاه است؛ پررنگ‌تر یعنی متراژ بیشتر.</div><button class="btn btn-outline btn-block" onclick="document.getElementById('locMap').innerHTML=locationMapHtml()">نمایش نقشه جایگاه</button><div id="locMap" style="margin-top:8px"></div></div>
 
@@ -183,6 +187,7 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
         </div>
         <button class="btn btn-primary btn-block" onclick="addManualItem()">افزودن کالا</button>
       </div>
+      </details>
       <div class="card">
         <div class="search-bar">
           <div style="display:flex;gap:6px"><input id="invSearch" placeholder="جستجو: کد، نام، سایز، جایگاه..." oninput="renderInventory()" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput(\'invSearch\', renderInventory)" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div>
@@ -309,10 +314,14 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
           <div><label>فیلتر شرکت</label>
             <select id="dailyBrand" onchange="renderDaily()"><option value="">همه</option></select>
           </div>
-          <div style="display:flex;align-items:flex-end;padding-bottom:10px">
+          <div style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:8px;padding-bottom:10px">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
               <input type="checkbox" id="dailyPageBreak" onchange="renderDaily()" />
               هر سایز در صفحه جدا
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700">
+              <input type="checkbox" id="dailyAlpha" checked onchange="setDailyAlpha(this.checked)" />
+              ترتیب الفبایی (الف تا ی)
             </label>
           </div>
         </div>
@@ -329,26 +338,21 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
 
     <!-- ========== TAB: بیشتر (مغایرت، صندوق، ساعت کار) ========== -->
     <div class="tab-content" id="tab-more">
-      <div class="report-hub card">
-        <div class="report-hub-head">
-          <div><h3>گزارش‌ها و ابزارها</h3><p>ابزارها به ترتیب الفبای فارسی</p></div>
-          <span class="report-hub-mark" aria-hidden="true">▦</span>
+      <div class="card">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="openLedger()" style="border-color:#c9a227;color:#c9a227;font-weight:700">💰 دفتر حساب مشتریان</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('recon')">مغایرت با حسابداری</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('cash')">صندوق انبار</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('shift')">ساعت کار انباردارها</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('book')">دفترچه تلفن</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('import')">وارد کردن حواله از فایل</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('pick')">موجودی طرح‌های انتخابی</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('sizeref')">مشخصات سایزها</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('monthly')">گزارش ماهانه</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('whmap')">نقشه انبار</button>
+          <button class="btn btn-outline btn-sm" onclick="showMore('returns')">برگشتی مشتری</button>
+          <button class="btn btn-outline btn-sm" onclick="printBreakage()">گزارش شکستگی ماه</button>
         </div>
-        <nav class="report-grid" aria-label="گزارش‌ها و ابزارها">
-          <button type="button" class="report-tile" onclick="showMore('returns')"><span class="report-tile-ico" data-tone="red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H5v4M5 11c1.7-3.8 6.4-5.5 10.2-3.8A7 7 0 0 1 19 13.5M15 17h4v-4M19 13c-1.7 3.8-6.4 5.5-10.2 3.8A7 7 0 0 1 5 10.5"/></svg></span><span>برگشتی مشتری</span></button>
-          <button type="button" class="report-tile" onclick="openLedger()"><span class="report-tile-ico" data-tone="gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><span>دفتر حساب مشتریان</span></button>
-          <button type="button" class="report-tile" onclick="showMore('book')"><span class="report-tile-ico" data-tone="violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg></span><span>دفترچه تلفن</span></button>
-          <button type="button" class="report-tile" onclick="showMore('shift')"><span class="report-tile-ico" data-tone="cyan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><span>ساعت کار انباردارها</span></button>
-          <button type="button" class="report-tile" onclick="printBreakage()"><span class="report-tile-ico" data-tone="orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3zM12 9v5M12 17v.5"/></svg></span><span>گزارش شکستگی ماه</span></button>
-          <button type="button" class="report-tile" onclick="showMore('cash')"><span class="report-tile-ico" data-tone="green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2M7 12h10M12 10v4"/></svg></span><span>صندوق انبار</span></button>
-          <button type="button" class="report-tile" onclick="switchTab('daily')"><span class="report-tile-ico" data-tone="violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3"/></svg></span><span>گزارش روزانه</span></button>
-          <button type="button" class="report-tile" onclick="showMore('monthly')"><span class="report-tile-ico" data-tone="red"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/></svg></span><span>گزارش ماهانه</span></button>
-          <button type="button" class="report-tile" onclick="showMore('pick')"><span class="report-tile-ico" data-tone="cyan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="3"/><path d="m16.8 18 1 1 1.8-2"/></svg></span><span>موجودی طرح‌های انتخابی</span></button>
-          <button type="button" class="report-tile" onclick="showMore('sizeref')"><span class="report-tile-ico" data-tone="gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12M5 9h4M5 13h4M11 19v-4M15 19v-4"/></svg></span><span>مشخصات سایزها</span></button>
-          <button type="button" class="report-tile" onclick="showMore('recon')"><span class="report-tile-ico" data-tone="orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10l-2-2M17 17H7l2 2M17 7a6 6 0 0 1 1.5 6M7 17a6 6 0 0 1-1.5-6"/></svg></span><span>مغایرت با حسابداری</span></button>
-          <button type="button" class="report-tile" onclick="showMore('whmap')"><span class="report-tile-ico" data-tone="green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 5-2 6 2 5-2v14l-5 2-6-2-5 2V6zM9 4v14M15 6v14"/></svg></span><span>نقشه انبار</span></button>
-          <button type="button" class="report-tile" onclick="showMore('import')"><span class="report-tile-ico" data-tone="red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg></span><span>وارد کردن حواله از فایل</span></button>
-        </nav>
       </div>
 
       <div id="more-book" class="more-part" style="display:none">
@@ -508,63 +512,36 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
        <div class="card" id="backupStatus"></div>
        <div class="card"><h3>پیام‌ها و صدای برنامه</h3><div style="font-size:11px;color:#5a5a5a;margin-bottom:6px">برای هر کار، متن یا صدای دلخواه خودتان را بگذارید. اگر خالی باشد، پیام پیش‌فرض نشان داده می‌شود.</div><div id="voiceCfgBox"></div></div>
        <div class="card"><h3>لحن برنامه</h3><button id="toneBtn" class="btn btn-outline btn-block" onclick="toggleTone()">لحن دوستانه / رسمی</button><div style="font-size:11px;color:#5a5a5a;margin-top:4px">حالت دوستانه پیام‌ها را گرم‌تر و شاد می‌کند.</div></div>
-       <div class="card"><h3>نمایش</h3><button id="themeBtn" class="btn btn-outline btn-block" onclick="toggleTheme()">حالت شب / روز</button><div style="font-size:11px;color:var(--muted);margin-top:4px">دو حالت نمایش روزِ قرمز و شبِ نئونی در دسترس است.</div></div>
-      <div class="card" id="fontColorCard">
-        <h3>🔤 فونت و رنگ نوشته‌ها</h3>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">همه‌ی تنظیمات فونت و رنگ متن‌ها — برنامه، جدول‌ها، رسید و گزارش‌ها — یک‌جا.</div>
-        <label style="font-weight:700;margin-top:8px">فونت و نوشته‌ها</label>
-        <label>نوع فونت</label><select id="setFontFamily"><option value="Vazirmatn, Tahoma, sans-serif">Vazirmatn (پیش‌فرض)</option><option value="Tahoma, sans-serif">Tahoma</option><option value="Arial, sans-serif">Arial</option><option value="'Times New Roman', serif">Times New Roman</option><option value="Georgia, serif">Georgia</option></select>
-        <label>اندازه فونت (پیکسل)</label><input id="setFontSize" type="number" min="10" max="22" value="14" />
-        <label>رنگ نوشته‌ها</label><input id="setFontColor" type="color" value="#111111" />
-        <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="setFontColorAuto" checked style="width:auto" /> رنگ نوشته‌ها از تم شب/روز پیروی کند (پیشنهاد می‌شود)</label>
-        <label>رنگ نوشته‌های سربرگ اصلی برنامه (بالای صفحه، جدا از بقیه)</label><input id="setAppHeaderColor" type="color" value="#ffffff" />
-        <div style="font-weight:700;margin-top:10px">رنگ‌های موجودی روزانه</div>
-        <label>رنگ نوشته نوار بالای هر شرکت</label><input id="setDBandText" type="color" value="#ffffff" />
-        <label>رنگ زمینه نوار هر سایز</label><input id="setDSizeBg" type="color" value="#fbf1ef" />
-        <label>رنگ نوشته نوار هر سایز</label><input id="setDSizeText" type="color" value="#5c1a10" />
-        <label>رنگ نوشته ردیف عنوان جدول</label><input id="setDHeadText" type="color" value="#ffffff" />
-        <div style="font-weight:700;margin-top:10px">فونت و رنگ جدول‌ها (رسید، موجودی روزانه)</div>
-        <label>نوع فونت جدول</label><select id="setTblFam"><option value="Vazirmatn, Tahoma, sans-serif">Vazirmatn</option><option value="Tahoma, Arial, sans-serif">Tahoma</option><option value="Arial, sans-serif">Arial</option><option value="'Times New Roman', serif">Times New Roman</option><option value="'Courier New', monospace">Courier New</option></select>
-        <label>اندازه فونت جدول (پیکسل)</label><input id="setTblSize" type="number" min="8" max="20" step="0.5" value="11.5" />
-        <label>ضخامت نوشته جدول</label><select id="setTblWeight"><option value="300">کم‌رنگ</option><option value="400">معمولی</option><option value="600">نیمه‌پررنگ</option><option value="700">پررنگ</option></select>
-        <label>رنگ نوشته جدول</label><input id="setTblColor" type="color" value="#111111" />
-        <label>ضخامت نوشته ردیف عنوان</label><select id="setTblHeadWeight"><option value="400">معمولی</option><option value="700" selected>پررنگ</option></select>
-        <label>رنگ نوشته ردیف عنوان</label><input id="setTblHeadColor" type="color" value="#ffffff" />
-        <label>رنگ زمینه ردیف عنوان</label><input id="setTblHeadBg" type="color" value="#9b3a2c" />
-        <div style="font-weight:700;margin-top:10px">رنگ‌های گزارش و سربرگ</div><label>رنگ زمینه ردیف سایز (نوار هر سایز)</label><input id="setSizeRowBg" type="color" value="#f3dcd6" /><label>رنگ نوشته ردیف سایز</label><input id="setSizeRowTx" type="color" value="#5c1a10" /><label>رنگ زمینه کادر سربرگ</label><input id="setLetterBg" type="color" value="#7d2519" />
-        <div style="font-weight:700;margin-top:10px">رنگ سربرگ‌ها (جدا از رنگ برنامه)</div><label>رنگ نوشته‌های سربرگ (بالای گزارش‌ها و رسیدها)</label><input id="setLetterColor" type="color" value="#e9c46a" />
-        <label>رنگ نوشته توضیحات زیر حواله</label><input id="setNoteColor" type="color" value="#111111" />
-        <label>رنگ زمینه کادر توضیحات</label><input id="setNoteBg" type="color" value="#ffffff" />
-        <label>رنگ نوشته‌های تاریخ و ساعت موجودی روزانه</label><input id="setDailyColor" type="color" value="#e9c46a" />
-        <button class="btn btn-outline btn-block" onclick="saveFontSettings()">اعمال فونت</button>
+       <div class="card"><h3>نمایش</h3><button id="themeBtn" class="btn btn-outline btn-block" onclick="toggleTheme()">حالت شب / روز</button><button id="accentBtn" class="btn btn-outline btn-block" onclick="toggleAccent()" style="margin-top:8px">💚 تم زمردی / عنابی</button><div style="font-size:11px;color:var(--muted);margin-top:4px">تم زمردی در حالت شب فعال است.</div></div>
+      <div class="card settings-card" id="fontColorCard">
+        <h3>فونت برنامه و فونت چاپ</h3>
+        <p class="settings-group-note">تنظیمات خوانایی در یک جدول جمع شده‌اند. رنگ‌های متعدد بخش‌ها حذف شده و ظاهر برنامه از تم اصلی پیروی می‌کند.</p>
+        <div class="settings-table-wrap"><table class="settings-table"><tbody>
+          <tr><th colspan="2">نمایش داخل برنامه</th></tr>
+          <tr><td>نوع فونت برنامه</td><td><select id="setFontFamily"><option value="Vazirmatn, Tahoma, sans-serif">Vazirmatn (پیشنهاد)</option><option value="Tahoma, sans-serif">Tahoma</option><option value="Arial, sans-serif">Arial</option><option value="'Times New Roman', serif">Times New Roman</option><option value="Georgia, serif">Georgia</option></select></td></tr>
+          <tr><td>اندازه فونت</td><td><input id="setFontSize" type="number" min="10" max="22" value="14" /></td></tr>
+          <tr><td>رنگ نوشته</td><td><label class="settings-check"><input type="checkbox" id="setFontColorAuto" checked /> پیروی از تم شب و روز</label><input id="setFontColor" type="color" value="#111111" class="legacy-setting" /></td></tr>
+          <tr><th colspan="2">فونت جدول‌ها، رسید و گزارش چاپی</th></tr>
+          <tr><td>نوع فونت چاپ</td><td><select id="setTblFam"><option value="Vazirmatn, Tahoma, sans-serif">Vazirmatn (پیشنهاد)</option><option value="Tahoma, Arial, sans-serif">Tahoma</option><option value="Arial, sans-serif">Arial</option><option value="'Times New Roman', serif">Times New Roman</option><option value="'Courier New', monospace">Courier New</option></select></td></tr>
+          <tr><td>اندازه و ضخامت جدول</td><td><div class="settings-inline"><input id="setTblSize" type="number" min="8" max="20" step="0.5" value="11.5" /><select id="setTblWeight"><option value="300">کم‌رنگ</option><option value="400">معمولی</option><option value="600">نیمه‌پررنگ</option><option value="700">پررنگ</option></select></div></td></tr>
+          <tr><td>عنوان جدول</td><td><div class="settings-inline"><select id="setTblHeadWeight"><option value="400">معمولی</option><option value="700" selected>پررنگ</option></select><input id="setTblHeadBg" type="color" value="#9b3a2c" title="رنگ زمینه عنوان جدول" /></div></td></tr>
+          <tr><th colspan="2">دو رنگ کاربردی گزارش</th></tr>
+          <tr><td>رنگ عنوان سربرگ گزارش</td><td><input id="setLetterColor" type="color" value="#e9c46a" /></td></tr>
+          <tr><td>رنگ عنوان بالای برنامه</td><td><input id="setAppHeaderColor" type="color" value="#ffffff" /></td></tr>
+        </tbody></table></div>
+        <div class="legacy-settings" style="display:none !important" aria-hidden="true">
+          <input id="setDBandText" type="color" value="#ffffff" /><input id="setDSizeBg" type="color" value="#fbf1ef" /><input id="setDSizeText" type="color" value="#5c1a10" /><input id="setDHeadText" type="color" value="#ffffff" /><input id="setTblColor" type="color" value="#111111" /><input id="setTblHeadColor" type="color" value="#ffffff" /><input id="setSizeRowBg" type="color" value="#f3dcd6" /><input id="setSizeRowTx" type="color" value="#5c1a10" /><input id="setLetterBg" type="color" value="#7d2519" /><input id="setNoteColor" type="color" value="#111111" /><input id="setNoteBg" type="color" value="#ffffff" /><input id="setDailyColor" type="color" value="#e9c46a" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveFontSettings()">ذخیره فونت و تنظیمات چاپ</button>
       </div>
 
-       
-      <div class="card" id="themePartsCard">
-        <h3>🎨 رنگ و فونت بخش‌های برنامه</h3>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">رنگ هر بخش از این‌ها خوانده می‌شود و روی حالت شب و روز اعمال می‌شود. هر خانه را بزنید و رنگ دلخواه بگذارید.</div>
-        <div class="tp-sec">سربرگ‌ها و عنوان بخش‌ها</div>
-        <label>رنگ زمینه عنوان بخش‌ها (سربرگ)</label><input id="secHeadBg" type="color" value="#8f1d2c" />
-        <label>رنگ نوشته عنوان بخش‌ها</label><input id="secHeadTx" type="color" value="#ffffff" />
-        <div class="tp-sec">کارت‌ها و جداول هر بخش</div>
-        <label>رنگ زمینه کارت‌ها (بدنه بخش‌ها)</label><input id="cardBg" type="color" value="#ffffff" />
-        <label>رنگ نوشته کارت‌ها</label><input id="cardTx" type="color" value="#33201a" />
-        <div class="tp-sec">نوار پایین (منوی برنامه)</div>
-        <label>رنگ زمینه نوار منو</label><input id="navBg" type="color" value="#fffcf6" />
-        <label>رنگ نوشته منوی غیرفعال</label><input id="navTx" type="color" value="#5c1a10" />
-        <label>رنگ منوی فعال</label><input id="navOn" type="color" value="#8f1d2c" />
-        <div class="tp-sec">نوار بارگیری مانده و پشتیبان‌گیری</div>
-        <label>رنگ زمینه نوار</label><input id="barBg" type="color" value="#ffffff" />
-        <label>رنگ نوشته نوار</label><input id="barTx" type="color" value="#5c1a10" />
-        <label>رنگ رنگ‌پررنگ نوار</label><input id="barOn" type="color" value="#8f1d2c" />
-        <label>رنگ زمینه پر تیک بارگیری</label><input id="loadBg" type="color" value="#8f1d2c" />
-        <label>رنگ نوشته تیک بارگیری</label><input id="loadTx" type="color" value="#ffffff" />
-        <div class="tp-sec">فوتر داخلی برنامه</div>
-        <label>رنگ نوشته فوتر</label><input id="footTx" type="color" value="#8a6d5c" />
-        <label>رنگ زمینه فوتر</label><input id="footBg" type="color" value="#f4ead9" />
-        <label>اندازه فونت فوتر (پیکسل)</label><input id="footSz" type="number" min="9" max="20" value="12" />
-        <button class="btn btn-primary btn-block" onclick="saveThemeParts()" style="margin-top:10px">اعمال رنگ‌های بخش‌ها</button>
-        <button class="btn btn-outline btn-block" onclick="resetThemeParts()" style="margin-top:6px">بازگشت به رنگ‌های پیش‌فرض</button>
+      <div class="card settings-card compact-theme-card" id="themePartsCard">
+        <h3>ظاهر بخش‌ها</h3>
+        <p class="settings-group-note">رنگ کارت‌ها، منو، نوارها و فوتر از پالت اصلی برنامه می‌آید تا ظاهر یکدست بماند. تنظیمات رنگی قدیمی برای سازگاری نگه داشته شده‌اند اما در این صفحه نمایش داده نمی‌شوند.</p>
+        <button class="btn btn-outline btn-block" onclick="resetThemeParts()">بازگردانی ظاهر استاندارد</button>
+        <div class="legacy-settings" style="display:none !important" aria-hidden="true">
+          <input id="secHeadBg" type="color" value="#8f1d2c" /><input id="secHeadTx" type="color" value="#ffffff" /><input id="cardBg" type="color" value="#ffffff" /><input id="cardTx" type="color" value="#33201a" /><input id="navBg" type="color" value="#fffcf6" /><input id="navTx" type="color" value="#5c1a10" /><input id="navOn" type="color" value="#8f1d2c" /><input id="barBg" type="color" value="#ffffff" /><input id="barTx" type="color" value="#5c1a10" /><input id="barOn" type="color" value="#8f1d2c" /><input id="loadBg" type="color" value="#8f1d2c" /><input id="loadTx" type="color" value="#ffffff" /><input id="footTx" type="color" value="#8a6d5c" /><input id="footBg" type="color" value="#f4ead9" /><input id="footSz" type="number" value="12" />
+        </div>
       </div>
 
       <div class="card" id="reviewCard" style="border:2px solid #c9a227">
@@ -662,9 +639,10 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
   
     <!-- فوتر داخلی برنامه -->
     <footer class="app-footer" id="appFooter">
-      <div class="fbrand">✦ ستاره میبد ✦</div>
-      <div id="appVersionLabel">مدیریت انبار کاشی — نسخه 6.1.0</div>
+      <div class="ft-line"><span class="fbrand">✦ ستاره میبد</span><span id="appVersionLabel">نسخه 6.2.5 · ۲۵ آذر ۱۴۰۵</span></div>
+      <div class="ft-design"><img class="ft-logo" src="./brand-mfs.png" alt="" /><span class="ft-fa">گروه طراحی اِمپارس</span><span class="ft-en">EMPARS — STUDIO DESIGN</span></div>
     </footer>
+<div class="nav-backdrop" id="navBackdrop"></div>
 <nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span>
@@ -770,8 +748,8 @@ body.theme-dark .bottom-nav .nav-btn.active, body.theme-dark .nav-bar .nav-btn.a
   <script src="./lib/health.js" defer></script>
   <script src="./lib/errors.js" defer></script>
   <script src="./lib/waybill-lines.js" defer></script>
-  <script src="./app.js?v=6.1.0" defer></script>
-  <script src="./addons.js?v=6.1.1" defer></script>
+  <script src="./app.js?v=6.2.5" defer></script>
+  <script src="./addons.js?v=6.2.5" defer></script>
   <script src="./scanner.js" defer></script>
   <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>

@@ -29,7 +29,9 @@
     const t = $('tab-settings'); if (!t || $('letterCard')) return;
     const card = document.createElement('div'); card.className = 'card'; card.id = 'letterCard';
     card.innerHTML = '<h3>🖼️ سربرگ و لوگو</h3><div style="font-size:11px;color:var(--muted);margin-bottom:6px">رنگ، فونت، لوگو و متن‌های سربرگ اصلی برنامه، جدول‌ها و گزارش‌ها.</div>';
-    const ids = ['setAppHeaderColor','setLetterBg','setLetterColor','setLetterLatin','setLetterSub','setHeaderMain','setHeaderSub','setFootLogo','setFootOpacity','setFootSize','setPrepSig','setStockSig','setTblFam','setTblSize','setTblWeight','setTblColor','setTblHeadWeight','setTblHeadColor','setTblHeadBg'];
+    // فونت برنامه، فونت چاپ و دو رنگ کاربردی در جدول تنظیمات خودشان قرار دارند؛
+    // نباید هنگام ساخت کارت سربرگ از جدول جدا شوند.
+    const ids = ['setLetterLatin','setLetterSub','setHeaderMain','setHeaderSub','setFootLogo','setFootOpacity','setFootSize','setPrepSig','setStockSig'];
     ids.forEach(id => {
       const el = $(id); if (!el) return;
       const wrap = el.closest('label') ? el.closest('label') : el;
@@ -391,9 +393,14 @@
       if ((wb.trips || []).some(t => t.plate && t.plate === probe.plate && t.driver === probe.driver && t.date === probe.date && t.time === probe.time)) { toast('این بارگیری همین الان ثبت شده است'); return false; }
       const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId, checked: true, remainingBefore: p.before, remainingAfter: p.after, reason: p.reason })), sig: '' };
       ovx.remove();
-      openSigPad_((sig, receiverName) => {
+      openSigPad_(sig => {
+        // نام تحویل‌گیرنده واقعاً روی خود بارگیری ذخیره می‌شود
+        // (قبلاً در فرم خوانده می‌شد ولی هیچ‌وقت روی trip نمی‌نشست و
+        // برگه‌ی چاپ «—» نشان می‌داد). اولویت با فیلد فرم است.
         trip.sig = sig;
-        trip.receiver = String(receiverName || '').trim();
+        const recvName = String(receiver || (window.__recvName || '') || '').trim();
+        trip.receiver = recvName;
+        window.__recvName = '';
         wb.trips = wb.trips || [];
         picks.forEach(p => { wb.items[p.idx].loaded = (Number(wb.items[p.idx].loaded) || 0) + p.n; });
         wb.trips.push(trip); saveState(); renderAll(); toast('بارگیری ثبت شد؛ خوشه خو 🚚');
@@ -1905,16 +1912,77 @@
 (function () {
   const $ = id => document.getElementById(id);
 
-  const SECTION_ORDER = [
-    'opsPinCard',
-    'sharePublicCard',
-    'letterCard',
-    // then by title keywords
+  /* ترتیب واحد و قطعی کارت‌های تنظیمات — همهٔ کارت‌های پویا (sfx، letter، pin، share، cloud)
+     بعد از ساخته شدن با این لیست مرتب می‌شوند تا صداها و تم‌ها هرگز با بخش‌های دیگر قاطی نشوند. */
+  const SETTINGS_GROUPS = [
+    { title: '🔔 صداها و پیام‌ها', match: [
+        c => c.id === 'sfxCard',
+        c => /پیام‌ها و صدای|پیام و صدا/.test(cardHead_(c)),
+        c => /لحن/.test(cardHead_(c))
+    ]},
+    { title: '🎨 ظاهر و تم', match: [
+        c => /نمایش|ظاهر برنامه/.test(cardHead_(c)),
+        c => c.id === 'fontColorCard',
+        c => c.id === 'themePartsCard',
+        c => c.id === 'letterCard'
+    ]},
+    { title: '🔐 عملیات و امنیت', match: [
+        c => c.id === 'opsPinCard',
+        c => c.id === 'sharePublicCard',
+        c => c.id === 'cloudSettingsCloudCard'
+    ]},
+    { title: '🏭 مشخصات انبار', match: [
+        c => /تنظیمات انبار|مشخصات انبار/.test(cardHead_(c))
+    ]},
+    { title: '💾 داده و پشتیبان', match: [
+        c => c.id === 'backupStatus',
+        c => /پشتیبان و داده/.test(cardHead_(c)),
+        c => /بازبینی/.test(cardHead_(c))
+    ]}
+    // کارت‌های ناشناخته (مثل پابرگ نسخه) آخر می‌مانند
   ];
+
+  function cardHead_(card) {
+    const h = card.querySelector(':scope > h3, :scope > .foldHead');
+    return h ? (h.textContent || '') : '';
+  }
+
+  /* اعمال ترتیب + درج تیتر هر گروه؛ idempotent و بدون دست زدن به شنونده‌ها/ مقادیر فیلدها */
+  function applySettingsGroups(tab) {
+    if (!tab) return;
+    tab.querySelectorAll(':scope > .settings-group-title').forEach(el => el.remove());
+    const ranked = Array.from(tab.querySelectorAll(':scope > .card')).map((card, seq) => {
+      let key = Infinity;
+      search: for (let g = 0; g < SETTINGS_GROUPS.length; g++) {
+        const rules = SETTINGS_GROUPS[g].match;
+        for (let r = 0; r < rules.length; r++) {
+          if (rules[r](card)) { key = g * 100 + r; break search; }
+        }
+      }
+      return { card, key, seq };
+    });
+    ranked.sort((a, b) => (a.key - b.key) || (a.seq - b.seq));
+    let curGroup = -1;
+    ranked.forEach(({ card, key }) => {
+      const g = key === Infinity ? -1 : Math.floor(key / 100);
+      if (g !== curGroup) {
+        if (g >= 0) {
+          const t = document.createElement('div');
+          t.className = 'settings-group-title';
+          t.textContent = SETTINGS_GROUPS[g].title;
+          tab.appendChild(t);
+        }
+        curGroup = g;
+      }
+      tab.appendChild(card);
+    });
+  }
 
   const TITLE_MAP = [
     { test: /قفل عملیات/, title: '🔐 قفل و امنیت', note: 'رمز کوتاه برای حذف و ارسال به سرور' },
     { test: /لینک عمومی/, title: '🔗 لینک عمومی موجودی', note: 'اشتراک فقط‌خواندنی با مهلت' },
+    { test: /فونت برنامه و فونت چاپ/, title: '🔤 فونت و چاپ', note: 'اندازه، نوع فونت و رنگ گزارش' },
+    { test: /ظاهر بخش/, title: '🧩 ظاهر بخش‌ها', note: 'بازگردانی ظاهر استاندارد' },
     { test: /نمایش/, title: '🎨 ظاهر برنامه', note: 'حالت شب و اندازه لمس' },
     { test: /لحن/, title: '💬 لحن پیام‌ها', note: 'دوستانه یا رسمی' },
     { test: /پیام‌ها و صدا/, title: '🔊 پیام و صدا', note: 'متن و صدای رویدادها' },
@@ -1922,6 +1990,7 @@
     { test: /بازبینی اطلاعات/, title: '✅ بازبینی پس از بازیابی', note: 'چک‌لیست سلامت داده' },
     { test: /پشتیبان و داده/, title: '💾 پشتیبان و داده', note: 'دانلود، بازیابی، پاک‌سازی' },
     { test: /تنظیمات انبار/, title: '🏭 مشخصات انبار و چاپ', note: 'مسئول، آدرس، امضا، فونت، حداقل موجودی' },
+    { test: /ورود مدیر|دریافت از سرور|اتصال آنلاین/, title: '☁️ اتصال آنلاین', note: '' },
     { test: /پشتیبان|وضعیت/, title: 'ℹ️ وضعیت پشتیبان', note: '' }
   ];
 
@@ -1965,9 +2034,9 @@
     card.classList.add('fold');
     let h = card.querySelector(':scope > h3');
     if (!h) {
-      // cards without h3 (backup status)
+      // کارت بدون عنوان: پابرگ نسخه vs کارت وضعیت پشتیبان
       h = document.createElement('h3');
-      h.textContent = 'ℹ️ وضعیت پشتیبان';
+      h.textContent = card.id === 'cloudSettingsCloudCard' ? '☁️ اتصال آنلاین' : (/setareh_v5/.test(card.textContent || '') ? 'ℹ️ درباره برنامه' : 'ℹ️ وضعیت پشتیبان');
       card.insertBefore(h, card.firstChild);
     }
     (window.bindFoldHead || (() => {}))(card, h);
@@ -1987,12 +2056,22 @@
         // keep closed when clearing search unless user opened
       }
     });
+    // تیتر گروه فقط وقتی دیده شود که دست‌کم یک کارت گروهش در نتیجه هست
+    let header = null, visible = 0;
+    const flush = () => { if (header) header.classList.toggle('settings-hidden', visible === 0); };
+    Array.from(tab.children).forEach(node => {
+      if (!(node instanceof Element)) return;
+      if (node.classList.contains('settings-group-title')) { flush(); header = node; visible = 0; }
+      else if (header && node.classList.contains('card') && !node.classList.contains('settings-hidden')) visible++;
+    });
+    flush();
   }
 
   function tidySettings() {
     const tab = $('tab-settings');
     if (!tab) return;
     ensureSearch();
+    applySettingsGroups(tab);
     // fold / accordion all cards
     tab.querySelectorAll(':scope > .card').forEach(card => {
       makeAccordion(card);
@@ -2000,9 +2079,7 @@
       // start collapsed
       card.classList.remove('open');
     });
-    // open first useful section lightly: appearance if exists
-    const prefer = [...tab.querySelectorAll(':scope > .card')].find(c => /ظاهر|نمایش/.test(c.textContent || ''));
-    if (prefer) prefer.classList.add('open');
+    // هیچ بخشی خودکار باز نمی‌شود؛ همه جمع می‌مانند تا کاربر خودش باز کند
   }
 
   // override older foldSettings behavior when settings tab opens
@@ -2016,8 +2093,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(tidySettings, 200);
-    // also when settings nav clicked
+    // فقط وقتی کاربر به تب تنظیمات می‌رود مرتب می‌شود — نه با هر بار باز کردن برنامه
     document.querySelectorAll('.nav-btn[data-tab="settings"]').forEach(b => {
       b.addEventListener('click', () => setTimeout(tidySettings, 50));
     });
@@ -2068,21 +2144,29 @@
     return { todayOut: todayOut.length, loadedCartons, closed, openLoad, todayIn, lowN };
   }
 
-  /* ----- Splash: custom M.PARSAEIAN entry screen only ----- */
+  /* ----- Splash ----- */
   function mountSplash() {
     if ($('brandSplash') || sessionStorage.getItem('brandSplashShown') === '1') return;
-    const logo = './setareh-emblem-clear-512.png';
+    const b = brandName();
+    document.documentElement.style.setProperty('--brand-deep', b.deep);
+    document.documentElement.style.setProperty('--brand-mid', b.mid);
+    // نشان شفاف (همان تصویر سرصفحه) تا لوگو بدون کادر و زمینه دیده شود
+    const logo = 'brand-mfs.png';
     const el = document.createElement('div');
     el.id = 'brandSplash';
     el.className = 'brand-splash';
-    el.style.cssText = 'background:#000;flex-direction:column;justify-content:center;align-items:center;padding:0;overflow:hidden;';
-    el.innerHTML = '<div class="bs-logo"><img alt="نشان شفاف ستاره" src="' + logo + '" style="display:block;width:min(88vw,360px);height:auto;max-height:88vh;object-fit:contain;margin:0"></div>';
+    el.innerHTML =
+      '<div class="bs-logo"><img alt="لوگوی انبار ستاره" src="' + (logo || '') + '"></div>' +
+      '<div class="bs-title">' + b.name + '</div>' +
+      '<div class="bs-sub">' + b.sub + '</div>' +
+      '<div class="bs-line"></div>' +
+      '<div class="bs-hint">آماده برای کار امروز</div>';
     document.body.appendChild(el);
     setTimeout(() => {
       el.classList.add('hide');
       sessionStorage.setItem('brandSplashShown', '1');
       setTimeout(() => el.remove(), 600);
-    }, 5000);
+    }, 2200);
   }
 
   /* ----- Status strip ----- */
@@ -3144,5 +3228,92 @@ window.unitToCartons_ = unitToCartons_;
       if (!deferred && !document.getElementById('pwaInstallBtn')) ensureBtn().style.display = 'block';
       else if (!deferred) ensureBtn().style.display = 'block';
     }, 2500);
+  });
+})();
+
+/* --- addon: منوی سه‌خط سربرگ (جایگزین دکمهٔ گوشه/نوار پایین) --- */
+(function () {
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+  }
+  ready(function () {
+    const btn = document.getElementById('navToggle');
+    const nav = document.getElementById('appNav');
+    const backdrop = document.getElementById('navBackdrop');
+    if (!btn || !nav) return;
+
+    function setOpen(open) {
+      nav.classList.toggle('open', open);
+      document.body.classList.toggle('nav-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (backdrop) backdrop.classList.toggle('show', open);
+    }
+    window.toggleAppNav = function () { setOpen(!nav.classList.contains('open')); };
+    window.closeAppNav = function () { setOpen(false); };
+
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.toggleAppNav();
+    });
+    if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+    // انتخاب هر بخش، منو را می‌بندد
+    nav.querySelectorAll('.nav-btn').forEach(function (b) {
+      b.addEventListener('click', function () { setTimeout(function () { setOpen(false); }, 120); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('click', function (e) {
+      if (!nav.classList.contains('open')) return;
+      if (nav.contains(e.target) || btn.contains(e.target)) return;
+      setOpen(false);
+    });
+  });
+})();
+
+/* --- addon: دکمهٔ برگشت سربرگ + کلید برگشتِ گوشی (v6.2.1) --- */
+(function () {
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+  }
+  ready(function () {
+    const back = document.getElementById('navBack');
+    if (!back || typeof window.switchTab !== 'function') return;
+    const stack = [];
+    let fromPop = false;
+    function activeTab() {
+      const el = document.querySelector('.tab-content.active');
+      return el && el.id ? el.id.replace(/^tab-/, '') : 'inventory';
+    }
+    let cur = activeTab();
+    function sync(t) {
+      back.hidden = (t === 'inventory');
+      document.body.classList.toggle('not-home', t !== 'inventory');
+    }
+    const orig = window.switchTab;
+    window.switchTab = function (t) {
+      const prev = cur;
+      const r = orig.apply(this, arguments);
+      if (t !== cur) {
+        if (!fromPop) { stack.push(prev); try { history.pushState({ tab: t }, ''); } catch (e) {} }
+        cur = t;
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
+      sync(t);
+      return r;
+    };
+    function goBack() {
+      const prev = stack.length ? stack.pop() : 'inventory';
+      if (prev === cur) { sync(cur); return; }
+      fromPop = true;
+      try { window.switchTab(prev); } finally { fromPop = false; }
+    }
+    back.addEventListener('click', function () {
+      if (stack.length) { try { history.back(); return; } catch (e) {} }
+      goBack();
+    });
+    window.addEventListener('popstate', function () { if (cur !== 'inventory') goBack(); });
+    sync(cur);
   });
 })();

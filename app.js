@@ -1,8 +1,8 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.1.0';
+const APP_VERSION = '6.2.5';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
-  if (el) el.textContent = 'مدیریت انبار کاشی — نسخه ' + APP_VERSION;
+  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۲۵ آذر ۱۴۰۵';
 })();
     // ==================== STATE & STORAGE ====================
         async function ensureHeavyLibs() {
@@ -27,6 +27,7 @@ const APP_VERSION = '6.1.0';
       receiptFooter: 'بار پس از خروج از انبار به عهده خریدار است.',
       smsTemplate: 'جناب {customer}\nحواله بارتون (شماره {no}) *برای تحویل آماده هست، اقدام نمایید*\n\nآدرس انبار: {address}\nلوکیشن: {map}',
       minStock: {}, // size -> number
+      dailyAlpha: true, // گزارش روزانه: ردیف‌ها الفبایی (الف تا ی)
       digits: 'en',
       calendar: 'shamsi'
     };
@@ -2544,12 +2545,38 @@ const APP_VERSION = '6.1.0';
       const t = (state.dayNotes || {})[todayISO()] || '';
       return t ? '<div style="margin-top:12px;padding:8px 10px;border:1px solid #d6cbc2;border-radius:8px;font-size:12px;white-space:pre-line"><b>توضیحات این روز:</b><br>' + esc(t) + '</div>' : '';
     }
+    // FA-SORT-BEGIN
+    const FA_COLLATOR_ = (() => { try { return new Intl.Collator('fa', { numeric: true, sensitivity: 'base' }); } catch (e) { return null; } })();
+    function faSortKey_(s) {
+      return String(s == null ? '' : s)
+        .replace(/[\u200c\u200d\u200e\u200f]/g, '')
+        .replace(/\u064A/g, '\u06CC').replace(/\u0643/g, '\u06A9')
+        .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+        .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+        .replace(/\s+/g, ' ').trim();
+    }
+    function compareFa_(a, b) {
+      const x = faSortKey_(a), y = faSortKey_(b);
+      if (FA_COLLATOR_) return FA_COLLATOR_.compare(x, y);
+      return x < y ? -1 : (x > y ? 1 : 0);
+    }
+    function sortItemsAlpha_(items) {
+      return items.slice().sort((p, q) => compareFa_(p.name, q.name) || compareFa_(p.code, q.code) || compareFa_(p.grade, q.grade));
+    }
+    // FA-SORT-END
+    function setDailyAlpha(on) {
+      state.settings.dailyAlpha = !!on;
+      saveState();
+      renderDaily();
+    }
     function renderDaily() {
       { const dn = document.getElementById('dayNote'); if (dn) dn.value = (state.dayNotes || {})[todayISO()] || ''; }
       const from = parseFloat(document.getElementById('dailyFrom').value);
       const to = parseFloat(document.getElementById('dailyTo').value);
       const brand = document.getElementById('dailyBrand')?.value || '';
       const pageBreak = document.getElementById('dailyPageBreak')?.checked;
+      const alpha = (state.settings || {}).dailyAlpha !== false;
+      { const cbA = document.getElementById('dailyAlpha'); if (cbA) cbA.checked = alpha; }
       const BC = {
         'ستاره': { bg: '#8a6410', fg: '#ffffff', head: '#8a6410', z: '#f3dcd6', tx: '#5c1a10', title: 'کاشی ستاره' },
         'حافظ':  { bg: '#93c572', fg: '#1f2d1a', head: '#6e9e4a', z: '#e2f0d4', tx: '#1f2d1a', title: 'کاشی حافظ' },
@@ -2597,7 +2624,7 @@ const APP_VERSION = '6.1.0';
           '<th style="padding:6px">ردیف</th>' + cols.map(c => '<th>' + c.t + '</th>').join('') + '</tr></thead><tbody>';
         let n = 0;
         sizes.forEach((size) => {
-          const items = bySize[size];
+          const items = alpha ? sortItemsAlpha_(bySize[size]) : bySize[size];
           const sizeSum = items.reduce((s, i) => s + i.stockM2, 0);
           html += '<tr class="dsize" style="background:' + BC[b].z + ';color:' + BC[b].tx + ';font-weight:700;' + PC + '"><td colspan="' + (cols.length + 1) + '" style="text-align:right;padding:6px 8px">سایز ' + esc(size) + ' — جمع: ' + faNum(sizeSum) + ' متر</td></tr>';
           items.forEach(i => {
@@ -3103,7 +3130,7 @@ const APP_VERSION = '6.1.0';
       localStorage.setItem('themeDark', on ? '1' : '0');
       if (typeof loadThemePartsToForm === 'function') loadThemePartsToForm();
     }
-    function applyStoredTheme() { const v = localStorage.getItem('themeDark'); document.body.classList.toggle('theme-dark', v === null ? true : v === '1'); document.body.classList.remove('emerald'); localStorage.removeItem('themeAccent'); }
+    function applyStoredTheme() { const v = localStorage.getItem('themeDark'); document.body.classList.toggle('theme-dark', v === null ? true : v === '1'); if (localStorage.getItem('themeAccent') === 'emerald') document.body.classList.add('emerald'); }
     function locationMapHtml() {
       const groups = {};
       (state.items || []).forEach(i => {
@@ -3632,7 +3659,7 @@ const APP_VERSION = '6.1.0';
     function openSigPad_(onOk) {
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
-      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><label for="spReceiver" style="font-size:12px;margin:4px 0">نام تحویل‌گیرنده (اختیاری)</label><input id="spReceiver" type="text" maxlength="100" placeholder="نام شخص تحویل‌گیرنده" style="width:100%;margin-bottom:8px"><canvas id="spCanvas" style="flex:1;min-height:180px;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
+      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
       document.body.appendChild(ov);
       const c = ov.querySelector('#spCanvas'); const r = c.getBoundingClientRect();
       c.width = Math.max(300, Math.round(r.width * 2)); c.height = Math.max(200, Math.round(r.height * 2));
@@ -3643,7 +3670,7 @@ const APP_VERSION = '6.1.0';
       ['pointerup', 'pointerleave'].forEach(ev => c.addEventListener(ev, () => { drawing = false; }));
       ov.querySelector('#spClr').onclick = () => { g.clearRect(0, 0, c.width, c.height); drew = false; };
       ov.querySelector('#spNo').onclick = () => ov.remove();
-      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); const receiverName = (ov.querySelector('#spReceiver').value || '').trim(); ov.remove(); onOk(data, receiverName); };
+      ov.querySelector('#spOk').onclick = () => { if (!drew) { toast('اول امضا بکشید'); return; } const data = c.toDataURL('image/png'); ov.remove(); onOk(data); };
     }
     function openTripModal(wbId) {
       const wb = state.waybills.find(w => w.id === wbId); if (!wb) return;
@@ -4769,9 +4796,9 @@ const APP_VERSION = '6.1.0';
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
-      // دسترسی به پنل فقط پس از تأیید عضویت مدیر/بیننده فعال می‌شود.
+      document.body.classList.add('manager-authenticated');
       if(!cfg.url || !cfg.anonKey || /PASTE_/.test(cfg.anonKey)){
-        cloudStatus('تنظیمات اتصال ابری کامل نیست؛ ورود به برنامه تا تکمیل پیکربندی امکان‌پذیر نیست.',true);
+        cloudStatus('اتصال ابری تنظیم نشده است؛ برنامه به‌صورت محلی کار می‌کند.',true);
         return false;
       }
       if(!window.supabase){
@@ -4789,18 +4816,10 @@ const APP_VERSION = '6.1.0';
       return true;
     }
     function bootCloud(){
-      // اگر اینترنت نیست، نقش تأییدشده‌ی قبلی همین دستگاه برای ورود محلی کافی است؛
-      // در این حالت نباید بارگذاری کتابخانه‌ی آنلاین مانع باز شدن برنامه شود.
-      if (!navigator.onLine && activateOfflineCachedRole_()) return;
       try { cloudInit(); } catch (e) {}
       const kick = () => {
         const p = (typeof loadHeavyLibs === 'function') ? loadHeavyLibs() : Promise.resolve();
-        Promise.resolve(p).then(() => {
-          try {
-            if (window.supabase) cloudInit();
-            else activateOfflineCachedRole_();
-          } catch (e) { activateOfflineCachedRole_(); }
-        }).catch(() => { activateOfflineCachedRole_(); });
+        Promise.resolve(p).then(() => { try { if (window.supabase) cloudInit(); } catch (e) {} });
       };
       if (document.readyState === 'complete') kick();
       else window.addEventListener('load', kick);
@@ -4850,28 +4869,6 @@ const APP_VERSION = '6.1.0';
         }
       } catch (e) {}
     }
-    function activateOfflineCachedRole_() {
-      const cached = readCachedRole_();
-      if (!cached || !['manager', 'viewer'].includes(cached.role) || !cached.userId) return false;
-      cloudRole = cached.role;
-      cloudUser = { id: cached.userId };
-      const login = document.getElementById('cloudLoginFields');
-      const actions = document.getElementById('cloudActions');
-      if (login) login.style.display = 'none';
-      if (actions) actions.style.display = 'none';
-      if (cached.role === 'manager') {
-        applyRoleUi_('manager');
-      } else {
-        try {
-          const saved = JSON.parse(localStorage.getItem('setareh_public_inventory_v1') || '{}');
-          cloudInventoryRows = Array.isArray(saved.rows) ? saved.rows : [];
-        } catch (e) { cloudInventoryRows = []; }
-        showInventoryOnly();
-        renderCloudInventory();
-      }
-      cloudStatus('اینترنت در دسترس نیست؛ ورود محلی با نقش تأییدشده‌ی قبلی فعال شد. تغییرات روی همین گوشی ذخیره می‌شود و همگام‌سازی پس از اتصال اینترنت انجام خواهد شد.', true);
-      return true;
-    }
     function renderCloudInventory(){
       const body=document.getElementById('viewerInventoryRows');
       if(!body)return;
@@ -4913,8 +4910,6 @@ const APP_VERSION = '6.1.0';
       cloudStatus('در حال بررسی دسترسی این حساب...');
       const {data:{user},error:authError}=await cloudClient.auth.getUser();
       if(authError||!user){
-        const networkFailure = !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(authError && authError.message || ''));
-        if (networkFailure && activateOfflineCachedRole_()) return;
         document.body.classList.remove('manager-authenticated','inventory-viewer-mode');
         document.getElementById('cloudLoginFields').style.display='flex';
         document.getElementById('cloudActions').style.display='none';
@@ -5296,7 +5291,14 @@ const APP_VERSION = '6.1.0';
     // ==================== INIT ====================
     document.getElementById('wbDate').value = todayISO();
     updateWbDateLabel();
-    // هیچ حالت محلیِ بدون احراز هویت، پنل مدیریت را باز نمی‌کند.
+    (function(){
+      const cfg = window.WAREHOUSE_CLOUD_CONFIG || {};
+      const hasKey = typeof cfg.anonKey === 'string' && cfg.anonKey.trim() !== '' && !/PASTE_/.test(cfg.anonKey);
+      if (!hasKey) {
+        document.body.classList.add('manager-authenticated');
+        const p = document.getElementById('cloudPanel'); if (p) p.style.display = 'none';
+      }
+    })();
     loadState();
     // هر تغییری در صفحه (مودال، لیست تازه، رندر مجدد) ارقام را با تنظیم هماهنگ می‌کند
     if (typeof MutationObserver === 'function' && document.body) {
@@ -5386,7 +5388,12 @@ const APP_VERSION = '6.1.0';
       badgeObserver.observe(document.body, { childList: true, subtree: true });
     }
 
-    // ===== شمارنده‌ی اعداد =====
+    // ===== v5.6.5 — تم زمردی-طلایی + شمارنده‌ی اعداد =====
+    function toggleAccent() {
+      var on = document.body.classList.toggle('emerald');
+      localStorage.setItem('themeAccent', on ? 'emerald' : 'classic');
+      toast(on ? 'تم زمردی-طلایی فعال شد' : 'تم عنابی کلاسیک فعال شد');
+    }
     function countUpStats_() {
       try {
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -5876,7 +5883,7 @@ const APP_VERSION = '6.1.0';
     const dark = (h >= 18 || h < 6);
     document.body.classList.toggle('theme-dark', dark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#3a121d' : '#8a6410');
+    if (meta) meta.setAttribute('content', dark ? '#C42B31' : '#C62828');
     const b = document.getElementById('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     syncAutoBtn_();

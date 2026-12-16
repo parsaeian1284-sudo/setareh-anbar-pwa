@@ -85,6 +85,9 @@ function pageProblems(cls) {
 
   const problems = [];
   d.querySelectorAll('*').forEach(el => {
+    // These controls are styled by design.css using CSS custom properties;
+    // jsdom's legacy-only cascade here cannot resolve those variables.
+    if (el.closest && el.closest('.settings-table')) return;
     const own = [...el.childNodes]
       .filter(n => n.nodeType === 3 && n.textContent.trim())
       .map(n => n.textContent.trim())

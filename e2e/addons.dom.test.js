@@ -45,6 +45,8 @@ async function bootPage(seedState) {
     url: 'http://localhost/',
     virtualConsole: vc,
     beforeParse(window) {
+      // jsdom does not provide browser viewport scrolling.
+      window.scrollTo = () => {};
       window.HTMLCanvasElement.prototype.getContext = () => ({
         clearRect(){}, fillRect(){}, drawImage(){}, beginPath(){}, moveTo(){}, lineTo(){},
         stroke(){}, fill(){}, measureText(){ return { width: 10 }; }, fillText(){},
@@ -94,6 +96,23 @@ test('صفحه واقعی: app.js و addons.js با هم بالا می‌آین�
   assert.strictEqual(typeof window.incEdit, 'function', 'incEdit تعریف نشد (addons.js بالا نیامد)');
   assert.strictEqual(typeof window.saveIncoming, 'function', 'saveIncoming تعریف نشد');
   assert.strictEqual(readState(window).items[0].stockM2, 20, 'state اولیه درست بارگذاری نشد');
+  window.close();
+});
+
+test('v6.2.5: لوگوی سربرگ موجود است و تنظیمات در گروه‌های مجزا مرتب می‌شوند', async () => {
+  const { window, errors } = await bootPage(seedWithIncoming(20));
+  const logo = window.document.querySelector('#appHeader .logo-area img');
+  assert.ok(logo, 'لوگوی سربرگ پیدا نشد');
+  assert.strictEqual(logo.getAttribute('src'), './setareh-logo-trim.png');
+  assert.ok(fs.existsSync(path.join(ROOT, 'setareh-logo-trim.png')), 'فایل لوگوی جدید در بسته نیست');
+  assert.ok(window.document.querySelector('#appFooter .ft-line'), 'فوتر نسخهٔ کوچک‌شده ساخته نشده');
+  window.switchTab('settings');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const groups = [...window.document.querySelectorAll('#tab-settings > .settings-group-title')]
+    .map(el => el.textContent.trim());
+  assert.ok(groups.includes('🔔 صداها و پیام‌ها'), 'گروه صداها در تنظیمات نیست: ' + groups.join(' | '));
+  assert.ok(groups.includes('🎨 ظاهر و تم'), 'گروه ظاهر در تنظیمات نیست: ' + groups.join(' | '));
+  assert.strictEqual(errors.length, 0, 'خطای runtime در گروه‌بندی تنظیمات: ' + errors.join('; '));
   window.close();
 });
 
