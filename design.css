@@ -1,5 +1,5 @@
 /* ==========================================================================
-   انبار ستاره — v6.3.4 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
+   انبار ستاره — v6.3.6 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
    یک لایهٔ مستقل روی styles.css. @layer باعث می‌شود این فایل
    بر لایه‌های قدیمی (همهٔها و ۵ برابر کردن specificity) غلبه کند،
    بدون اینکه دستی با آن‌ها بجنگیم. چاپ دست‌نخورده می‌ماند (فقط @media screen).
@@ -296,7 +296,7 @@ html body .app-footer, html body .footer { background:transparent !important; co
 }/* @layer ds */ 
 
 /* ==========================================================================
-   v6.3.4 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
+   v6.3.6 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
    منوی سه‌خط. فقط ظاهر؛ منطق و داده دست‌نخورده.
    ========================================================================== */
 @layer ds {
@@ -579,4 +579,34 @@ html body .header-title h1.brand-latin { background:linear-gradient(90deg,#fff3c
 html body .header-title .subtitle-fa { color:#d8b25e !important; font-size:11px !important; font-weight:700 !important; letter-spacing:.06em !important; margin-top:4px !important; padding-top:4px !important; border-top:1px solid rgba(216,178,94,.35) !important; display:inline-block !important;}
 html body .nav-toggle, html body .nav-back { background:#0a0a0a !important; border:1px solid rgba(216,178,94,.5) !important; color:#d8b25e !important;}
 html body .nav-toggle span { background:#d8b25e !important;}
+}}
+
+@layer ds { @media screen {
+#tab-newwaybill, #tab-loading, #tab-waybills, #tab-daily { --n:#FFD84D;}
+#tab-loading { --n:#35FFA6;}
+#tab-waybills { --n:#3DDCFF;}
+#tab-daily { --n:#A58BFF;}
+/* کارت‌های بخش‌های عملیاتی: شیشه‌ای با خط نئونی بالا */
+html body #tab-newwaybill > .card, html body #tab-loading > .card, html body #tab-waybills > .card, html body #tab-daily > .card {
+  border-radius:26px !important; border:1px solid color-mix(in srgb,var(--n) 38%,transparent) !important;
+  background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05)) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.3) !important; backdrop-filter:blur(16px) saturate(1.3) !important;
+  box-shadow:0 18px 40px rgba(40,0,6,.35), 0 0 28px color-mix(in srgb,var(--n) 14%,transparent), inset 0 1px 0 rgba(255,255,255,.3) !important; padding:18px 16px !important;}
+html body #tab-newwaybill > .card::before, html body #tab-loading > .card::before, html body #tab-waybills > .card::before, html body #tab-daily > .card::before {
+  content:""; position:absolute; top:0; left:24px; right:24px; height:2px; border-radius:2px; background:linear-gradient(90deg,transparent,var(--n),transparent); box-shadow:0 0 10px var(--n);}
+html body #tab-newwaybill > .card, html body #tab-loading > .card, html body #tab-waybills > .card, html body #tab-daily > .card { position:relative !important;}
+/* فیلدها: خواناتر و گردتر */
+html body #tab-newwaybill input, html body #tab-newwaybill select, html body #tab-newwaybill textarea,
+html body #tab-loading input, html body #tab-loading select, html body #tab-loading textarea {
+  background:rgba(0,0,0,.28) !important; color:#fff !important; border:1px solid rgba(255,255,255,.22) !important; border-radius:14px !important; min-height:46px !important; font-size:15px !important;}
+html body #tab-newwaybill input:focus, html body #tab-newwaybill select:focus, html body #tab-newwaybill textarea:focus,
+html body #tab-loading input:focus, html body #tab-loading select:focus, html body #tab-loading textarea:focus {
+  outline:none !important; border-color:var(--n) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--n) 25%,transparent), 0 0 18px color-mix(in srgb,var(--n) 35%,transparent) !important;}
+html body #tab-newwaybill label, html body #tab-loading label { color:rgba(255,255,255,.92) !important; font-weight:700 !important; font-size:13px !important; letter-spacing:.01em !important;}
+/* دکمه‌ی اصلی: گرادیان با درخشش رنگ بخش */
+html body #tab-newwaybill .btn-primary, html body #tab-loading .btn-primary {
+  background:linear-gradient(135deg,var(--n),color-mix(in srgb,var(--n) 55%,#fff)) !important; color:#1a0606 !important; border:0 !important; border-radius:16px !important;
+  min-height:52px !important; font-weight:900 !important; font-size:16px !important; box-shadow:0 10px 28px color-mix(in srgb,var(--n) 40%,transparent) !important;}
+html body #tab-newwaybill .btn-outline, html body #tab-loading .btn-outline { border-radius:12px !important; border:1px solid color-mix(in srgb,var(--n) 55%,transparent) !important; color:#fff !important; background:rgba(0,0,0,.18) !important;}
+html body #tab-newwaybill .btn-danger, html body #tab-loading .btn-danger { border-radius:12px !important;}
 }}
