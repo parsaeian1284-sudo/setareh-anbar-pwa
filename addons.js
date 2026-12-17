@@ -3317,3 +3317,105 @@ window.unitToCartons_ = unitToCartons_;
     sync(cur);
   });
 })();
+
+/* --- addon: صفحه‌ی اصلی ورق‌زدنی (v6.3.2: نئون رنگی + صدا) --- */
+(function () {
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
+  const NEON = { 'حواله خروجی': '#FFD84D', 'بارگیری': '#35FFA6', 'حواله‌های ثبت‌شده': '#3DDCFF', 'موجودی': '#FF7AD9', 'گزارش روزانه': '#A58BFF' };
+  const SUBS = { 'حواله خروجی': 'ثبت خروج کالا', 'بارگیری': 'کارتن‌های امروز', 'حواله‌های ثبت‌شده': 'مشاهده و جستجو', 'موجودی': 'کالا، متراژ، پالت', 'گزارش روزانه': 'خلاصه‌ی امروز' };
+  const KEY = 'setareh_pager_sound';
+  let ctx = null;
+  function soundOn() { return localStorage.getItem(KEY) !== '0'; }
+  function beep(freq, dur, type) {
+    if (!soundOn()) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+  ready(function () {
+    document.querySelectorAll('.card').forEach(function (c) {
+      if (/کار امروز انبار/.test(c.textContent) && !c.closest('nav.nh')) c.classList.add('home-today');
+    });
+    const grid = document.querySelector('nav.nh .nh-grid');
+    if (!grid) return;
+    const rowEl = document.querySelector('nav.nh .nh-row');
+    if (rowEl && rowEl.parentElement !== grid) grid.appendChild(rowEl);
+    const tiles = [...grid.children];
+    tiles.forEach(function (t) {
+      const lbl = (t.querySelector('.nh-t') || t).textContent.trim();
+      t.style.setProperty('--n', NEON[lbl] || '#FFD84D');
+      if (!t.querySelector('.nh-sub')) {
+        const sp = document.createElement('span'); sp.className = 'nh-sub'; sp.textContent = SUBS[lbl] || '';
+        (t.querySelector('.nh-t') || t).insertAdjacentElement('afterend', sp);
+      }
+    });
+    const bar = document.createElement('div'); bar.className = 'pager-bar';
+    const dots = document.createElement('div'); dots.className = 'pager-dots';
+    tiles.forEach(function () { dots.appendChild(document.createElement('i')); });
+    const sbtn = document.createElement('button'); sbtn.type = 'button'; sbtn.className = 'pager-sound';
+    function paintSound() { sbtn.textContent = soundOn() ? '🔊' : '🔇'; sbtn.setAttribute('aria-label', soundOn() ? 'خاموش کردن صدا' : 'روشن کردن صدا'); }
+    sbtn.addEventListener('click', function () { localStorage.setItem(KEY, soundOn() ? '0' : '1'); paintSound(); beep(880, 0.08); });
+    paintSound();
+    bar.appendChild(dots); bar.appendChild(sbtn);
+    grid.insertAdjacentElement('afterend', bar);
+    let last = -1;
+    function update() {
+      const r = grid.getBoundingClientRect(); const cx = r.left + r.width / 2; let bi = 0, bd = 1e9;
+      tiles.forEach(function (t, i) {
+        const b = t.getBoundingClientRect(); const d = Math.abs(b.left + b.width / 2 - cx);
+        if (d < bd) { bd = d; bi = i; }
+        const k = Math.max(0, 1 - d / (r.width * 0.55));
+        t.style.setProperty('--k', k.toFixed(3));
+      });
+      [...dots.children].forEach(function (x, i) { x.classList.toggle('on', i === bi); x.style.background = i === bi ? tiles[i].style.getPropertyValue('--n') : ''; });
+      if (bi !== last) { if (last !== -1) beep(520 + bi * 90, 0.07, 'triangle'); last = bi; }
+    }
+    grid.addEventListener('scroll', function () { requestAnimationFrame(update); }, { passive: true });
+    window.addEventListener('resize', update);
+    tiles.forEach(function (t) {
+      t.addEventListener('click', function () { if (t.getBoundingClientRect().width && Math.abs(t.getBoundingClientRect().left + t.getBoundingClientRect().width / 2 - (grid.getBoundingClientRect().left + grid.clientWidth / 2)) < 60) beep(1046, 0.18, 'sine'); });
+    });
+
+    /* موجودی: بخش پایین صفحه به‌جای ماندن روی صفحه‌ی اصلی، با کاشی «موجودی» باز می‌شود */
+    const invTab = document.getElementById('tab-inventory');
+    const backBtn = document.getElementById('navBack');
+    if (invTab) {
+      [...invTab.children].forEach(function (c) {
+        if (c.matches('nav.nh, details.nh-more, .home-today, .ds-banner, #seasonBanner')) return;
+        c.classList.add('inv-part');
+      });
+    }
+    tiles.forEach(function (t) {
+      const lbl = (t.querySelector('.nh-t') || t).textContent.trim();
+      if (lbl !== 'موجودی') return;
+      t.removeAttribute('onclick');
+      t.addEventListener('click', function () {
+        document.body.classList.add('inv-open');
+        if (backBtn) backBtn.hidden = false;
+        const first = invTab && invTab.querySelector('.inv-part');
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('inv-open')) return;
+      if (!e.target.closest || !e.target.closest('#navBack')) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      document.body.classList.remove('inv-open');
+      if (backBtn) backBtn.hidden = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, true);
+    requestAnimationFrame(function () { grid.style.scrollBehavior = 'auto'; grid.scrollLeft = 0; update(); });
+    update();
+    dots.addEventListener('click', function (e) {
+      const i = [...dots.children].indexOf(e.target); if (i < 0) return;
+      tiles[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
+  });
+})();
