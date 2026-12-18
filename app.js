@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.2.5';
+const APP_VERSION = '6.7.7';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۲۵ آذر ۱۴۰۵';
@@ -828,6 +828,13 @@ const APP_VERSION = '6.2.5';
       renderInventory();
     }
 
+
+    let _invTimer = null;
+    function renderInventoryDebounced() {
+      clearTimeout(_invTimer);
+      _invTimer = setTimeout(function () { if (typeof renderInventory === 'function') renderInventory(); }, 140);
+    }
+    window.renderInventoryDebounced = renderInventoryDebounced;
     function renderInventory() {
       const q = (document.getElementById('invSearch')?.value || '').trim().toLowerCase();
       const brandFilters = document.getElementById('brandFilters');

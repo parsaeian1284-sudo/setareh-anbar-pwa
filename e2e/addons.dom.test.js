@@ -99,12 +99,12 @@ test('صفحه واقعی: app.js و addons.js با هم بالا می‌آین�
   window.close();
 });
 
-test('v6.2.5: لوگوی سربرگ موجود است و تنظیمات در گروه‌های مجزا مرتب می‌شوند', async () => {
+test('v6.7.7: لوگوی سربرگ موجود است و تنظیمات در گروه‌های مجزا مرتب می‌شوند', async () => {
   const { window, errors } = await bootPage(seedWithIncoming(20));
   const logo = window.document.querySelector('#appHeader .logo-area img');
   assert.ok(logo, 'لوگوی سربرگ پیدا نشد');
-  assert.strictEqual(logo.getAttribute('src'), './setareh-logo-trim.png');
-  assert.ok(fs.existsSync(path.join(ROOT, 'setareh-logo-trim.png')), 'فایل لوگوی جدید در بسته نیست');
+  assert.strictEqual(logo.getAttribute('src'), './setareh-logo-full.png');
+  assert.ok(fs.existsSync(path.join(ROOT, 'setareh-logo-full.png')), 'فایل لوگوی جدید در بسته نیست');
   assert.ok(window.document.querySelector('#appFooter .ft-line'), 'فوتر نسخهٔ کوچک‌شده ساخته نشده');
   window.switchTab('settings');
   await new Promise(resolve => setTimeout(resolve, 100));

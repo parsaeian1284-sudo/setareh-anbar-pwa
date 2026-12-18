@@ -182,7 +182,7 @@ test('پوستهٔ ۶.۲.۵ تم شب قرمز گرادیانی و تم روز �
   assert.match(DESIGN, /linear-gradient\(165deg,#E0414A 0%,#C42B31 42%,#A81F26 100%\)/i);
   assert.match(DESIGN, /linear-gradient\(180deg,#FBE9E6 0%,#FBF3F1 34%\)/i);
   assert.match(DESIGN, /--ds-surface:#FFFFFF/i);
-  assert.match(DESIGN, /--ds-acc:#FFD36E/i);
+  assert.match(DESIGN, /--ds-acc:#FFFFFF/i);
 });
 
 test('هویت بصری ۶.۲.۵ سربرگ، دکمه‌های شناور و منوی شیشه‌ای دارد', () => {

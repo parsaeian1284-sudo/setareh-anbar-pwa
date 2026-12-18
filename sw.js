@@ -1,11 +1,11 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.3.9';
+const CACHE = 'setareh-anbar-v6.7.7';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './design.css',
-  './setareh-logo-trim.png',
+  './setareh-logo-full.png',
   './brand-mfs.png',
   './app.js',
   './addons.js',
@@ -23,6 +23,7 @@ const FILES = [
   './share.html',
   './icon-192.png',
   './icon-512.png',
+  // آیکن‌هایی که index.html و CSS واقعاً استفاده می‌کنند (قبلاً کش نمی‌شدند و آفلاین لود نمی‌شدند)
   './setareh-emblem-192.png',
   './setareh-emblem-512.png',
   './setareh-emblem-clear-192.png',
@@ -30,10 +31,14 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
+  // بدون skipWaiting اجباری: نسخه‌ی جدید فقط وقتی فعال می‌شود که کاربر
+  // دکمه‌ی «بروزرسانی» را بزند. وگرنه نیمه‌کاره‌بودن کش/نسخه‌ها باعث
+  // ناسازگاری app.js و addons.js می‌شد.
   e.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       await Promise.all(FILES.map((url) =>
         cache.add(url).catch((err) => {
+          // خطای هر فایل جدا لاگ می‌شود؛ قبلاً بی‌صدا رد می‌شد و کش ناقص می‌ماند
           console.warn('[sw] cache add failed:', url, err && err.message ? err.message : err);
         })
       ));
@@ -59,8 +64,17 @@ self.addEventListener('message', (e) => {
   }
 });
 
+// پاسخ آفلاین بر اساس نوع درخواست:
+//   * ناوبری (باز کردن صفحه) → خودِ صفحه؛ اگر نبود index.html
+//   * بقیه (JS/CSS/JSON) → قبلاً در همه‌ی حالت‌ها index.html برمی‌گشت؛ یعنی
+//     یک HTML به‌جای JSON تحویل می‌شد و کد با خطای پارس شکست می‌خورد به‌جای
+//     این‌که مسیر آفلاین خودش را برود. v5.9.4 برای این حالت‌ها reject می‌کرد
+//     و باید همان رفتار بماند.
 function offlineResponse(request) {
   const navigational = request.mode === 'navigate';
+  // ignoreSearch: درخواست‌های نسخه‌دار (مثل ./app.js?v=6.7.7) باید به
+  // نسخه‌ی کش‌شده‌ی بدون کوئری (./app.js) برسند؛ وگرنه آفلاین هیچ
+  // JS/CSSای پیدا نمی‌شود و برنامه سفید لود می‌شود.
   return caches.match(request, { ignoreSearch: true }).then((cached) => {
     if (cached) return cached;
     if (!navigational) return Promise.reject(new Error('offline'));
@@ -69,10 +83,14 @@ function offlineResponse(request) {
 }
 
 self.addEventListener('fetch', (e) => {
+  // فقط GET و same-origin؛ درخواست‌های Supabase/CDN دست‌نخورده رد می‌شوند
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // درخواست دارای query (مثل ./index.html?share=…) در کش ذخیره نمی‌شود:
+  // هر نسخه یک کلید جدا می‌ساخت و کش پر می‌شد. برای ناوبری، پوسته‌ی کش‌شده
+  // در گام fallback جواب می‌دهد.
   if (url.search) {
     e.respondWith(fetch(e.request).catch(() => offlineResponse(e.request)));
     return;
