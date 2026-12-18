@@ -3317,3 +3317,352 @@ window.unitToCartons_ = unitToCartons_;
     sync(cur);
   });
 })();
+
+/* --- addon: صفحه‌ی اصلی ورق‌زدنی (v6.3.2: نئون رنگی + صدا) --- */
+(function () {
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
+  const NEON = { 'حواله خروجی': '#85C6CA', 'بارگیری': '#0F8589', 'حواله‌های ثبت‌شده': '#FFFFFF', 'موجودی': '#85C6CA', 'گزارش روزانه': '#E0222F' };
+  const SUBS = { 'حواله خروجی': 'ثبت خروج کالا', 'بارگیری': 'کارتن‌های امروز', 'حواله‌های ثبت‌شده': 'مشاهده و جستجو', 'موجودی': 'کالا، متراژ، پالت', 'گزارش روزانه': 'خلاصه‌ی امروز' };
+  const KEY = 'setareh_pager_sound';
+  let ctx = null;
+  function soundOn() { return localStorage.getItem(KEY) !== '0'; }
+  function beep(freq, dur, type) {
+    if (!soundOn()) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+  ready(function () {
+    document.querySelectorAll('.card').forEach(function (c) {
+      if (/کار امروز انبار/.test(c.textContent) && !c.closest('nav.nh')) c.classList.add('home-today');
+    });
+    const grid = document.querySelector('nav.nh .nh-grid');
+    if (!grid) return;
+    const rowEl = document.querySelector('nav.nh .nh-row');
+    if (rowEl && rowEl.parentElement !== grid) grid.appendChild(rowEl);
+    const tiles = [...grid.children];
+    tiles.forEach(function (t) {
+      const lbl = (t.querySelector('.nh-t') || t).textContent.trim();
+      t.style.setProperty('--n', NEON[lbl] || '#FFD84D');
+      if (!t.querySelector('.nh-sub')) {
+        const sp = document.createElement('span'); sp.className = 'nh-sub'; sp.textContent = SUBS[lbl] || '';
+        (t.querySelector('.nh-t') || t).insertAdjacentElement('afterend', sp);
+      }
+    });
+    const bar = document.createElement('div'); bar.className = 'pager-bar';
+    const dots = document.createElement('div'); dots.className = 'pager-dots';
+    tiles.forEach(function () { dots.appendChild(document.createElement('i')); });
+    const sbtn = document.createElement('button'); sbtn.type = 'button'; sbtn.className = 'pager-sound';
+    function paintSound() { sbtn.textContent = soundOn() ? '🔊' : '🔇'; sbtn.setAttribute('aria-label', soundOn() ? 'خاموش کردن صدا' : 'روشن کردن صدا'); }
+    sbtn.addEventListener('click', function () { localStorage.setItem(KEY, soundOn() ? '0' : '1'); paintSound(); beep(880, 0.08); });
+    paintSound();
+    bar.appendChild(dots); bar.appendChild(sbtn);
+    grid.insertAdjacentElement('afterend', bar);
+    let last = -1;
+    function update() {
+      const r = grid.getBoundingClientRect(); const cx = r.left + r.width / 2; let bi = 0, bd = 1e9;
+      tiles.forEach(function (t, i) {
+        const b = t.getBoundingClientRect(); const d = Math.abs(b.left + b.width / 2 - cx);
+        if (d < bd) { bd = d; bi = i; }
+        const k = Math.max(0, 1 - d / (r.width * 0.55));
+        t.style.setProperty('--k', k.toFixed(3));
+      });
+      [...dots.children].forEach(function (x, i) { x.classList.toggle('on', i === bi); x.style.background = i === bi ? tiles[i].style.getPropertyValue('--n') : ''; });
+      if (bi !== last) { if (last !== -1) beep(520 + bi * 90, 0.07, 'triangle'); last = bi; }
+    }
+    grid.addEventListener('scroll', function () { requestAnimationFrame(update); }, { passive: true });
+    window.addEventListener('resize', update);
+    tiles.forEach(function (t) {
+      t.addEventListener('click', function () { if (t.getBoundingClientRect().width && Math.abs(t.getBoundingClientRect().left + t.getBoundingClientRect().width / 2 - (grid.getBoundingClientRect().left + grid.clientWidth / 2)) < 60) beep(1046, 0.18, 'sine'); });
+    });
+
+    /* موجودی: بخش پایین صفحه به‌جای ماندن روی صفحه‌ی اصلی، با کاشی «موجودی» باز می‌شود */
+    const invTab = document.getElementById('tab-inventory');
+    const backBtn = document.getElementById('navBack');
+    if (invTab) {
+      [...invTab.children].forEach(function (c) {
+        if (c.matches('nav.nh, details.nh-more, .home-today, .ds-banner, #seasonBanner')) return;
+        c.classList.add('inv-part');
+      });
+    }
+    tiles.forEach(function (t) {
+      const lbl = (t.querySelector('.nh-t') || t).textContent.trim();
+      if (lbl !== 'موجودی') return;
+      t.removeAttribute('onclick');
+      t.addEventListener('click', function () {
+        document.body.classList.add('inv-open');
+        if (backBtn) backBtn.hidden = false;
+        const first = invTab && invTab.querySelector('.inv-part');
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('inv-open')) return;
+      if (!e.target.closest || !e.target.closest('#navBack')) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      document.body.classList.remove('inv-open');
+      if (backBtn) backBtn.hidden = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, true);
+    requestAnimationFrame(function () { grid.style.scrollBehavior = 'auto'; grid.scrollLeft = 0; update(); });
+    update();
+    dots.addEventListener('click', function (e) {
+      const i = [...dots.children].indexOf(e.target); if (i < 0) return;
+      tiles[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
+  });
+})();
+
+/* --- addon: انتخاب چرخشی شماره‌ی حواله و تاریخ شمسی (v6.3.7) --- */
+(function () {
+  const J_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  const IH = 44;
+  function g2j(gy, gm, gd) {
+    const gdm = [0,31,59,90,120,151,181,212,243,273,304,334];
+    const gy2 = gm > 2 ? gy + 1 : gy;
+    let days = 355666 + 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + gdm[gm - 1];
+    let jy = -1595 + 33 * Math.floor(days / 12053); days %= 12053;
+    jy += 4 * Math.floor(days / 1461); days %= 1461;
+    if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+    let jm, jd;
+    if (days < 186) { jm = 1 + Math.floor(days / 31); jd = 1 + (days % 31); }
+    else { jm = 7 + Math.floor((days - 186) / 30); jd = 1 + ((days - 186) % 30); }
+    return [jy, jm, jd];
+  }
+  function j2g(jy, jm, jd) {
+    const jy2 = jy + 1595;
+    let days = -355668 + 365 * jy2 + Math.floor(jy2 / 33) * 8 + Math.floor(((jy2 % 33) + 3) / 4) + jd + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
+    let gy = 400 * Math.floor(days / 146097); days %= 146097;
+    if (days > 36524) { days--; gy += 100 * Math.floor(days / 36524); days %= 36524; if (days >= 365) days++; }
+    gy += 4 * Math.floor(days / 1461); days %= 1461;
+    if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+    let gd = days + 1;
+    const leap = (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0;
+    const sal = [0, 31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let gm = 0;
+    while (gm < 12 && gd > sal[gm + 1]) { gd -= sal[gm + 1]; gm++; }
+    return [gy, gm + 1, gd];
+  }
+  function jDaysIn(jy, jm) { return jm <= 6 ? 31 : jm <= 11 ? 30 : 29; }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fa(n) { return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+
+  function wheel(items, selected, label) {
+    const col = document.createElement('div'); col.className = 'pk-col';
+    const lab = document.createElement('div'); lab.className = 'pk-lab'; lab.textContent = label || '';
+    const list = document.createElement('div'); list.className = 'pk-list';
+    items.forEach(function (t) { const d = document.createElement('div'); d.className = 'pk-item'; d.textContent = t; list.appendChild(d); });
+    col.appendChild(lab); col.appendChild(list);
+    col._value = function () { return Math.max(0, Math.min(items.length - 1, Math.round(list.scrollTop / IH))); };
+    col._set = function (i) { list.scrollTop = i * IH; };
+    col._list = list;
+    requestAnimationFrame(function () { col._set(selected); });
+    return col;
+  }
+  function sheet(title, cols, onOk) {
+    const bg = document.createElement('div'); bg.className = 'pk-bg';
+    const box = document.createElement('div'); box.className = 'pk-box';
+    box.innerHTML = '<div class="pk-title"></div>';
+    box.querySelector('.pk-title').textContent = title;
+    const row = document.createElement('div'); row.className = 'pk-row';
+    cols.forEach(function (c) { row.appendChild(c); });
+    box.appendChild(row);
+    const btns = document.createElement('div'); btns.className = 'pk-btns';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'pk-cancel'; cancel.textContent = 'انصراف';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'pk-ok'; ok.textContent = 'تأیید';
+    btns.appendChild(cancel); btns.appendChild(ok); box.appendChild(btns);
+    bg.appendChild(box); document.body.appendChild(bg);
+    requestAnimationFrame(function () { bg.classList.add('show'); });
+    function close() { bg.classList.remove('show'); setTimeout(function () { bg.remove(); }, 180); }
+    cancel.onclick = close;
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    ok.onclick = function () { onOk(); close(); };
+    return { close: close, box: box };
+  }
+  function openNumber() {
+    const inp = document.getElementById('wbNo'); if (!inp) return;
+    const last = (typeof nextWaybillNo === 'function') ? parseInt(nextWaybillNo(), 10) : 1;
+    const start = Math.max(1, last - 30), end = last + 300;
+    const items = []; for (let n = start; n <= end; n++) items.push(String(n));
+    const col = wheel(items, last - start, 'شماره حواله');
+    sheet('شماره حواله', [col], function () {
+      inp.value = items[col._value()];
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  function openDate(target) {
+    const inp = target || document.getElementById('wbDate'); if (!inp) return;
+    let gy, gm, gd;
+    if (inp.value) { const p = inp.value.split('-').map(Number); gy = p[0]; gm = p[1]; gd = p[2]; }
+    else { const t = new Date(); gy = t.getFullYear(); gm = t.getMonth() + 1; gd = t.getDate(); }
+    const jp = g2j(gy, gm, gd);
+    const years = []; for (let y = jp[0] - 5; y <= jp[0] + 5; y++) years.push(fa(y));
+    const cM = wheel(J_MONTHS, jp[1] - 1, 'ماه');
+    const cD = wheel(Array.from({ length: 31 }, (_, i) => fa(i + 1)), jp[2] - 1, 'روز');
+    const cY = wheel(years, 5, 'سال');
+    function refreshDays() {
+      const y = 1400 + 0; // placeholder for days count
+      const yy = parseInt(years[cY._value()].replace(/[^\d]/g, '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)), 10) || jp[0];
+      const m = cM._value() + 1;
+      const n = jDaysIn(yy, m);
+      const cur = cD._value();
+      const list = cD._list; list.innerHTML = '';
+      for (let i = 1; i <= n; i++) { const d = document.createElement('div'); d.className = 'pk-item'; d.textContent = fa(i); list.appendChild(d); }
+      cD._set(Math.min(cur, n - 1));
+    }
+    const s = sheet('تاریخ (شمسی)', [cD, cM, cY], function () {
+      const yy = parseInt(years[cY._value()].replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)), 10);
+      const m = cM._value() + 1, d = cD._value() + 1;
+      const g = j2g(yy, m, d);
+      inp.value = g[0] + '-' + pad(g[1]) + '-' + pad(g[2]);
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    cM._list.addEventListener('scroll', function () { clearTimeout(cM._t); cM._t = setTimeout(refreshDays, 120); }, { passive: true });
+    cY._list.addEventListener('scroll', function () { clearTimeout(cY._t); cY._t = setTimeout(refreshDays, 120); }, { passive: true });
+    setTimeout(refreshDays, 60);
+  }
+  function bind() {
+    const no = document.getElementById('wbNo');
+    const dt = document.getElementById('wbDate');
+    if (no && !no.dataset.pk) {
+      no.dataset.pk = '1';
+      no.addEventListener('focus', function () { no.blur(); openNumber(); });
+    }
+    ['wbDate', 'dailyFrom', 'dailyTo'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.pk) return;
+      el.dataset.pk = '1';
+      el.addEventListener('focus', function () { el.blur(); openDate(el); });
+      el.addEventListener('mousedown', function (e) { e.preventDefault(); openDate(el); });
+      el.addEventListener('touchstart', function (e) { e.preventDefault(); openDate(el); }, { passive: false });
+    });
+  }
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
+  ready(function () { bind(); setInterval(bind, 1500); });
+})();
+
+/* --- addon: چیپ‌های سریع فیلتر همکار در حواله‌ها + کارت‌های بارگیری نئونی (v6.4.0) --- */
+(function () {
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
+  const NEON = ['#FFD84D', '#35FFA6', '#3DDCFF', '#FF7AD9', '#A58BFF', '#FF9F5A'];
+  function buildChips() {
+    const sel = document.getElementById('wbFilterColleague');
+    if (!sel) return;
+    const host = sel.closest('.row') || sel.parentElement;
+    let bar = document.getElementById('wbChips');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'wbChips'; bar.className = 'wb-chips';
+      host.parentElement.insertBefore(bar, host);
+    }
+    const opts = [...sel.options];
+    const key = opts.map(o => o.value).join('|');
+    if (bar.dataset.key === key) { paint(); return; }
+    bar.dataset.key = key;
+    bar.innerHTML = '';
+    opts.forEach(function (o, i) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wb-chip';
+      b.textContent = o.textContent.trim() || 'همه';
+      b.dataset.v = o.value;
+      b.style.setProperty('--n', NEON[i % NEON.length]);
+      b.addEventListener('click', function () {
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        paint();
+      });
+      bar.appendChild(b);
+    });
+    paint();
+  }
+  function paint() {
+    const sel = document.getElementById('wbFilterColleague');
+    const bar = document.getElementById('wbChips');
+    if (!sel || !bar) return;
+    [...bar.children].forEach(function (b) { b.classList.toggle('on', b.dataset.v === sel.value); });
+  }
+  ready(function () {
+    buildChips();
+    const obs = new MutationObserver(function () { buildChips(); });
+    const sel = document.getElementById('wbFilterColleague');
+    if (sel) obs.observe(sel, { childList: true });
+    setInterval(buildChips, 2000);
+  });
+})();
+
+/* --- addon: صفحه‌ی اصلی جدید: تیتر درشت + لوگوی کم‌رنگ پس‌زمینه (v6.7.0) --- */
+(function () {
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
+  ready(function () {
+    const inv = document.getElementById('tab-inventory');
+    if (!inv || inv.querySelector('.home-hero')) return;
+    const hero = document.createElement('div');
+    hero.className = 'home-hero';
+    hero.innerHTML = '<h1 class="hero-lat">ANBAR KASHI YAZD</h1><p class="hero-en">TILE SETAREH · TILE HAFEZ</p>';
+    const hold = document.createElement('span'); hold.className = 'hold-lat'; hold.textContent = 'HOLDING SAMAN';
+    document.body.appendChild(hold);
+    inv.insertBefore(hero, inv.firstChild);
+    const wm = document.createElement('img');
+    wm.className = 'home-mps'; wm.alt = ''; wm.src = './brand-mfs.png';
+    inv.appendChild(wm);
+  });
+})();
+
+/* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
+(function () {
+  const VER = '6.7.7';
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
+  const ABOUT = `
+    <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
+    <p class="en-line">EMPARS Web &amp; App Development</p>
+    <p>طراحی حرفه‌ای رابط کاربری (UI/UX)، توسعه وب‌سایت و اپلیکیشن، برنامه‌نویسی Full-Stack، طراحی سامانه‌های هوشمند و توسعه نرم‌افزارهای اختصاصی با بهره‌گیری از هوش مصنوعی.</p>
+    <h3>حوزه‌های تخصصی</h3>
+    <ul>
+      <li>طراحی UI/UX</li><li>طراحی و توسعه وب‌سایت</li><li>توسعه اپلیکیشن موبایل</li><li>توسعه PWA</li>
+      <li>برنامه‌نویسی Front-End و Back-End</li><li>طراحی پایگاه داده و سیستم‌های ابری</li>
+      <li>توسعه نرم‌افزارهای اختصاصی</li><li>هوش مصنوعی و اتوماسیون</li>
+    </ul>
+    <p class="en-line">EMPARS — Design. Develop. Innovate.</p>
+    <p class="tel"><a href="tel:09133515315">09133515315</a></p>`;
+  ready(function () {
+    // مودال درباره ما
+    const m = document.createElement('div'); m.id = 'aboutModal'; m.className = 'about-bg';
+    m.innerHTML = '<div class="about-box"><button type="button" class="about-x" aria-label="بستن">×</button><div class="about-body">' + ABOUT + '</div></div>';
+    document.body.appendChild(m);
+    const close = () => m.classList.remove('show');
+    m.addEventListener('click', e => { if (e.target === m || e.target.classList.contains('about-x')) close(); });
+    // دکمه در منوی سه‌خط
+    const nav = document.getElementById('appNav');
+    if (nav && !nav.querySelector('.nav-about')) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'nav-btn nav-about';
+      b.innerHTML = '<span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span class="nav-lbl">درباره ما</span>';
+      b.addEventListener('click', () => { m.classList.add('show'); const t = document.getElementById('appNav'); if (t) t.classList.remove('open'); });
+      nav.appendChild(b);
+    }
+    // ذره‌بین جستجو در گوشه‌ی بالا
+    if (!document.getElementById('homeSearchBtn')) {
+      const s = document.createElement('button'); s.type = 'button'; s.id = 'homeSearchBtn'; s.setAttribute('aria-label', 'جستجوی کالا');
+      s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/></svg>';
+      document.body.appendChild(s);
+      s.addEventListener('click', function () {
+        document.body.classList.add('inv-open');
+        const bk = document.getElementById('navBack'); if (bk) bk.hidden = false;
+        const inp = document.getElementById('invSearch');
+        if (inp) { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => inp.focus({ preventScroll: true }), 350); }
+      });
+    }
+    // فوتر: گروه امپارس + نسخه
+    const fl = document.getElementById('appVersionLabel');
+    const fix = () => {
+      const f = document.getElementById('appFooter');
+      if (!f) return;
+      f.innerHTML = '<div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه ' + VER + '</div>';
+    };
+    setTimeout(fix, 1200); setTimeout(fix, 3500);
+  });
+})();

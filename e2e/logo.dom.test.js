@@ -115,7 +115,7 @@ function pngPixels(file) {
 
 test.after(() => setTimeout(() => process.exit(0), 50));
 
-test('نسخهٔ ۶.۲.۵: اسپلش و فوتر از لوگوی برند جدید استفاده می‌کنند', async () => {
+test('نسخهٔ ۶.۷.۷: اسپلش و فوتر از هویت برند جدید استفاده می‌کنند', async () => {
   const window = await bootPage();
   const splash = window.document.getElementById('brandSplash');
   assert.ok(splash, 'تصویر خوش‌آمد ساخته نشد');
@@ -123,10 +123,10 @@ test('نسخهٔ ۶.۲.۵: اسپلش و فوتر از لوگوی برند جد�
   assert.ok(splashImg, 'لوگوی خوش‌آمد پیدا نشد');
   assert.strictEqual(splashImg.getAttribute('src'), 'brand-mfs.png', 'اسپلش باید لوگوی جدید را به‌کار ببرد');
   assert.strictEqual(pngColorType('brand-mfs.png'), 6, 'لوگوی جدید باید کانال شفافیت داشته باشد');
-  assert.ok(window.document.querySelector('.app-footer .ft-logo'), 'لوگوی گروه طراحی در فوتر نیست');
-  assert.strictEqual(window.document.querySelector('.app-footer .ft-logo').getAttribute('src'), './brand-mfs.png');
+  assert.ok(window.document.querySelector('.app-footer .fbrand'), 'نام برند در فوتر نیست');
+  assert.match(window.document.querySelector('.app-footer .fbrand').textContent, /امپارس/);
   const headerImg = window.document.querySelector('.logo-area img').getAttribute('src');
-  assert.strictEqual(headerImg, './setareh-logo-trim.png', 'سربرگ باید از لوگوی برش‌خورده استفاده کند');
+  assert.strictEqual(headerImg, './setareh-logo-full.png', 'سربرگ باید از لوگوی کامل استفاده کند');
 });
 
 test('نشانِ استفاده‌شده در خوش‌آمد واقعاً شفاف است (کادر ندارد)', async () => {
