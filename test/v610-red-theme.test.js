@@ -175,21 +175,23 @@ test('متن خطا در تم شب روی سیاه خوانا است', () => {
 });
 
 // ------------------------------------------------------------
-// ۴) هویت بصری v6.2.5: زمینهٔ گرادیانی قرمز و رابط شیشه‌ای
+// ۴) هویت بصری v6.9.5: زمینهٔ مخملی قرمز، لوح‌های سه‌بعدی، طلایی شامپاین
 // ------------------------------------------------------------
 
-test('پوستهٔ ۶.۲.۵ تم شب قرمز گرادیانی و تم روز صورتی روشن دارد', () => {
-  assert.match(DESIGN, /linear-gradient\(165deg,#E0414A 0%,#C42B31 42%,#A81F26 100%\)/i);
-  assert.match(DESIGN, /linear-gradient\(180deg,#FBE9E6 0%,#FBF3F1 34%\)/i);
-  assert.match(DESIGN, /--ds-surface:#FFFFFF/i);
-  assert.match(DESIGN, /--ds-acc:#FFFFFF/i);
+test('پوستهٔ ۶.۹.۵ زمینهٔ قرمز مخملی و کارت‌های شیشه‌ای دارد', () => {
+  assert.match(DESIGN, /--lux-dark:#351016/i);
+  assert.match(DESIGN, /--lux-red:#A52E36/i);
+  assert.match(DESIGN, /linear-gradient\(180deg,#351016 0%,#5a1a22 38%,#A52E36 100%\)/i);
+  assert.match(DESIGN, /backdrop-filter:blur\(14px\) saturate\(1\.1\)/i);
+  assert.match(DESIGN, /#E3C88F/i);
 });
 
-test('هویت بصری ۶.۲.۵ سربرگ، دکمه‌های شناور و منوی شیشه‌ای دارد', () => {
-  assert.match(DESIGN, /html body \.header, html body\.theme-dark \.header/);
-  assert.match(DESIGN, /html body \.nav-toggle, html body \.nav-back/);
-  assert.match(DESIGN, /html body \.bottom-nav, html body \.nav-bar/);
-  assert.match(DESIGN, /backdrop-filter:blur\(20px\) saturate\(1\.3\)/);
+test('داشبورد لوحی: کارت جلویی فعال و لوح‌های کناری زاویه می‌گیرند', () => {
+  assert.match(DESIGN, /nav\.nh \.nh-grid > \*\.is-front/);
+  assert.match(DESIGN, /rotateY\(calc\(var\(--ang, 0\) \* -58deg\)\)/);
+  assert.match(DESIGN, /scroll-snap-type:x mandatory/);
+  assert.match(DESIGN, /\.deck-hint/);
+  assert.match(APP, /dailyAlpha/);
 });
 
 // ------------------------------------------------------------
