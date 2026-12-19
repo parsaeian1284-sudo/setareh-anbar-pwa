@@ -3515,10 +3515,19 @@ window.unitToCartons_ = unitToCartons_;
     const start = Math.max(1, last - 30), end = last + 300;
     const items = []; for (let n = start; n <= end; n++) items.push(String(n));
     const col = wheel(items, last - start, 'شماره حواله');
-    sheet('شماره حواله', [col], function () {
-      inp.value = items[col._value()];
+    let manual = null;
+    const s = sheet('شماره حواله', [col], function () {
+      const typed = manual ? String(manual.value || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim() : '';
+      inp.value = /^\d+$/.test(typed) ? typed : items[col._value()];
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    // ورود دستی: شماره‌ی قدیمی یا جاافتاده را هر عددی می‌توانی تایپ کنی
+    const wrap = document.createElement('div'); wrap.className = 'pk-manual';
+    wrap.innerHTML = '<label>یا شماره‌ی دلخواه (مثلاً حواله‌ی قدیمی)</label>';
+    manual = document.createElement('input'); manual.type = 'text'; manual.inputMode = 'numeric'; manual.placeholder = 'مثلاً 1234';
+    wrap.appendChild(manual);
+    s.box.insertBefore(wrap, s.box.querySelector('.pk-btns'));
+    setTimeout(function () { manual.focus({ preventScroll: true }); }, 350);
   }
   function openDate(target) {
     const inp = target || document.getElementById('wbDate'); if (!inp) return;
@@ -3638,7 +3647,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.11';
+  const VER = '6.9.19';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3759,7 +3768,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.5: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
+/* --- v6.9.19: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function todayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3798,13 +3807,6 @@ window.unitToCartons_ = unitToCartons_;
     paintBadges();
     setInterval(paintBadges, 2500);
     if (grid) {
-      grid.addEventListener('pointermove', function (e) {
-        const f = grid.querySelector('.is-front'); if (!f) return;
-        const tx = parseFloat(f.style.getPropertyValue('--tx')) || 0;
-        const ty = parseFloat(f.style.getPropertyValue('--ty')) || 0;
-        f.style.setProperty('--sx', (-tx * 1.6).toFixed(1) + 'px');
-        f.style.setProperty('--sy', (ty * 1.6).toFixed(1) + 'px');
-      }, { passive: true });
       grid.addEventListener('pointerleave', function () {
         const f = grid.querySelector('.is-front'); if (f) { f.style.setProperty('--sx', '0px'); f.style.setProperty('--sy', '0px'); }
       });
@@ -3812,7 +3814,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.5: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
+/* --- v6.9.19: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -4055,7 +4057,7 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 
-/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.10) --- */
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.19) --- */
 (function () {
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -4141,8 +4143,6 @@ window.unitToCartons_ = unitToCartons_;
       kick();
     }
 
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    window.addEventListener('touchmove', onPointer, { passive: true });
     document.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
 
@@ -4183,3 +4183,5 @@ window.unitToCartons_ = unitToCartons_;
     }
   });
 })();
+
+/* --- v6.9.19: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
