@@ -444,19 +444,19 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 6.9.27 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 6.9.28 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '6.9.27');
+  assert.strictEqual(pkg.version, '6.9.28');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v6.9.27') !== -1, man.description);
+  assert.ok(man.description.indexOf('v6.9.28') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '6.9.27'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '6.9.28'") !== -1);
   const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
-  assert.ok(addons.indexOf("const VER = '6.9.27'") !== -1);
+  assert.ok(addons.indexOf("const VER = '6.9.28'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v6.9.27') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v6.9.28') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 6.9.27') !== -1, 'برچسب نسخه در صفحه باید 6.9.27 باشد');
+  assert.ok(html.indexOf('نسخه 6.9.28') !== -1, 'برچسب نسخه در صفحه باید 6.9.28 باشد');
   assert.match(html, /styles\.css\?v=6\.9\.11/);
   assert.match(html, /design\.css\?v=6\.9\.11/);
   assert.match(html, /addons\.js\?v=6\.9\.11/);
