@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.5';
+const APP_VERSION = '6.9.11';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۲۵ آذر ۱۴۰۵';
@@ -297,7 +297,7 @@ const APP_VERSION = '6.9.5';
       const all = (state.stockMovements || []).slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 500);
       const overlay = document.createElement('div');
       overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100020;display:flex;align-items:flex-end;justify-content:center';
-      overlay.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
+      overlay.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="color:var(--brand-ink);font-size:16px">گردش موجودی کالا</strong><button id="smClose" class="btn btn-outline btn-sm">بستن</button></div>' +
         '<div style="font-size:12px;color:var(--muted);margin:6px 0">آخرین ۵۰۰ تغییر؛ گردش خودکار از نصب این نسخه به بعد ثبت می‌شود. برای حواله‌های قدیمی، کارتکس هر کالا را ببینید.</div>' +
         '<input id="smSearch" placeholder="جستجوی کد، نام کالا، دلیل، شماره حواله یا ثبت‌کننده" style="width:100%;margin:6px 0 10px">' +
@@ -639,8 +639,8 @@ const APP_VERSION = '6.9.5';
       const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#8a1a1a;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
       const body = rows.map(r => '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '"><b>' + esc(r.no) + '</b></td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td><td style="' + td + '">' + esc(r.colleague || '-') + '</td><td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>').join('');
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:#8a6410;font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
         '<div style="font-size:12px;color:#555;margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
         '<div style="font-weight:700;margin:8px 0 4px">گردش ثبت‌شده از نسخهٔ جدید</div>' + auditTable +
@@ -662,8 +662,8 @@ const APP_VERSION = '6.9.5';
         (step ? ' step="' + step + '"' : '') + ' value="' + esc(it[key] == null ? '' : it[key]) + '" /></div>';
       const sp0 = Calc.splitStock(Number(it.stockM2) || 0, Number(it.m2PerCarton) || 0, sheetM2(it.size));
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100002;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100002;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:var(--brand-ink);font-size:16px;margin-bottom:10px">ویرایش کالا</div>' +
         '<div class="row">' + f('کد طرح', 'code') + f('نام طرح', 'name') + '</div>' +
         '<div class="row">' + f('سایز', 'size') + f('گرید / درجه', 'grade') + '</div>' +
@@ -1615,7 +1615,7 @@ const APP_VERSION = '6.9.5';
         return '<div class="wl" data-idx="' + idx + '" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="wl-item" list="wlItems" value="' + esc(it.code ? itemLabel(it) : '') + '" style="flex:2" /><input class="wl-c" type="number" min="0" step="0.01" value="' + l.cartons + '" style="width:90px" /></div>';
       }).join('');
       const opts = state.items.map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">ویرایش کالاهای حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">کالا یا تعداد را تغییر دهید. موجودی به‌صورت خودکار اصلاح می‌شود.</div>' + rowsHtml + '<button id="wlAdd" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف کالا</button><datalist id="wlItems">' + opts + '</datalist><div style="display:flex;gap:8px;margin-top:10px"><button id="wlSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="wlCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">ویرایش کالاهای حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">کالا یا تعداد را تغییر دهید. موجودی به‌صورت خودکار اصلاح می‌شود.</div>' + rowsHtml + '<button id="wlAdd" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف کالا</button><datalist id="wlItems">' + opts + '</datalist><div style="display:flex;gap:8px;margin-top:10px"><button id="wlSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="wlCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
       ov.querySelector('#wlCancel').onclick = () => ov.remove();
       ov.querySelector('#wlAdd').onclick = () => {
@@ -1710,7 +1710,7 @@ const APP_VERSION = '6.9.5';
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
       const lines = (wb.items || []).map(l => { const it = state.items.find(i => i.id === l.itemId) || {}; return '<div style="padding:6px 0;border-bottom:1px solid #eee">' + esc(it.code || '') + ' · ' + esc(it.name || '') + ' · ' + esc(it.size || '') + ' — ' + fmtC(l.cartons) + ' کارتن</div>'; }).join('');
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:var(--brand-ink);font-size:16px;margin-bottom:8px">حواله ' + esc(wb.no) + '</div>' +
         '<div style="font-size:13px;line-height:1.9">تاریخ: ' + dateTextOf(wb.date) + (wb.time ? ' · ساعت ' + esc(wb.time) : '') + '<br>مشتری: <b>' + esc(wb.customer || '') + '</b> · ' + esc(wb.phone || '') + '<br>شهر: ' + esc(wb.city || '-') + ' · همکار: ' + esc(wb.colleague || '-') + '<br>راننده: ' + esc(wb.driverInfo || '-') + '</div>' +
         '<div style="margin-top:10px">' + lines + '</div>' +
@@ -1750,7 +1750,7 @@ const APP_VERSION = '6.9.5';
       });
       const lines = returnRows.map(row => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1">' + esc(row.item.code || '') + ' · ' + esc(row.item.name || '') + ' · ' + esc(row.item.size || '') + ' (فروش: ' + faNum(row.soldCartons, 2) + '، ماندهٔ قابل برگشت: ' + faNum(row.available, 2) + ' کارتن)</div><input type="number" min="0" max="' + row.available + '" step="0.01" data-item-id="' + esc(row.itemId) + '" value="0" style="width:90px" /></div>').join('');
       const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100004;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--card);color:var(--text);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">برگشتی از حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">مجموع برگشتی قبلی در هر دو مسیر ثبت، از سقف مقدار فروخته‌شده کسر می‌شود.</div>' + lines + '<label style="margin-top:8px">دلیل برگشت</label><input id="rtReason" placeholder="مثلاً ترک، رنگ متفاوت" /><div style="display:flex;gap:8px;margin-top:12px"><button id="rtSave" class="btn btn-primary" style="flex:1">ثبت برگشتی</button><button id="rtCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);color:var(--text);border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">برگشتی از حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">مجموع برگشتی قبلی در هر دو مسیر ثبت، از سقف مقدار فروخته‌شده کسر می‌شود.</div>' + lines + '<label style="margin-top:8px">دلیل برگشت</label><input id="rtReason" placeholder="مثلاً ترک، رنگ متفاوت" /><div style="display:flex;gap:8px;margin-top:12px"><button id="rtSave" class="btn btn-primary" style="flex:1">ثبت برگشتی</button><button id="rtCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov); ov.querySelector('#rtCancel').onclick = () => ov.remove();
       ov.querySelector('#rtSave').onclick = () => {
         const reason = (ov.querySelector('#rtReason').value || '').trim(), requested = new Map(); let invalid = false;
@@ -3686,7 +3686,7 @@ const APP_VERSION = '6.9.5';
       const viewOv = (function () { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && el.style.zIndex === '100003') return el; } return null; })();
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
         '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px">فقط تعداد همین ماشین را بنویسید؛ باقی‌مانده برای ماشین بعدی می‌ماند.</div>' +
         '<div class="row"><input id="tpDriver" placeholder="نام راننده" value="' + esc(wb.driverName || '') + '"><input id="tpPhone" placeholder="تلفن راننده" value="' + esc(wb.driverPhone || '') + '"></div>' +
         '<input id="tpVehicle" placeholder="ماشین / پلاک" value="' + esc(wb.driverInfo || '') + '" style="margin-top:6px">' +
@@ -4084,7 +4084,7 @@ const APP_VERSION = '6.9.5';
       const blob = new Blob([data], { type: 'application/json' });
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
-      ov.innerHTML = '<div style="background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:340px;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:14px;padding:16px;width:100%;max-width:340px;direction:rtl;backdrop-filter:none;-webkit-backdrop-filter:none">' +
         '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:10px">پشتیبان کامل</div>' +
         '<button id="bkSave" class="btn btn-primary btn-block">ذخیره روی گوشی</button>' +
         '<button id="bkShare" class="btn btn-outline btn-block" style="margin-top:8px">ارسال به ایمیل / Google Drive / تلگرام</button>' +
@@ -4685,7 +4685,7 @@ const APP_VERSION = '6.9.5';
         : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9">' +
           'هنوز پشتیبان خودکاری ساخته نشده است.<br>' +
           '<span style="font-size:12px">این پشتیبان‌ها خودکار ساخته می‌شوند، قبل از «دریافت از سرور» و «بازیابی ابری».</span></div>';
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
         '<strong style="color:var(--brand-ink);font-size:16px">بازیابی پشتیبان خودکار</strong>' +
         '<button type="button" class="btn btn-outline btn-sm" id="safetyClose">بستن</button></div>' +
@@ -4734,16 +4734,21 @@ const APP_VERSION = '6.9.5';
     function switchTab(tab) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + tab).classList.add('active');
-      document.querySelector('.nav-btn[data-tab="' + tab + '"]').classList.add('active');
+      const tabEl = document.getElementById('tab-' + tab);
+      if (tabEl) tabEl.classList.add('active');
+      const navBtn = document.querySelector('.nav-btn[data-tab="' + tab + '"]');
+      if (navBtn) navBtn.classList.add('active');
       if (tab === 'more') { fillKeepers(); }
-  if (tab === 'inventory') {
-      renderInventory();
-      renderIncomings();
-      const inDate = document.getElementById('inDate');
-      if (inDate && !inDate.value) { inDate.value = todayISO(); updateInDateLabel(); }
-      if (document.getElementById('inItems') && !document.querySelector('#inItems .item-row')) addIncomingItemRow();
-    }
+      if (tab === 'inventory') {
+        renderInventory();
+        renderIncomings();
+      }
+      if (tab === 'incoming') {
+        renderIncomings();
+        const inDate = document.getElementById('inDate');
+        if (inDate && !inDate.value) { inDate.value = todayISO(); updateInDateLabel(); }
+        if (document.getElementById('inItems') && !document.querySelector('#inItems .item-row')) addIncomingItemRow();
+      }
       if (tab === 'newwaybill') { if (!document.querySelector('#wbItems .item-row')) addWaybillItemRow(); }
       if (tab === 'loading') renderLoading();
       if (tab === 'waybills') { updateColleagueFilters(); renderWaybills(); renderKardex(); }
@@ -5231,7 +5236,7 @@ const APP_VERSION = '6.9.5';
               '<button type="button" class="btn btn-outline btn-sm" data-restore="' + esc(r.id) + '">بازیابی</button></div>';
           }).join('')
         : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px">هنوز پشتیبانی ثبت نشده است. بعد از هر تغییر مهم، خودکار ساخته می‌شود.</div>';
-      ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
         '<strong style="color:var(--brand-ink);font-size:16px">پشتیبان‌های ابری (۳۰ نسخه‌ی آخر)</strong>' +
         '<button id="bkClose" class="btn btn-outline btn-sm">بستن</button></div>' +
@@ -6212,7 +6217,7 @@ const APP_VERSION = '6.9.5';
 
     const ov = document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100010;display:flex;align-items:flex-end;justify-content:center';
-    ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto;direction:rtl">' +
+    ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto;direction:rtl">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
         '<b style="font-size:15px;color:var(--brand-ink)">🩺 بررسی سلامت داده</b>' +
         '<button id="hcClose" class="btn btn-outline btn-sm">بستن</button></div>' +

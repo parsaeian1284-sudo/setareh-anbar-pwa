@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#C42B31" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.9.5" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.9.11" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v6.9.5</title>
+  <title>انبار ستاره یزد · v6.9.11</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -19,8 +19,8 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
   <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
-  <link rel="stylesheet" href="./styles.css?v=6.9.5" />
-  <link rel="stylesheet" href="./design.css?v=6.9.5" />
+  <link rel="stylesheet" href="./styles.css?v=6.9.11" />
+  <link rel="stylesheet" href="./design.css?v=6.9.11" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
 :root { --sec-head-bg: #8f1d2c; --sec-head-tx: #ffffff; --card-bg: #ffffff; --card-tx: #33201a; --nav-tx: #5c1a10; --nav-bg: #fffcf6; --nav-on: #8f1d2c; --bar-bg: #ffffff; --bar-tx: #5c1a10; --bar-on: #8f1d2c; --load-bg: #8f1d2c; --load-tx: #ffffff; --footer-tx: #8a6d5c; --footer-bg: transparent; --footer-size: 12px; }
@@ -119,10 +119,11 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <div id="seasonBanner"></div>
       <nav class="nh" aria-label="کارهای اصلی">
         <div class="nh-grid">
-          <button type="button" class="nh-tile" data-hue="lime" onclick="switchTab('newwaybill')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nh-t">حواله خروجی</span></button>
-          <button type="button" class="nh-tile" data-hue="green" onclick="switchTab('loading')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h13l3-7H7l-1.5 4"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="15.5" cy="19.5" r="1.5"/><path d="M16 10V6h3"/></svg></span><span class="nh-t">بارگیری</span></button>
-          <button type="button" class="nh-tile" data-hue="cyan" onclick="switchTab('waybills')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg></span><span class="nh-t">حواله‌های ثبت‌شده</span></button>
-          <button type="button" class="nh-tile" data-hue="amber" onclick="var e=document.getElementById('invSearch');if(e){e.scrollIntoView({block:'start'});e.focus({preventScroll:true})}"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span><span class="nh-t">موجودی</span></button>
+          <button type="button" class="nh-tile" data-hue="lime" data-home-key="out" onclick="switchTab('newwaybill')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nh-t">حواله خروجی</span></button>
+          <button type="button" class="nh-tile" data-hue="amber" data-home-key="load" onclick="switchTab('loading')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h13l3-7H7l-1.5 4"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="15.5" cy="19.5" r="1.5"/><path d="M16 10V6h3"/></svg></span><span class="nh-t">بارگیری</span></button>
+          <button type="button" class="nh-tile" data-hue="green" data-home-key="in" onclick="switchTab('incoming')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/><path d="M6 19v2h12v-2"/></svg></span><span class="nh-t">حواله ورودی</span></button>
+          <button type="button" class="nh-tile" data-hue="cyan" data-home-key="stock" onclick="var e=document.getElementById('invSearch');if(e){e.scrollIntoView({block:'start'});e.focus({preventScroll:true})}"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span><span class="nh-t">موجودی</span></button>
+          <button type="button" class="nh-tile" data-hue="violet" data-home-key="list" onclick="switchTab('waybills')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg></span><span class="nh-t">حواله‌های ثبت‌شده</span></button>
         </div>
         <button type="button" class="nh-row" data-hue="violet" onclick="switchTab('daily')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg></span><span class="nh-t">گزارش روزانه</span><span class="nh-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></span></button>
       </nav>
@@ -136,57 +137,6 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
         <p style="font-size:11px;color:var(--muted);margin:0">ورود فایل جدید موجودی قبلی و حواله‌ها را پاک می‌کند (با تأیید).</p>
       </div>
 
-      <div class="card">
-        <h3>حواله ورودی (خرید از شرکت)</h3>
-        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">ثبت ورود کالا به انبار — برای کالای جدید، گزینهٔ کالای موجود را خالی بگذارید و فیلدهای ستاره‌دار را کامل کنید.</p>
-        <div class="row">
-          <div><label>شماره رسید / فاکتور</label><input id="inNo" placeholder="شماره" /></div>
-          <div><label>تاریخ ورود</label><input id="inDate" type="date" onchange="updateInDateLabel()" /><div id="inDateLabel" style="font-size:12px;color:var(--brand-ink);font-weight:600"></div></div>
-        </div>
-        <div class="row">
-          <div><label>شرکت / تأمین‌کننده</label><div style="display:flex;gap:6px"><input id="inSupplier" placeholder="مثلاً کاشی ستاره" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('inSupplier')" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div></div>
-          <div><label>راننده و ماشین (رسید ورودی)</label><input id="inDriver" placeholder="نام راننده، ماشین، پلاک" /></div>
-          <div><label>توضیح</label><input id="inNotes" placeholder="اختیاری" /></div>
-        </div>
-        <div id="inItems"></div>
-        <button class="btn btn-outline btn-sm" onclick="addIncomingItemRow()" style="margin-bottom:8px">+ ردیف کالا</button>
-        <button class="btn btn-primary btn-block" onclick="saveIncoming()">ثبت حواله ورودی</button>
-        <div id="incomingsList" style="margin-top:14px"></div>
-      </div>
-
-      <div class="card">
-        <h3>افزودن کالای دستی</h3>
-        <div class="row">
-          <div><label>کد طرح</label><input id="mCode" placeholder="کد" /></div>
-          <div><label>نام طرح</label><input id="mName" placeholder="نام" /></div>
-        </div>
-        <div class="row">
-          <div><label>سایز</label><input id="mSize" placeholder="مثلاً 60×60" oninput="syncManualSheets()" /></div>
-          <div><label>گرید</label><input id="mGrade" placeholder="درجه 1" /></div>
-        </div>
-          <div class="row">
-            <div><label>برگ در هر کارتن (اختیاری)</label><input id="mSPC" type="number" step="1" placeholder="مثلاً ۲ یا ۱" oninput="syncManualSheets()" /></div>
-            <div><label>متراژ موجود</label><input id="mStock" type="number" step="0.01" /></div>
-          </div>
-          <div id="mSPCHint" style="font-size:11px;color:var(--muted);margin:-4px 0 6px"></div>
-          <div class="row">
-            <div><label>متراژ هر کارتن</label><input id="mM2" type="number" step="0.01" oninput="manualM2Typed()" /></div>
-          </div>
-        <div class="row">
-          <div><label>کارتن در پالت</label><input id="mCpp" type="number" oninput="calcManualFromPallets()" /></div>
-          <div><label>تعداد پالت</label><input id="mPallets" type="number" step="0.01" placeholder="اختیاری" oninput="calcManualFromPallets()" /></div>
-        </div>
-        <div class="row">
-          <div><label>وزن هر کارتن (کیلو)</label><input id="mWgt" type="number" step="0.01" />
-            <label>ارزش هر متر مربع</label><input id="mVal" type="number" step="1" /></div>
-          <div></div>
-        </div>
-        <div class="row">
-          <div><label>جایگاه</label><input id="mLoc" /></div>
-          <div><label>توضیحات / برند</label><input id="mDesc" /></div>
-        </div>
-        <button class="btn btn-primary btn-block" onclick="addManualItem()">افزودن کالا</button>
-      </div>
       </details>
       <div class="card">
         <div class="search-bar">
@@ -219,6 +169,61 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
     </div>
 
     <!-- ========== TAB: حواله جدید ========== -->
+    <!-- ========== TAB: حواله ورودی ========== -->
+    <div class="tab-content" id="tab-incoming">
+      <div class="card">
+        <h3>حواله ورودی (خرید از شرکت)</h3>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">ثبت ورود کالا به انبار — برای کالای جدید، گزینهٔ کالای موجود را خالی بگذارید و فیلدهای ستاره‌دار را کامل کنید.</p>
+        <div class="row">
+          <div><label>شماره رسید / فاکتور</label><input id="inNo" placeholder="شماره" /></div>
+          <div><label>تاریخ ورود</label><input id="inDate" type="date" onchange="updateInDateLabel()" /><div id="inDateLabel" style="font-size:12px;color:var(--brand-ink);font-weight:600"></div></div>
+        </div>
+        <div class="row">
+          <div><label>شرکت / تأمین‌کننده</label><div style="display:flex;gap:6px"><input id="inSupplier" placeholder="مثلاً کاشی ستاره" /><button type="button" class="btn btn-outline btn-sm" onclick="voiceInput('inSupplier')" aria-label="ورودی صوتی" title="ورودی صوتی">🎤</button></div></div>
+          <div><label>راننده و ماشین (رسید ورودی)</label><input id="inDriver" placeholder="نام راننده، ماشین، پلاک" /></div>
+          <div><label>توضیح</label><input id="inNotes" placeholder="اختیاری" /></div>
+        </div>
+        <div id="inItems"></div>
+        <button class="btn btn-outline btn-sm" onclick="addIncomingItemRow()" style="margin-bottom:8px">+ ردیف کالا</button>
+        <button class="btn btn-primary btn-block" onclick="saveIncoming()">ثبت حواله ورودی</button>
+        <div id="incomingsList" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3>افزودن کالای دستی</h3>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">ثبت مستقیم کالا در موجودی بدون حواله شرکت.</p>
+        <div class="row">
+          <div><label>کد طرح</label><input id="mCode" placeholder="کد" /></div>
+          <div><label>نام طرح</label><input id="mName" placeholder="نام" /></div>
+        </div>
+        <div class="row">
+          <div><label>سایز</label><input id="mSize" placeholder="مثلاً 60×60" oninput="syncManualSheets()" /></div>
+          <div><label>گرید</label><input id="mGrade" placeholder="درجه 1" /></div>
+        </div>
+        <div class="row">
+          <div><label>برگ در هر کارتن (اختیاری)</label><input id="mSPC" type="number" step="1" placeholder="مثلاً ۲ یا ۱" oninput="syncManualSheets()" /></div>
+          <div><label>متراژ موجود</label><input id="mStock" type="number" step="0.01" /></div>
+        </div>
+        <div id="mSPCHint" style="font-size:11px;color:var(--muted);margin:-4px 0 6px"></div>
+        <div class="row">
+          <div><label>متراژ هر کارتن</label><input id="mM2" type="number" step="0.01" oninput="manualM2Typed()" /></div>
+        </div>
+        <div class="row">
+          <div><label>کارتن در پالت</label><input id="mCpp" type="number" oninput="calcManualFromPallets()" /></div>
+          <div><label>تعداد پالت</label><input id="mPallets" type="number" step="0.01" placeholder="اختیاری" oninput="calcManualFromPallets()" /></div>
+        </div>
+        <div class="row">
+          <div><label>وزن هر کارتن (کیلو)</label><input id="mWgt" type="number" step="0.01" /></div>
+          <div><label>ارزش هر متر مربع</label><input id="mVal" type="number" step="1" /></div>
+        </div>
+        <div class="row">
+          <div><label>جایگاه</label><input id="mLoc" /></div>
+          <div><label>توضیحات / برند</label><input id="mDesc" /></div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="addManualItem()">افزودن کالا</button>
+      </div>
+    </div>
+
     <div class="tab-content" id="tab-newwaybill">
       <div class="card">
         <h3>حواله خروجی جدید</h3>
@@ -638,7 +643,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <!-- Bottom Navigation -->
   
     <!-- فوتر داخلی برنامه -->
-    <footer class="app-footer" id="appFooter"><div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه 6.9.5</div></footer>
+    <footer class="app-footer" id="appFooter"><div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه 6.9.11</div></footer>
 <div class="nav-backdrop" id="navBackdrop"></div>
 <nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -745,8 +750,8 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <script src="./lib/health.js" defer></script>
   <script src="./lib/errors.js" defer></script>
   <script src="./lib/waybill-lines.js" defer></script>
-  <script src="./app.js?v=6.9.5" defer></script>
-  <script src="./addons.js?v=6.9.5" defer></script>
+  <script src="./app.js?v=6.9.11" defer></script>
+  <script src="./addons.js?v=6.9.11" defer></script>
   <script src="./scanner.js" defer></script>
   <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>
