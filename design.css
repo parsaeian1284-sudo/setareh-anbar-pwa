@@ -1,5 +1,5 @@
 /* ==========================================================================
-   انبار ستاره — v6.7.7 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
+   انبار ستاره — v6.9.5 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
    یک لایهٔ مستقل روی styles.css. @layer باعث می‌شود این فایل
    بر لایه‌های قدیمی (همهٔها و ۵ برابر کردن specificity) غلبه کند،
    بدون اینکه دستی با آن‌ها بجنگیم. چاپ دست‌نخورده می‌ماند (فقط @media screen).
@@ -296,7 +296,7 @@ html body .app-footer, html body .footer { background:transparent !important; co
 }/* @layer ds */ 
 
 /* ==========================================================================
-   v6.7.7 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
+   v6.9.5 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
    منوی سه‌خط. فقط ظاهر؛ منطق و داده دست‌نخورده.
    ========================================================================== */
 @layer ds {
@@ -923,4 +923,613 @@ html body.not-home .card label, html body.not-home .card p, html body.not-home .
 html body.not-home input[type="checkbox"] { appearance:auto !important; -webkit-appearance:checkbox !important; width:20px !important; height:20px !important; min-height:0 !important; accent-color:#FFF1DC !important; background:#FFF1DC !important; border:1px solid #FFF1DC !important;}
 html body.not-home input[type="checkbox"]:checked { accent-color:#0a0a0a !important;}
 html body.not-home .card select, html body.not-home .card input:not([type="checkbox"]) { color:#FFF1DC !important;}
+}}
+
+@layer ds { @media screen {
+/* پالت لوکس: #351016 (مخملی تیره) و #A52E36 (قرمز عمیق) · نوشته‌ها کرم #FFF1DC */
+:root { --lux-dark:#351016; --lux-red:#A52E36; --lux-cream:#FFF1DC; }
+html body, html body.theme-dark, html body:not(.theme-dark), html body.not-home, html body:not(.not-home), html body:not(.not-home):not(.lux-x), html body.theme-dark:not(.not-home):not(.lux-x), html body.not-home:not(.lux-x), html body.not-home.theme-dark:not(.lux-x), html body.not-home:not(.theme-dark):not(.lux-x) {
+  background:radial-gradient(120% 60% at 50% 0%,rgba(255,241,220,.07),transparent 60%), linear-gradient(180deg,#351016 0%,#5a1a22 38%,#A52E36 100%) fixed !important; background-color:#351016 !important;}
+html body:not(.not-home):not(.lux-x) .main, html body:not(.not-home) #tab-inventory { background:transparent !important;}
+html body .header-inner, html body .header { background:transparent !important;}
+/* کارت‌ها: شیشه‌ای تیره با حاشیه‌ی کرم ظریف */
+html body .card { background:linear-gradient(160deg,rgba(53,16,22,.72),rgba(165,46,54,.42)) !important; border:1px solid rgba(255,241,220,.22) !important; -webkit-backdrop-filter:blur(14px) saturate(1.1) !important; backdrop-filter:blur(14px) saturate(1.1) !important; box-shadow:0 18px 40px rgba(20,0,4,.45), inset 0 1px 0 rgba(255,241,220,.12) !important;}
+html body .card::before { background:linear-gradient(90deg,transparent,#FFF1DC,transparent) !important; box-shadow:0 0 8px rgba(255,241,220,.6) !important; opacity:.7 !important;}
+/* کاشی‌های صفحه‌ی اصلی */
+html body:not(.not-home) nav.nh .nh-tile { background:linear-gradient(160deg,rgba(53,16,22,.8),rgba(165,46,54,.45)) !important; border:1px solid rgba(255,241,220,.25) !important;}
+html body:not(.not-home) nav.nh .nh-tile .nh-ico { background:rgba(255,241,220,.08) !important; border:1px solid rgba(255,241,220,.3) !important;}
+/* دکمه‌های اصلی: قرمز عمیق با نوشته‌ی کرم */
+html body .btn-primary, html body #tab-newwaybill .btn-primary, html body #tab-loading .btn-primary, html body #tab-waybills .btn-primary, html body #tab-daily .btn-primary, html body #tab-settings .btn-primary, html body .pk-ok {
+  background:linear-gradient(135deg,#A52E36,#7d1d25) !important; color:#FFF1DC !important; border:1px solid rgba(255,241,220,.4) !important; box-shadow:0 10px 26px rgba(20,0,4,.5), inset 0 1px 0 rgba(255,241,220,.2) !important; font-weight:900 !important;}
+html body .btn-outline { border-color:rgba(255,241,220,.45) !important; color:#FFF1DC !important; background:rgba(53,16,22,.35) !important;}
+html body .wb-chip.on, html body .pager-dots i.on { background:#A52E36 !important; color:#FFF1DC !important; border-color:rgba(255,241,220,.6) !important; box-shadow:0 0 12px rgba(165,46,54,.7) !important;}
+html body .pager-dots i.on { background:#FFF1DC !important;}
+/* متن‌ها: کرم، بدون آبی */
+html body, html body .card, html body .card label, html body .card p, html body .card span, html body .card li, html body .card h3 { color:#FFF1DC;}
+html body .card h3 { color:#FFF1DC !important; background:none !important; -webkit-text-fill-color:#FFF1DC !important;}
+html body:not(.not-home) .home-hero .hero-lat, html body:not(.not-home) .home-hero .hero-en, html body:not(.not-home) .home-hero .hero-sub, html body:not(.not-home) nav.nh .nh-t, html body:not(.not-home) nav.nh .nh-sub { color:#FFF1DC !important;}
+html body .season-banner, html body #seasonBanner { color:#FFF1DC !important;}
+html body .app-footer .fbrand { color:#FFFFFF !important;}
+html body .app-footer { border-top-color:rgba(255,241,220,.25) !important;}
+/* نوارهای خبری و دکمه‌ی ثبت حواله‌ها */
+html body .ds-banner { background:rgba(53,16,22,.7) !important; border:1px solid rgba(255,241,220,.25) !important; color:#FFF1DC !important;}
+}}
+
+@layer ds { @media screen {
+/* بالای صفحه‌ی اصلی: یکدست، بدون سایه‌ی سفید و بدون نوار روشن */
+html body:not(.not-home) .header, html body:not(.not-home) .header-inner, html body:not(.not-home) .header-inner::before, html body:not(.not-home) .header::before, html body:not(.not-home) .header::after { background:transparent !important; background-image:none !important; box-shadow:none !important; border:0 !important;}
+html body:not(.not-home) .logo-area img { filter:brightness(0) invert(1) !important; height:64px !important;}
+html body:not(.not-home) .home-hero { padding-top:150px !important;}
+html body:not(.not-home) .hold-lat { top:calc(80px + env(safe-area-inset-top,0px)) !important; left:50% !important; right:auto !important; transform:translateX(-50%) !important; font-size:28px !important; font-weight:900 !important; letter-spacing:.04em !important; text-align:center !important; white-space:nowrap !important; text-shadow:none !important; filter:none !important;}
+html body:not(.not-home) .home-hero .hero-lat { font-family:inherit !important; font-size:34px !important; letter-spacing:0 !important; font-weight:900 !important; direction:rtl !important; text-align:right !important;}
+html body:not(.not-home) .home-hero .hero-en { font-size:11px !important; letter-spacing:.2em !important; font-weight:700 !important; opacity:.85 !important;}
+}}
+
+@layer ds { @media screen {
+html body:not(.not-home) .home-hero .hero-lat { direction:ltr !important; text-align:left !important; font-size:36px !important; letter-spacing:.06em !important; font-weight:900 !important; font-family:"Helvetica Neue", Arial, sans-serif !important;}
+html body:not(.not-home) .home-hero .hero-en { direction:ltr !important; text-align:left !important;}
+}}
+
+@layer ds { @media screen {
+/* شampagne طلایی (#E3C88F) جای کرم: تیترها و تأکیدها · متن‌های خوانا #F7F1E8 */
+html body .card h3, html body:not(.not-home) .home-hero .hero-lat, html body:not(.not-home) .hold-lat, html body .app-footer .fbrand, html body .app-footer #appVersionLabel, html body .app-footer .ft-ver, html body .about-body h2, html body .about-body h3, html body .about-body .tel a { color:#E3C88F !important; -webkit-text-fill-color:#E3C88F !important;}
+html body:not(.not-home) .hold-lat { background:none !important; -webkit-background-clip:border-box !important; background-clip:border-box !important;}
+html body:not(.not-home) .home-hero .hero-en, html body:not(.not-home) nav.nh .nh-t, html body:not(.not-home) nav.nh .nh-sub, html body .season-banner, html body #seasonBanner { color:#E3C88F !important;}
+html body .card label, html body .card p, html body .card span, html body .card li, html body .about-body p, html body .about-body li, html body .about-body .en-line { color:#F7F1E8 !important;}
+html body:not(.not-home) nav.nh .nh-tile .nh-ico svg, html body:not(.not-home) nav.nh .nh-tile .nh-ico svg * { stroke:#E3C88F !important; color:#E3C88F !important;}
+html body:not(.not-home) .nh-tile .nh-ico { border-color:rgba(227,200,143,.35) !important;}
+html body .pager-dots i.on, html body:not(.not-home) .pager-dots i.on { background:#E3C88F !important; box-shadow:0 0 10px rgba(227,200,143,.6) !important;}
+html body .btn-primary, html body .pk-ok { color:#2a0a0e !important; background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; border-color:rgba(255,255,255,.35) !important;}
+html body .btn-outline { color:#F7F1E8 !important; border-color:rgba(227,200,143,.5) !important;}
+html body .card { border-color:rgba(227,200,143,.25) !important;}
+html body .card::before { background:linear-gradient(90deg,transparent,#E3C88F,transparent) !important; box-shadow:0 0 8px rgba(227,200,143,.5) !important;}
+html body .ds-banner { color:#F7F1E8 !important; border-color:rgba(227,200,143,.3) !important;}
+html body .about-x { color:#E3C88F !important; border-color:rgba(227,200,143,.45) !important;}
+}}
+
+@layer ds { @media screen {
+/* ==========================================================================
+   v6.8.5 — هم‌خوانی لوکس
+   قرمز تیره می‌ماند. همراهش فقط طلای شامپاین لوگو و کرم.
+   صفحهٔ اصلی: ریل لوح. کارت روبرو صاف است، کناره‌ها چرخیده‌اند.
+   کشیدن، کارت بعدی را روبرو می‌آورد. فقط کارت روبرو باز می‌شود.
+   ========================================================================== */
+html body.theme-dark:not(.lux-x):not(.lux-y),
+html body.theme-dark:not(.not-home):not(.lux-x),
+html body.not-home.theme-dark:not(.lux-x) {
+  background:
+    radial-gradient(90% 42% at 50% -8%, rgba(227,200,143,.16), transparent 58%),
+    linear-gradient(180deg, #2A0C12 0%, #4A1520 46%, #7A2430 100%) fixed !important;
+  background-color:#2A0C12 !important;
+  color:#F7F1E8 !important;
+}
+html body:not(.not-home) .home-mps,
+html body .hold-lat { display:none !important; }
+
+/* نشان واقعی، بدون سفید شدن */
+html body .logo-area,
+html body .logo-area img,
+html body:not(.not-home) .logo-area img {
+  filter:none !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+html body:not(.not-home) .logo-wrap {
+  position:fixed !important;
+  left:50% !important; right:auto !important;
+  top:calc(10px + env(safe-area-inset-top, 0px)) !important;
+  transform:translateX(-50%) !important;
+  z-index:521 !important; margin:0 !important;
+}
+html body:not(.not-home) .logo-area img { height:56px !important; width:auto !important; }
+html body:not(.not-home) .nav-toggle {
+  color:#E3C88F !important;
+  border:1px solid rgba(227,200,143,.45) !important;
+  background:rgba(42,12,18,.35) !important;
+}
+html body:not(.not-home) .nav-toggle span { background:#E3C88F !important; }
+html body:not(.not-home) #homeSearchBtn { color:#E3C88F !important; }
+
+/* تیتر: فارسی درشت، انگلیسی ظریف با فاصلهٔ حروف */
+html body:not(.not-home) .home-hero {
+  padding:78px 20px 0 !important;
+  text-align:center !important;
+}
+html body:not(.not-home) .home-hero .hero-fa {
+  display:block !important;
+  margin:8px 0 0 !important;
+  font-family:Vazirmatn, Tahoma, sans-serif !important;
+  font-size:30px !important;
+  font-weight:600 !important;
+  line-height:1.25 !important;
+  letter-spacing:0 !important;
+  color:#F7F1E8 !important;
+  -webkit-text-fill-color:#F7F1E8 !important;
+  text-shadow:none !important;
+  direction:rtl !important;
+  text-align:center !important;
+}
+html body:not(.not-home) .home-hero .hero-eye,
+html body:not(.not-home) .home-hero .hero-en {
+  margin:0 !important;
+  font-family:Georgia, "Times New Roman", serif !important;
+  font-weight:500 !important;
+  font-style:normal !important;
+  text-transform:uppercase !important;
+  color:#E3C88F !important;
+  -webkit-text-fill-color:#E3C88F !important;
+  direction:ltr !important;
+  text-align:center !important;
+  text-shadow:none !important;
+  background:none !important;
+}
+html body:not(.not-home) .home-hero .hero-eye {
+  font-size:11px !important;
+  letter-spacing:.46em !important;
+}
+html body:not(.not-home) .home-hero .hero-en {
+  margin-top:6px !important;
+  font-size:12px !important;
+  letter-spacing:.36em !important;
+  opacity:1 !important;
+}
+
+/* ریل لوح */
+html body:not(.not-home) nav.nh {
+  display:block !important;
+  width:100% !important;
+  margin:8px 0 0 !important;
+  padding:0 !important;
+  overflow:visible !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+html body:not(.not-home) nav.nh .nh-grid {
+  direction:ltr !important;
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  gap:8px !important;
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:18px calc(50% - min(30vw, 124px)) 6px !important;
+  box-sizing:border-box !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  scroll-snap-type:x mandatory !important;
+  scroll-behavior:smooth !important;
+  scrollbar-width:none !important;
+  perspective:1400px !important;
+}
+html body:not(.not-home) nav.nh .nh-grid::-webkit-scrollbar { display:none !important; }
+html body:not(.not-home) nav.nh .nh-grid > * {
+  direction:rtl !important;
+  position:relative !important;
+  isolation:isolate !important;
+  flex:0 0 min(60vw, 250px) !important;
+  width:min(60vw, 250px) !important;
+  min-height:calc(100svh - 292px) !important;
+  margin:0 !important;
+  padding:52px 22px 22px !important;
+  scroll-snap-align:center !important;
+  scroll-snap-stop:always !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:4px !important;
+  text-align:center !important;
+  color:#F7F1E8 !important;
+  border-radius:28px !important;
+  border:1px solid rgba(227,200,143,.42) !important;
+  background:
+    linear-gradient(180deg, rgba(227,200,143,.10), transparent 32%),
+    linear-gradient(168deg, #5A1A24 0%, #2A0C12 72%) !important;
+  box-shadow:
+    inset 0 0 0 5px rgba(42,12,18,.72),
+    inset 0 0 0 6px rgba(227,200,143,.28),
+    0 18px 36px rgba(20,0,4,.40) !important;
+  z-index:1 !important;
+  transform:perspective(980px) translateX(calc(var(--ang, 0) * -42px)) rotateY(calc(var(--ang, 0) * -58deg)) scale(calc(.88 + .12 * var(--k, 0))) !important;
+  transform-origin:center center !important;
+  opacity:calc(.38 + .62 * var(--k, 0)) !important;
+  transition:transform .12s linear, opacity .12s linear !important;
+  overflow:hidden !important;
+}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front {
+  z-index:3 !important;
+  opacity:1 !important;
+  border-color:rgba(227,200,143,.85) !important;
+  box-shadow:
+    inset 0 0 0 5px rgba(42,12,18,.55),
+    inset 0 0 0 6px rgba(227,200,143,.72),
+    0 22px 44px rgba(20,0,4,.48) !important;
+}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front:active {
+  transform:perspective(1100px) rotateY(0deg) scale(.975) !important;
+}
+html body:not(.not-home) nav.nh .nh-tile::before,
+html body:not(.not-home) nav.nh .nh-row::before {
+  content:"✦" !important;
+  position:absolute !important;
+  inset:auto !important;
+  top:20px !important;
+  left:50% !important;
+  width:auto !important;
+  height:auto !important;
+  transform:translateX(-50%) !important;
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  color:#E3C88F !important;
+  font-size:13px !important;
+  line-height:1 !important;
+  display:block !important;
+}
+html body:not(.not-home) nav.nh .nh-en {
+  order:1 !important;
+  margin:0 0 6px !important;
+  font-family:Georgia, "Times New Roman", serif !important;
+  font-size:11px !important;
+  font-weight:500 !important;
+  letter-spacing:.34em !important;
+  text-transform:uppercase !important;
+  color:#E3C88F !important;
+  direction:ltr !important;
+}
+html body:not(.not-home) nav.nh .nh-t {
+  order:2 !important;
+  margin:0 !important;
+  font-size:26px !important;
+  font-weight:600 !important;
+  line-height:1.35 !important;
+  letter-spacing:0 !important;
+  color:#F7F1E8 !important;
+  text-shadow:none !important;
+}
+html body:not(.not-home) nav.nh .nh-sub {
+  order:3 !important;
+  margin:2px 0 0 !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  letter-spacing:0 !important;
+  color:rgba(247,241,232,.72) !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+}
+html body:not(.not-home) nav.nh .nh-ico {
+  order:4 !important;
+  margin-top:auto !important;
+  width:78px !important;
+  height:78px !important;
+  flex:0 0 78px !important;
+  border-radius:50% !important;
+  display:grid !important;
+  place-items:center !important;
+  background:transparent !important;
+  border:1px solid rgba(227,200,143,.4) !important;
+  box-shadow:none !important;
+  color:#E3C88F !important;
+}
+html body:not(.not-home) nav.nh .nh-ico svg,
+html body:not(.not-home) nav.nh .nh-ico svg * {
+  width:34px !important;
+  height:34px !important;
+  stroke:#E3C88F !important;
+  color:#E3C88F !important;
+  stroke-width:1.4 !important;
+  filter:none !important;
+}
+html body:not(.not-home) nav.nh .nh-go { display:none !important; }
+html body:not(.not-home) nav.nh .nh-grid > *.is-front::after {
+  content:"ورود" !important;
+  order:5 !important;
+  display:block !important;
+  margin-top:14px !important;
+  padding-top:10px !important;
+  width:64% !important;
+  border-top:1px solid rgba(227,200,143,.4) !important;
+  font-family:Georgia, "Times New Roman", serif !important;
+  font-size:11px !important;
+  font-weight:500 !important;
+  letter-spacing:.22em !important;
+  color:#E3C88F !important;
+  text-indent:.22em !important;
+}
+html body .pager-bar { gap:14px !important; margin:10px 0 0 !important; }
+html body .pager-dots i {
+  width:6px !important; height:6px !important;
+  background:rgba(227,200,143,.35) !important;
+  box-shadow:none !important;
+}
+html body .pager-dots i.on,
+html body:not(.not-home) .pager-dots i.on {
+  width:18px !important;
+  background:#E3C88F !important;
+  box-shadow:none !important;
+}
+html body .pager-sound {
+  width:auto !important;
+  min-width:0 !important;
+  height:28px !important;
+  min-height:28px !important;
+  padding:0 10px !important;
+  border-radius:999px !important;
+  border:1px solid rgba(227,200,143,.4) !important;
+  background:transparent !important;
+  color:#E3C88F !important;
+  font-family:Vazirmatn, Tahoma, sans-serif !important;
+  font-size:11px !important;
+  font-weight:600 !important;
+  letter-spacing:0 !important;
+}
+html body .deck-hint {
+  margin:8px 16px 0 !important;
+  text-align:center !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  color:rgba(227,200,143,.8) !important;
+}
+html body.inv-open .home-hero,
+html body.inv-open nav.nh,
+html body.inv-open .pager-bar,
+html body.inv-open .deck-hint,
+html body.inv-open .home-mps { display:none !important; }
+
+/* صفحات داخلی: همان پالت، نوشته خوانا */
+html body.not-home .header,
+html body.not-home .header-inner {
+  background:transparent !important;
+  box-shadow:none !important;
+  border:0 !important;
+}
+html body.not-home .header-title h1.brand-latin {
+  font-family:Georgia, "Times New Roman", serif !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  letter-spacing:.32em !important;
+  text-transform:uppercase !important;
+  color:#E3C88F !important;
+  -webkit-text-fill-color:#E3C88F !important;
+  background:none !important;
+}
+html body.not-home .header-title .subtitle-fa {
+  color:#F7F1E8 !important;
+  border:0 !important;
+  font-size:13px !important;
+  font-weight:600 !important;
+  letter-spacing:0 !important;
+}
+html body.not-home .nav-back,
+html body.not-home .nav-toggle {
+  color:#E3C88F !important;
+  border:1px solid rgba(227,200,143,.4) !important;
+  background:transparent !important;
+}
+html body.not-home .nav-toggle span { background:#E3C88F !important; }
+html body .card {
+  background:linear-gradient(165deg, rgba(90,26,36,.72), rgba(42,12,18,.78)) !important;
+  border:1px solid rgba(227,200,143,.28) !important;
+  color:#F7F1E8 !important;
+  box-shadow:inset 0 1px 0 rgba(227,200,143,.16), 0 16px 34px rgba(20,0,4,.28) !important;
+}
+html body .card h3,
+html body .card > h3 {
+  color:#E3C88F !important;
+  -webkit-text-fill-color:#E3C88F !important;
+  background:none !important;
+  text-shadow:none !important;
+  font-weight:700 !important;
+}
+html body .card label,
+html body .card p,
+html body .card li,
+html body.not-home .card span { color:#F7F1E8 !important; }
+html body.not-home input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),
+html body.not-home select,
+html body.not-home textarea {
+  background:#2A0C12 !important;
+  color:#F7F1E8 !important;
+  border:1px solid rgba(227,200,143,.32) !important;
+  border-radius:12px !important;
+}
+html body.not-home input::placeholder,
+html body.not-home textarea::placeholder { color:rgba(247,241,232,.48) !important; }
+html body.not-home input:focus,
+html body.not-home select:focus,
+html body.not-home textarea:focus {
+  border-color:#E3C88F !important;
+  box-shadow:0 0 0 3px rgba(227,200,143,.22) !important;
+  outline:none !important;
+}
+html body .btn-primary,
+html body #tab-newwaybill .btn-primary,
+html body #tab-loading .btn-primary,
+html body #tab-waybills .btn-primary,
+html body #tab-daily .btn-primary,
+html body #tab-settings .btn-primary,
+html body .pk-ok,
+html body #loadingList > .card .btn-primary {
+  background:linear-gradient(180deg, #F0DDB0, #C9A65E) !important;
+  color:#2A0C12 !important;
+  border:1px solid rgba(255,241,220,.45) !important;
+  box-shadow:none !important;
+  font-weight:700 !important;
+}
+html body .btn-outline {
+  color:#F7F1E8 !important;
+  border-color:rgba(227,200,143,.45) !important;
+  background:transparent !important;
+}
+html body #tab-newwaybill,
+html body #tab-loading,
+html body #tab-waybills,
+html body #tab-daily,
+html body #tab-settings { --n:#E3C88F !important; }
+html body #loadingList > .card { border-color:rgba(227,200,143,.32) !important; }
+html body #loadingList > .card strong { color:#E3C88F !important; }
+html body.not-home th,
+html body.not-home thead th {
+  background:rgba(42,12,18,.72) !important;
+  color:#E3C88F !important;
+}
+html body.not-home td { color:#F7F1E8 !important; }
+html body .bottom-nav,
+html body .nav-bar {
+  background:rgba(42,12,18,.94) !important;
+  border:1px solid rgba(227,200,143,.32) !important;
+  color:#F7F1E8 !important;
+}
+html body .bottom-nav .nav-btn,
+html body .bottom-nav .nav-btn .nav-lbl { color:#F7F1E8 !important; }
+html body .bottom-nav .nav-btn .nav-ico {
+  color:#E3C88F !important;
+  background:transparent !important;
+  border:1px solid rgba(227,200,143,.35) !important;
+  box-shadow:none !important;
+}
+html body .bottom-nav .nav-btn.active {
+  background:rgba(227,200,143,.12) !important;
+  box-shadow:inset 0 0 0 1px rgba(227,200,143,.45) !important;
+}
+html body .app-footer,
+html body:not(.not-home) .app-footer {
+  background:transparent !important;
+  border-top:1px solid rgba(227,200,143,.22) !important;
+}
+html body .app-footer .fbrand,
+html body .app-footer .ft-ver,
+html body .app-footer #appVersionLabel {
+  color:#E3C88F !important;
+  text-shadow:none !important;
+  font-weight:500 !important;
+}
+.brand-splash {
+  background:radial-gradient(80% 50% at 50% 28%, #6A2230 0%, #2A0C12 68%) !important;
+}
+.brand-splash .bs-title { color:#F7F1E8 !important; font-weight:600 !important; }
+.brand-splash .bs-sub,
+.brand-splash .bs-hint { color:#E3C88F !important; }
+.brand-splash .bs-line { background:linear-gradient(90deg, transparent, #E3C88F, transparent) !important; }
+}}
+
+/* ===== v6.9.5: ترکیب نهایی — لوگو و تیتر چپ، کارت سه‌بعدی، بدون فضای خالی ===== */
+@layer ds { @media screen {
+html body .hero-eye { display:none !important;}
+html body:not(.not-home) .home-hero { padding:150px 16px 0 16px !important; text-align:left !important;}
+html body:not(.not-home) .home-hero .hero-lat { direction:ltr !important; text-align:left !important; font-size:36px !important; letter-spacing:.06em !important; font-weight:900 !important; font-family:"Helvetica Neue",Arial,sans-serif !important; color:#E3C88F !important; margin:0 !important;}
+html body:not(.not-home) .home-hero .hero-en { direction:ltr !important; text-align:left !important; font-size:11px !important; letter-spacing:.2em !important; color:#E3C88F !important; opacity:.9 !important; margin:6px 0 0 !important;}
+html body:not(.not-home) .logo-wrap { position:fixed !important; left:14px !important; top:calc(10px + env(safe-area-inset-top,0px)) !important; z-index:521 !important; margin:0 !important;}
+html body:not(.not-home) .logo-area img { height:60px !important; width:auto !important; filter:none !important;}
+html body:not(.not-home) .hold-lat { position:fixed !important; left:16px !important; right:auto !important; top:calc(78px + env(safe-area-inset-top,0px)) !important; transform:none !important; z-index:400 !important; font-size:26px !important; font-style:italic !important; font-weight:800 !important; letter-spacing:.04em !important; text-align:left !important; color:#E3C88F !important; -webkit-text-fill-color:#E3C88F !important; background:none !important; white-space:nowrap !important;}
+html body:not(.not-home) nav.nh .nh-grid { perspective:1200px !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front { min-height:0 !important; height:auto !important; padding:22px 16px !important; justify-content:center !important; gap:12px !important;
+  transform-style:preserve-3d !important; transform:perspective(1000px) rotateX(var(--ty,0deg)) rotateY(var(--tx,0deg)) scale(1) !important; transition:transform .25s ease-out !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front .nh-ico { transform:translateZ(38px) !important; box-shadow:0 18px 30px rgba(0,0,0,.35), 0 0 22px rgba(227,200,143,.25) !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front .nh-t { transform:translateZ(22px) !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front::after { transition:transform .25s ease-out !important;}
+}}
+
+@layer ds { @media screen {
+html body:not(.not-home) .logo-wrap, html body:not(.not-home) .logo-area { margin:0 !important; transform:none !important; left:auto !important;}
+html body:not(.not-home) nav.nh .nh-grid > * { height:400px !important; max-height:400px !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front { height:400px !important; justify-content:center !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front .nh-ico { margin:0 auto !important;}
+}}
+
+@layer ds { @media screen {
+html body:not(.not-home) .logo-wrap { right:auto !important; inset:auto auto auto 14px !important; width:auto !important; height:auto !important; top:calc(10px + env(safe-area-inset-top,0px)) !important;}
+html body:not(.not-home) .logo-area { position:static !important; width:auto !important; left:auto !important; right:auto !important;}
+html body:not(.not-home) .header-inner { justify-content:flex-start !important; position:relative !important;}
+}}
+
+/* ===== v6.9.5: صفحه‌های داخلی — قاب طلایی، فیلد خوانا، دکمه‌ی طلایی، لیست‌های شیشه‌ای ===== */
+@layer ds { @media screen {
+html body:not(.not-home) .tab-content.active > .card,
+html body.not-home .tab-content.active > .card {
+  position:relative !important; border-radius:24px !important; padding:20px 18px !important;
+  background:linear-gradient(165deg,rgba(74,22,30,.92),rgba(42,12,18,.94)) !important;
+  border:1px solid rgba(227,200,143,.55) !important;
+  box-shadow:0 0 0 4px rgba(42,12,18,.6), 0 0 0 5px rgba(227,200,143,.35), 0 22px 44px rgba(20,0,4,.5) !important;}
+html body.not-home .tab-content.active > .card h3 { color:#E3C88F !important; letter-spacing:.02em !important; font-weight:900 !important; font-size:17px !important; text-shadow:none !important; -webkit-text-fill-color:#E3C88F !important; background:none !important;}
+html body.not-home .tab-content.active > .card::before { background:linear-gradient(90deg,transparent,#E3C88F,transparent) !important; height:1px !important; box-shadow:0 0 8px rgba(227,200,143,.6) !important;}
+html body.not-home .card label { color:#EFE6D2 !important; font-weight:700 !important; font-size:13px !important;}
+html body.not-home .card input:not([type="checkbox"]), html body.not-home .card select, html body.not-home .card textarea {
+  background:rgba(20,6,10,.55) !important; color:#FFF8EC !important; border:1px solid rgba(227,200,143,.35) !important; border-radius:14px !important; min-height:46px !important; font-size:15px !important;}
+html body.not-home .card input:focus, html body.not-home .card select:focus, html body.not-home .card textarea:focus {
+  outline:none !important; border-color:#E3C88F !important; box-shadow:0 0 0 3px rgba(227,200,143,.2) !important;}
+html body.not-home .card input::placeholder, html body.not-home .card textarea::placeholder { color:rgba(239,230,210,.45) !important;}
+html body.not-home .card .btn-primary, html body.not-home .card button.btn-primary {
+  background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; color:#2a0a0e !important; border:0 !important; border-radius:16px !important; min-height:50px !important; font-weight:900 !important; font-size:16px !important; box-shadow:0 10px 26px rgba(201,166,94,.35) !important;}
+html body.not-home .card .btn-outline { background:rgba(20,6,10,.35) !important; color:#EFE6D2 !important; border:1px solid rgba(227,200,143,.45) !important; border-radius:12px !important;}
+html body.not-home .card .btn-danger { border-radius:12px !important;}
+html body.not-home .tab-content.active table { border-collapse:separate !important; border-spacing:0 6px !important; background:transparent !important;}
+html body.not-home .tab-content.active thead th { background:rgba(227,200,143,.18) !important; color:#F3E3B8 !important; border:0 !important; font-weight:800 !important;}
+html body.not-home .tab-content.active tbody tr { background:rgba(255,255,255,.06) !important;}
+html body.not-home .tab-content.active tbody td { border:0 !important; color:#FFF8EC !important;}
+html body.not-home .tab-content.active tfoot td, html body.not-home .tab-content.active .total { color:#E3C88F !important; font-size:18px !important; font-weight:900 !important;}
+html body.not-home .wb-chip.on { background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; color:#2a0a0e !important;}
+html body.not-home .wb-chip { color:#EFE6D2 !important; border-color:rgba(227,200,143,.45) !important;}
+html body.not-home .card h4, html body.not-home .card strong { color:#F3E3B8 !important;}
+}}
+
+/* ===== v6.9.5 ===== */
+@layer ds { @media screen {
+/* ورود پلکانی لوح‌ها: از عمق جلو می‌آیند */
+@keyframes lvRise { from { opacity:0; transform:perspective(900px) translateZ(-140px) translateY(24px) rotateX(10deg);} to { opacity:1; transform:none;} }
+html body:not(.not-home) nav.nh .nh-grid > * { animation:lvRise .8s cubic-bezier(.2,.8,.2,1) backwards !important; animation-delay:calc(var(--i,0) * 110ms + 120ms) !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front { animation-name:lvRise !important;}
+/* سایه‌ی متحرک زیر لوح روبرو */
+html body:not(.not-home) nav.nh .nh-grid > *.is-front { box-shadow:calc(var(--sx,0px)) calc(var(--sy,0px)) 46px rgba(0,0,0,.42), 0 0 34px rgba(227,200,143,.18) !important; transition:transform .25s ease-out, box-shadow .25s ease-out !important;}
+/* شمارنده‌ی امروز روی لوح */
+html body nav.nh .tile-badge { position:absolute !important; top:14px; left:14px; min-width:30px; height:30px; padding:0 9px; border-radius:999px; display:flex !important; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#2a0a0e; background:linear-gradient(135deg,#F0DDB0,#C9A65E); box-shadow:0 0 14px rgba(201,166,94,.55); z-index:4;}
+/* راهنمای خودکار: فقط بیرون صفحه‌ی اصلی */
+html body:not(.not-home) .home-hint { display:none !important;}
+/* فوتر کم‌رنگ‌تر */
+html body .app-footer { opacity:.72 !important; transition:opacity .3s !important;}
+html body .app-footer:hover, html body .app-footer:active { opacity:1 !important;}
+html body .app-footer .fbrand { font-size:11px !important; letter-spacing:.04em !important;}
+}}
+
+/* ===== v6.9.5: اسکلت لودینگ جدول موجودی ===== */
+@layer ds { @media screen {
+html body .sk-host { position:relative !important;}
+html body .sk-host::after { content:""; position:absolute; inset:0; border-radius:14px; pointer-events:none; z-index:2;
+  background:linear-gradient(100deg,transparent 30%,rgba(227,200,143,.22) 50%,transparent 70%); background-size:220% 100%; animation:skShim 1.2s linear infinite;}
+@keyframes skShim { from { background-position:150% 0;} to { background-position:-150% 0;} }
+html body .sk-host table { opacity:.45 !important; min-height:120px !important;}
+@media (prefers-reduced-motion: reduce) { html body .sk-host::after { animation:none !important;} }
+}}
+
+/* ===== v6.9.5: اقتدار صفحه‌ی اصلی — سردر طلایی، بافت ظریف، صفحه‌ی خلوت، قاب برنجی ===== */
+@layer ds { @media screen {
+/* ۱) تیتر مثل سردر ساختمان */
+html body:not(.not-home) .home-hero .hero-lat { font-size:30px !important; letter-spacing:.2em !important; font-weight:800 !important; text-transform:uppercase !important; color:#E3C88F !important; line-height:1.1 !important;}
+html body:not(.not-home) .home-hero .hero-lat::after { content:""; display:block; width:140px; height:1px; margin-top:12px; background:linear-gradient(90deg,#E3C88F,rgba(227,200,143,0)); box-shadow:0 0 8px rgba(227,200,143,.4);}
+html body:not(.not-home) .home-hero .hero-en { letter-spacing:.3em !important; font-size:10px !important; opacity:.8 !important;}
+/* ۷) بافت چرم ظریف روی زمینه‌ی عنابی */
+html body:not(.not-home)::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.07; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .9  0 0 0 0 .75  0 0 0 0 .5  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");}
+html body:not(.not-home) .main, html body:not(.not-home) #tab-inventory { position:relative; z-index:1;}
+/* ۵) صفحه‌ی اصلی خلوت: فقط تیتر، لوح‌ها و پایین */
+html body:not(.not-home) .ds-banner, html body:not(.not-home) .ds-search, html body:not(.not-home) #uniSearchCard, html body:not(.not-home) #seasonBanner, html body:not(.not-home) .season-banner, html body:not(.not-home) .home-today, html body:not(.not-home) #backupBanner, html body:not(.not-home) .home-hint { display:none !important;}
+/* ۳) قاب لوح‌ها از جنس برنج مات */
+html body:not(.not-home) nav.nh .nh-grid > *.is-front { border:2px solid #A8824A !important;}
+html body:not(.not-home) nav.nh .nh-grid > *.is-front::before { border-color:rgba(214,178,110,.55) !important;}
+}}
+
+/* ===== v6.9.5: بافت چرم پررنگ‌تر و لوکس‌تر ===== */
+@layer ds { @media screen {
+html body:not(.not-home)::before { opacity:.34 !important; mix-blend-mode:soft-light !important;
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(255,230,190,.10), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(0,0,0,.45), transparent 60%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.55 .9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .98  0 0 0 0 .86  0 0 0 0 .66  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>") !important;
+  background-size:100% 100%, 100% 100%, 220px 220px !important;}
+html body:not(.not-home) .home-hero { position:relative; }
+html body:not(.not-home) nav.nh .nh-grid > * { box-shadow:0 22px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,230,190,.18), inset 0 -18px 30px rgba(0,0,0,.25) !important;}
 }}
