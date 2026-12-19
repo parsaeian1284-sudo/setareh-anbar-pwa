@@ -335,7 +335,7 @@
   function openModal_(html, okLabel, onOk) {
     const ov = document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100006;display:flex;align-items:flex-end;justify-content:center';
-    ov.innerHTML = '<div style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl">' + html + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" id="mOk" style="flex:1">' + okLabel + '</button><button class="btn btn-outline" id="mNo" style="flex:1">انصراف</button></div></div>';
+    ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl">' + html + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" id="mOk" style="flex:1">' + okLabel + '</button><button class="btn btn-outline" id="mNo" style="flex:1">انصراف</button></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('#mNo').onclick = () => ov.remove();
     ov.querySelector('#mOk').onclick = () => { if (onOk(ov) !== false) ov.remove(); };
@@ -435,11 +435,9 @@
   window.incEdit = function (id) {
     const rec = (state.incomings || []).find(r => r.id === id); if (!rec) return;
     editingIncId = id;
-    // فرم رسید ورودی در تب «موجودی» است، نه «بارگیری»؛ قبلاً کاربر به تب
-    // اشتباه می‌رفت و فرم ورود کالا را نمی‌دید (ویرایش عملاً انجام نمی‌شد).
-    switchTab('inventory');
+    // فرم رسید ورودی در تب اختصاصی «حواله ورودی» است
+    switchTab('incoming');
     try { fillIncomingForm_(rec); } catch (e) {}
-    // پنل ثبت ورودی ممکن است بسته باشد؛ در آن حالت بازش می‌کنیم
     try {
       const panel = $('inItems') && $('inItems').closest('.card, section, details');
       if (panel) { panel.style.display = ''; panel.open = true; }
@@ -3321,9 +3319,9 @@ window.unitToCartons_ = unitToCartons_;
 /* --- addon: صفحه‌ی اصلی ورق‌زدنی (v6.3.2: نئون رنگی + صدا) --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
-  const EN = { 'حواله خروجی': 'OUTBOUND', 'بارگیری': 'LOADING', 'حواله‌های ثبت‌شده': 'ARCHIVE', 'موجودی': 'STOCK', 'گزارش روزانه': 'DAILY' };
-  const NEON = { 'حواله خروجی': '#E3C88F', 'بارگیری': '#E3C88F', 'حواله‌های ثبت‌شده': '#E3C88F', 'موجودی': '#E3C88F', 'گزارش روزانه': '#E3C88F' };
-  const SUBS = { 'حواله خروجی': 'ثبت خروج کالا', 'بارگیری': 'ماندهٔ بار امروز', 'حواله‌های ثبت‌شده': 'جستجو و چاپ', 'موجودی': 'متراژ، کارتن، پالت', 'گزارش روزانه': 'خلاصهٔ امروز' };
+  const EN = { 'حواله خروجی': 'OUTBOUND', 'حواله ورودی': 'INBOUND', 'بارگیری': 'LOADING', 'حواله‌های ثبت‌شده': 'ARCHIVE', 'موجودی': 'STOCK', 'گزارش روزانه': 'DAILY' };
+  const NEON = { 'حواله خروجی': '#E3C88F', 'حواله ورودی': '#8CF3BF', 'بارگیری': '#E3C88F', 'حواله‌های ثبت‌شده': '#E3C88F', 'موجودی': '#E3C88F', 'گزارش روزانه': '#E3C88F' };
+  const SUBS = { 'حواله خروجی': 'ثبت خروج کالا', 'حواله ورودی': 'خرید از شرکت / دستی', 'بارگیری': 'ماندهٔ بار امروز', 'حواله‌های ثبت‌شده': 'جستجو و چاپ', 'موجودی': 'متراژ، کارتن، پالت', 'گزارش روزانه': 'خلاصهٔ امروز' };
   const KEY = 'setareh_pager_sound';
   let ctx = null;
   function soundOn() { return localStorage.getItem(KEY) !== '0'; }
@@ -3640,7 +3638,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.5';
+  const VER = '6.9.11';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3692,29 +3690,72 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.5: کارت سه‌بعدی با لمس/ماوس (کشیدن انگشت، شیب کارت روبرو) --- */
+/* --- v6.9.9: کارت سه‌بعدی نرم — تیلت با درون‌یابی + سایه هماهنگ --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   ready(function () {
     const grid = document.querySelector('nav.nh .nh-grid');
     if (!grid) return;
-    let raf = 0, tx = 0, ty = 0;
-    function apply() { raf = 0; const f = grid.querySelector('.is-front'); if (f) { f.style.setProperty('--tx', tx.toFixed(2) + 'deg'); f.style.setProperty('--ty', ty.toFixed(2) + 'deg'); } }
-    function move(e) {
-      const f = grid.querySelector('.is-front'); if (!f) return;
-      const r = f.getBoundingClientRect();
-      const p = e.touches ? e.touches[0] : e;
-      const nx = (p.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      const ny = (p.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      tx = Math.max(-1, Math.min(1, nx)) * 14; ty = Math.max(-1, Math.min(1, -ny)) * 10;
+    let raf = 0;
+    let curX = 0, curY = 0, tgtX = 0, tgtY = 0;
+    let hovering = false;
+
+    function apply() {
+      // درون‌یابی نرم به‌سمت هدف
+      curX += (tgtX - curX) * (hovering ? 0.18 : 0.12);
+      curY += (tgtY - curY) * (hovering ? 0.18 : 0.12);
+      if (Math.abs(tgtX - curX) < 0.02) curX = tgtX;
+      if (Math.abs(tgtY - curY) < 0.02) curY = tgtY;
+
+      const f = grid.querySelector('.is-front');
+      if (f) {
+        f.style.setProperty('--tx', curX.toFixed(2) + 'deg');
+        f.style.setProperty('--ty', curY.toFixed(2) + 'deg');
+        f.style.setProperty('--sx', (-curX * 1.8).toFixed(1) + 'px');
+        f.style.setProperty('--sy', (10 + curY * 1.4).toFixed(1) + 'px');
+      }
+
+      const stillMoving = Math.abs(tgtX - curX) > 0.02 || Math.abs(tgtY - curY) > 0.02;
+      if (stillMoving || hovering) raf = requestAnimationFrame(apply);
+      else raf = 0;
+    }
+
+    function kick() {
       if (!raf) raf = requestAnimationFrame(apply);
     }
-    function reset() { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(apply); }
+
+    function move(e) {
+      const f = grid.querySelector('.is-front');
+      if (!f) return;
+      // فقط وقتی اشاره‌گر روی کارت روبرو است تیلت فعال شود
+      const r = f.getBoundingClientRect();
+      const p = e.touches ? e.touches[0] : e;
+      if (p.clientX < r.left || p.clientX > r.right || p.clientY < r.top || p.clientY > r.bottom) {
+        hovering = false;
+        tgtX = 0; tgtY = 0;
+        kick();
+        return;
+      }
+      hovering = true;
+      const nx = (p.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      const ny = (p.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      tgtX = Math.max(-1, Math.min(1, nx)) * 11;
+      tgtY = Math.max(-1, Math.min(1, -ny)) * 8;
+      kick();
+    }
+
+    function reset() {
+      hovering = false;
+      tgtX = 0; tgtY = 0;
+      kick();
+    }
+
     grid.addEventListener('pointermove', move, { passive: true });
     grid.addEventListener('pointerleave', reset);
     grid.addEventListener('pointerup', reset);
     grid.addEventListener('touchmove', move, { passive: true });
     grid.addEventListener('touchend', reset);
+    grid.addEventListener('touchcancel', reset);
   });
 })();
 
@@ -3796,6 +3837,349 @@ window.unitToCartons_ = unitToCartons_;
         tries++;
         if (done() || tries > 12) { wrap.classList.remove('sk-host'); clearInterval(t); }
       }, 250);
+    }
+  });
+})();
+
+
+/* --- addon: صفحه اول لوکس — نبض امروز + بج کارت‌ها + FAB (v6.9.8) --- */
+(function () {
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+  }
+
+  function fa0(n) {
+    n = Math.round(Number(n) || 0);
+    if (typeof faNum === 'function') return faNum(n, 0);
+    return String(n);
+  }
+
+  function todayStr() {
+    if (typeof todayISO === 'function') return todayISO();
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function remainOf(wb) {
+    const items = (wb && wb.items) || [];
+    const tc = items.reduce(function (s, l) { return s + (Number(l.cartons) || 0); }, 0);
+    const ld = items.reduce(function (s, l) { return s + (Number(l.loaded) || 0); }, 0);
+    return Math.max(0, tc - ld);
+  }
+
+  function collectStats() {
+    const st = (typeof state !== 'undefined' && state) ? state : { items: [], waybills: [], incomings: [], settings: {} };
+    const items = (st.items || []).filter(function (i) { return !i.archived; });
+    const wbs = (st.waybills || []).filter(function (w) { return w.kind !== 'return' && !w.archived; });
+    const loads = wbs.filter(function (w) { return remainOf(w) > 0.0001; });
+    const today = todayStr();
+    const ins = (st.incomings || []).filter(function (r) { return !r.archived && String(r.date) === today; });
+    const ms = (st.settings && st.settings.minStock) || {};
+    const lows = items.filter(function (it) {
+      const bySize = Number(ms[it.size]) || 0;
+      const byCode = Number(ms['#' + (it.code || '')]) || 0;
+      const min = Math.max(bySize, byCode);
+      if (min <= 0) return false;
+      return (Number(it.stockM2) || 0) < min;
+    });
+    return {
+      loads: loads.length,
+      open: wbs.length,
+      ins: ins.length,
+      lows: lows.length,
+      items: items.length
+    };
+  }
+
+  function ensurePulse() {
+    let el = document.getElementById('homePulse');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'homePulse';
+    el.className = 'home-pulse';
+    el.setAttribute('aria-label', 'خلاصه امروز');
+    const nav = document.querySelector('nav.nh');
+    const hero = document.querySelector('.home-hero');
+    if (hero && hero.parentNode) hero.insertAdjacentElement('afterend', el);
+    else if (nav && nav.parentNode) nav.parentNode.insertBefore(el, nav);
+    else {
+      const tab = document.getElementById('tab-inventory');
+      if (tab) tab.insertBefore(el, tab.firstChild);
+    }
+    return el;
+  }
+
+  function ensureFab() {
+    let fab = document.getElementById('homeFab');
+    if (fab) return fab;
+    fab = document.createElement('button');
+    fab.id = 'homeFab';
+    fab.type = 'button';
+    fab.className = 'home-fab';
+    fab.setAttribute('aria-label', 'حواله خروجی جدید');
+    fab.title = 'حواله خروجی جدید';
+    fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
+    fab.addEventListener('click', function () {
+      if (typeof switchTab === 'function') switchTab('newwaybill');
+    });
+    document.body.appendChild(fab);
+    return fab;
+  }
+
+  function setBadge(tile, n, hot) {
+    if (!tile) return;
+    let b = tile.querySelector('.nh-badge');
+    if (!b) {
+      b = document.createElement('span');
+      b.className = 'nh-badge';
+      tile.appendChild(b);
+    }
+    if (n > 0) {
+      b.textContent = n > 99 ? '99+' : String(n);
+      b.classList.add('on');
+      b.classList.toggle('hot', !!hot);
+    } else {
+      b.textContent = '';
+      b.classList.remove('on', 'hot');
+    }
+  }
+
+  function setSub(tile, text) {
+    if (!tile) return;
+    let s = tile.querySelector('.nh-sub');
+    if (!s) {
+      s = document.createElement('span');
+      s.className = 'nh-sub';
+      const t = tile.querySelector('.nh-t');
+      if (t) t.insertAdjacentElement('afterend', s);
+      else tile.appendChild(s);
+    }
+    s.textContent = text;
+  }
+
+  function tileByKey(key) {
+    return document.querySelector('nav.nh .nh-tile[data-home-key="' + key + '"]');
+  }
+
+  function tileByLabel(label) {
+    const tiles = document.querySelectorAll('nav.nh .nh-tile, nav.nh .nh-row');
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i].querySelector('.nh-t');
+      if (t && t.textContent.trim() === label) return tiles[i];
+    }
+    return null;
+  }
+
+  function refreshHomeLuxury() {
+    const s = collectStats();
+    const pulse = ensurePulse();
+    pulse.innerHTML =
+      '<div class="hp-cell' + (s.loads ? ' warn' : '') + '" data-go="loading">' +
+        '<div class="hp-n">' + fa0(s.loads) + '</div><div class="hp-l">مانده بارگیری</div></div>' +
+      '<div class="hp-cell" data-go="waybills">' +
+        '<div class="hp-n">' + fa0(s.open) + '</div><div class="hp-l">حواله فعال</div></div>' +
+      '<div class="hp-cell" data-go="incoming">' +
+        '<div class="hp-n">' + fa0(s.ins) + '</div><div class="hp-l">ورودی امروز</div></div>' +
+      '<div class="hp-cell' + (s.lows ? ' danger' : '') + '" data-go="stock">' +
+        '<div class="hp-n">' + fa0(s.lows || s.items) + '</div><div class="hp-l">' + (s.lows ? 'کمبود موجودی' : 'تعداد طرح') + '</div></div>';
+
+    pulse.querySelectorAll('.hp-cell').forEach(function (cell) {
+      cell.onclick = function () {
+        const go = cell.getAttribute('data-go');
+        if (go === 'stock') {
+          const invTile = tileByKey('stock') || tileByLabel('موجودی');
+          if (invTile) invTile.click();
+          else if (typeof switchTab === 'function') switchTab('inventory');
+          return;
+        }
+        if (typeof switchTab === 'function') switchTab(go);
+      };
+    });
+
+    const loadTile = tileByKey('load') || tileByLabel('بارگیری');
+    const outTile = tileByKey('out') || tileByLabel('حواله خروجی');
+    const inTile = tileByKey('in') || tileByLabel('حواله ورودی');
+    const stockTile = tileByKey('stock') || tileByLabel('موجودی');
+    const listTile = tileByKey('list') || tileByLabel('حواله‌های ثبت‌شده');
+
+    setBadge(loadTile, s.loads, s.loads > 0);
+    setBadge(listTile, s.open, false);
+    setBadge(inTile, s.ins, false);
+    setBadge(stockTile, s.lows, s.lows > 0);
+
+    setSub(loadTile, s.loads ? (fa0(s.loads) + ' ماشین مانده') : 'همه بارگیری شد');
+    setSub(outTile, 'ثبت خروج کالا');
+    setSub(inTile, s.ins ? (fa0(s.ins) + ' رسید امروز') : 'خرید از شرکت / دستی');
+    setSub(stockTile, s.lows ? (fa0(s.lows) + ' کمبود') : (fa0(s.items) + ' طرح'));
+    setSub(listTile, s.open ? (fa0(s.open) + ' فعال') : 'جستجو و چاپ');
+
+    ensureFab();
+  }
+
+  window.refreshHomeLuxury = refreshHomeLuxury;
+
+  ready(function () {
+    ensurePulse();
+    ensureFab();
+    // بعد از ساخته‌شدن hero و pager
+    setTimeout(refreshHomeLuxury, 120);
+    setTimeout(refreshHomeLuxury, 600);
+
+    const wrap = function (name) {
+      const prev = window[name];
+      if (typeof prev !== 'function' || prev.__homeLux) return;
+      window[name] = function () {
+        const r = prev.apply(this, arguments);
+        try { refreshHomeLuxury(); } catch (e) {}
+        return r;
+      };
+      window[name].__homeLux = true;
+    };
+    wrap('renderAll');
+    wrap('renderInventory');
+    wrap('renderLoading');
+    wrap('renderWaybills');
+    wrap('renderIncomings');
+
+    const st = window.switchTab;
+    if (typeof st === 'function' && !st.__homeLux) {
+      window.switchTab = function (tab) {
+        const r = st.apply(this, arguments);
+        try { refreshHomeLuxury(); } catch (e) {}
+        return r;
+      };
+      window.switchTab.__homeLux = true;
+    }
+  });
+})();
+
+
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.10) --- */
+(function () {
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+  }
+
+  ready(function () {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // ساخت لایه‌ها
+    function ensureLayers() {
+      if (document.querySelector('.px-deep')) return;
+      ['px-deep', 'px-mid', 'px-near'].forEach(function (cls) {
+        const el = document.createElement('div');
+        el.className = 'px-layer ' + cls;
+        el.setAttribute('aria-hidden', 'true');
+        document.body.insertBefore(el, document.body.firstChild);
+      });
+    }
+    ensureLayers();
+
+    const body = document.body;
+    let raf = 0;
+    let tgtX = 0, tgtY = 0, tgtS = 0;
+    let curX = 0, curY = 0, curS = 0;
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+    function tick() {
+      curX += (tgtX - curX) * 0.08;
+      curY += (tgtY - curY) * 0.08;
+      curS += (tgtS - curS) * 0.1;
+      if (Math.abs(tgtX - curX) < 0.001) curX = tgtX;
+      if (Math.abs(tgtY - curY) < 0.001) curY = tgtY;
+      if (Math.abs(tgtS - curS) < 0.001) curS = tgtS;
+
+      body.style.setProperty('--px-x', curX.toFixed(4));
+      body.style.setProperty('--px-y', curY.toFixed(4));
+      body.style.setProperty('--px-s', curS.toFixed(4));
+
+      const moving =
+        Math.abs(tgtX - curX) > 0.001 ||
+        Math.abs(tgtY - curY) > 0.001 ||
+        Math.abs(tgtS - curS) > 0.001;
+      if (moving) raf = requestAnimationFrame(tick);
+      else raf = 0;
+    }
+
+    function kick() {
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+
+    function isHome() {
+      return !body.classList.contains('not-home') && !body.classList.contains('inv-open');
+    }
+
+    // پارالکس از موقعیت اشاره‌گر / لمس
+    function onPointer(e) {
+      if (!isHome()) { tgtX = 0; tgtY = 0; kick(); return; }
+      const p = e.touches ? e.touches[0] : e;
+      if (!p) return;
+      const nx = (p.clientX / window.innerWidth) * 2 - 1;
+      const ny = (p.clientY / window.innerHeight) * 2 - 1;
+      tgtX = clamp(nx, -1, 1) * 0.85;
+      tgtY = clamp(ny, -1, 1) * 0.7;
+      kick();
+    }
+
+    function onLeave() {
+      tgtX = 0; tgtY = 0;
+      kick();
+    }
+
+    // پارالکس از اسکرول کاروسل کارت‌ها
+    function onCarouselScroll() {
+      const grid = document.querySelector('nav.nh .nh-grid');
+      if (!grid || !isHome()) return;
+      const max = Math.max(1, grid.scrollWidth - grid.clientWidth);
+      // وسط کاروسل = 0
+      const mid = max / 2;
+      const s = (grid.scrollLeft - mid) / mid; // حدوداً -1 تا 1
+      tgtS = clamp(s, -1, 1);
+      kick();
+    }
+
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    window.addEventListener('touchmove', onPointer, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onLeave);
+
+    const grid = document.querySelector('nav.nh .nh-grid');
+    if (grid) {
+      grid.addEventListener('scroll', function () {
+        requestAnimationFrame(onCarouselScroll);
+      }, { passive: true });
+      // مقدار اولیه
+      setTimeout(onCarouselScroll, 200);
+    }
+
+    // وقتی از صفحه اول خارج می‌شویم ریست
+    const obs = new MutationObserver(function () {
+      if (!isHome()) {
+        tgtX = 0; tgtY = 0; tgtS = 0;
+        kick();
+      } else {
+        onCarouselScroll();
+      }
+    });
+    obs.observe(body, { attributes: true, attributeFilter: ['class'] });
+
+    // Orientatation اختیاری (موبایل)
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', function (e) {
+        if (!isHome()) return;
+        // گاما: چپ/راست ، بتا: جلو/عقب — خیلی ملایم
+        const gx = clamp((e.gamma || 0) / 30, -1, 1);
+        const gy = clamp(((e.beta || 0) - 45) / 30, -1, 1);
+        // با اشاره‌گر ترکیب نشود اگر لمس فعال است؛ فقط وقتی اشاره‌گر وسط است
+        if (Math.abs(tgtX) < 0.05 && Math.abs(tgtY) < 0.05) {
+          tgtX = gx * 0.35;
+          tgtY = gy * 0.25;
+          kick();
+        }
+      }, { passive: true });
     }
   });
 })();

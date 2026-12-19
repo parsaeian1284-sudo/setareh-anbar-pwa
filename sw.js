@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.5';
+const CACHE = 'setareh-anbar-v6.9.11';
 const FILES = [
   './',
   './index.html',
@@ -72,7 +72,7 @@ self.addEventListener('message', (e) => {
 //     و باید همان رفتار بماند.
 function offlineResponse(request) {
   const navigational = request.mode === 'navigate';
-  // ignoreSearch: درخواست‌های نسخه‌دار (مثل ./app.js?v=6.9.5) باید به
+  // ignoreSearch: درخواست‌های نسخه‌دار (مثل ./app.js?v=6.9.11) باید به
   // نسخه‌ی کش‌شده‌ی بدون کوئری (./app.js) برسند؛ وگرنه آفلاین هیچ
   // JS/CSSای پیدا نمی‌شود و برنامه سفید لود می‌شود.
   return caches.match(request, { ignoreSearch: true }).then((cached) => {

@@ -444,19 +444,22 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 6.9.5 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: 6.9.11 در همه‌ی نقاط', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '6.9.5');
+  assert.strictEqual(pkg.version, '6.9.11');
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v6.9.5') !== -1, man.description);
+  assert.ok(man.description.indexOf('v6.9.11') !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '6.9.5'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '6.9.11'") !== -1);
+  const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
+  assert.ok(addons.indexOf("const VER = '6.9.11'") !== -1);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v6.9.5') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v6.9.11') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 6.9.5') !== -1, 'برچسب نسخه در صفحه باید 6.9.5 باشد');
-  assert.match(html, /styles\.css\?v=6\.9\.5/);
-  assert.match(html, /design\.css\?v=6\.9\.5/);
+  assert.ok(html.indexOf('نسخه 6.9.11') !== -1, 'برچسب نسخه در صفحه باید 6.9.11 باشد');
+  assert.match(html, /styles\.css\?v=6\.9\.11/);
+  assert.match(html, /design\.css\?v=6\.9\.11/);
+  assert.match(html, /addons\.js\?v=6\.9\.11/);
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
@@ -496,7 +499,7 @@ test('کد مرده حذف شده است: buildReceiptHtmlOld و openTripModal �
 
 /* ---------- ۱۰.۵) ویرایش رسید ورودی: تب درست و بنر ---------- */
 
-test('ویرایش رسید ورودی: به تب موجودی می‌رود (نه بارگیری) و بنر ویرایش نشان می‌دهد', async () => {
+test('ویرایش رسید ورودی: به تب اختصاصی ورودی می‌رود و بنر ویرایش نشان می‌دهد', async () => {
   const st = seed();
   st.incomings = [{
     id: 'ink1', no: 'IN-7', date: '2026-11-01', supplier: 'کارخانه',
@@ -505,8 +508,8 @@ test('ویرایش رسید ورودی: به تب موجودی می‌رود (ن
   const { window } = await bootPage(st);
   window.switchTab('waybills');
   window.incEdit('ink1');
-  const inv = window.document.getElementById('tab-inventory');
-  assert.ok(inv.classList.contains('active'), 'تب موجودی باید فعال شود');
+  const incoming = window.document.getElementById('tab-incoming');
+  assert.ok(incoming.classList.contains('active'), 'تب حوالهٔ ورودی باید فعال شود');
   const banner = window.document.getElementById('incEditBanner');
   assert.ok(banner, 'بنر ویرایش ساخته نشد');
   assert.notStrictEqual(banner.style.display, 'none', 'بنر باید دیده شود');

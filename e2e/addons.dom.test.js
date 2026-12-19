@@ -99,7 +99,7 @@ test('صفحه واقعی: app.js و addons.js با هم بالا می‌آین�
   window.close();
 });
 
-test('v6.9.5: لوگوی سربرگ و صفحهٔ اصلی لوحی آماده‌اند؛ تنظیمات گروه‌بندی شده‌اند', async () => {
+test('v6.9.11: داشبورد شش‌کارت با حوالهٔ ورودی فعال است؛ تنظیمات گروه‌بندی شده‌اند', async () => {
   const { window, errors } = await bootPage(seedWithIncoming(20));
   const logo = window.document.querySelector('#appHeader .logo-area img');
   assert.ok(logo, 'لوگوی سربرگ پیدا نشد');
@@ -107,10 +107,15 @@ test('v6.9.5: لوگوی سربرگ و صفحهٔ اصلی لوحی آماده�
   assert.ok(fs.existsSync(path.join(ROOT, 'setareh-logo-full.png')), 'فایل لوگوی کامل در بسته نیست');
   assert.ok(window.document.querySelector('#appFooter .ft-line'), 'فوتر نسخهٔ جدید ساخته نشده');
   const cards = [...window.document.querySelectorAll('nav.nh .nh-grid > *')];
-  assert.strictEqual(cards.length, 5, 'داشبورد باید پنج کارت اصلی داشته باشد');
+  assert.strictEqual(cards.length, 6, 'داشبورد باید شش کارت اصلی داشته باشد');
   assert.ok(window.document.querySelector('nav.nh .nh-grid .nh-tile .nh-t'), 'کارت‌های داشبورد عنوان ندارند');
+  assert.ok(window.document.querySelector('nav.nh .nh-grid [data-home-key="in"]'), 'کارت حوالهٔ ورودی در داشبورد نیست');
+  assert.ok(window.document.querySelector('#tab-incoming'), 'تب مستقل حوالهٔ ورودی در صفحه نیست');
   assert.ok(window.document.querySelector('.nh-row .nh-t')?.textContent.includes('گزارش روزانه'), 'ردیف گزارش روزانه در داشبورد نیست');
-  assert.match(fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8'), /v6\.9\.5: کارت سه‌بعدی/);
+  const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
+  assert.match(addons, /v6\.9\.10/);
+  assert.match(addons, /homePulse/);
+  assert.match(addons, /homeFab/);
   assert.match(fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8'), /\.is-front/);
   window.switchTab('settings');
   await new Promise(resolve => setTimeout(resolve, 100));
