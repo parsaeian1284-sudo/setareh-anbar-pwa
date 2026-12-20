@@ -6,9 +6,9 @@
     if (!nav || document.getElementById('planetHome')) return;
     const entries = [
       ['حواله خروجی', '＋', 'newwaybill'], ['بارگیری', '⇧', 'loading'],
-      ['حواله ورودی', '⇣', 'incoming'], ['موجودی', '▦', 'stock'],
-      ['حواله‌های ثبت‌شده', '☷', 'waybills'], ['گزارش روزانه', '▥', 'daily'],
-      ['تنظیمات', '⚙', 'settings'], ['درباره ما', 'ⓘ', 'about'], ['بیشتر', '⋯', 'more']
+      ['حواله ورودی', '⇣', 'incoming'], ['بیشتر', '⋯', 'more'],
+      ['موجودی', '▦', 'stock'], ['حواله‌های ثبت‌شده', '☷', 'waybills'],
+      ['گزارش روزانه', '▥', 'daily'], ['تنظیمات', '⚙', 'settings']
     ];
     const home = document.createElement('section');
     home.id = 'planetHome';
@@ -20,7 +20,7 @@
       '<button type="button" class="planet-motion" aria-pressed="false">توقف حرکت</button></div>';
     nav.appendChild(home);
     const systems = home.querySelector('.planet-systems');
-    const groups = [0, 1, 2].map(function () {
+    const groups = [0, 1].map(function () {
       const group = document.createElement('div');
       group.className = 'planet-system';
       group.innerHTML = '<div class="planet-path" aria-hidden="true"></div>';
@@ -33,10 +33,10 @@
     paused = saved === '1' || (saved === null && !!(reduced && reduced.matches));
     const buttons = entries.map(function (entry, index) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'planet-card' + (index % 3 === 0 ? ' planet-primary' : '') + (index === 4 || index === 5 ? ' planet-important' : ''); b.setAttribute('aria-label', entry[0]);
+      b.type = 'button'; b.className = 'planet-card' + (index % 4 === 0 ? ' planet-primary' : '') + (index === 5 || index === 6 ? ' planet-important' : ''); b.setAttribute('aria-label', entry[0]);
       const ico = document.createElement('span'); ico.className = 'planet-icon'; ico.textContent = entry[1];
       const label = document.createElement('span'); label.className = 'planet-label'; label.textContent = entry[0];
-      b.append(ico, label); groups[Math.floor(index / 3)].appendChild(b);
+      b.append(ico, label); groups[Math.floor(index / 4)].appendChild(b);
       b.addEventListener('click', function () {
         if (busy) return;
         busy = true; b.classList.add('planet-selected');
@@ -54,17 +54,18 @@
       return b;
     });
     function position() {
-      // Three distinct systems: the principal card stays central; satellites move gently.
+      // Three evenly spaced satellites travel on a circular path around each fixed centre.
       buttons.forEach(function (b, i) {
-        const slot = i % 3;
-        b.style.left = (slot === 0 ? 50 : slot === 1 ? 15 : 85) + '%';
-        b.style.top = (slot === 0 ? 50 : 50 + (slot === 1 ? 1 : -1) * Math.sin(angle) * 3) + '%';
+        const slot = i % 4;
+        const a = angle + (slot - 1) * Math.PI * 2 / 3;
+        b.style.left = (slot === 0 ? 50 : 50 + Math.cos(a) * 35) + '%';
+        b.style.top = (slot === 0 ? 50 : 50 + Math.sin(a) * 35) + '%';
       });
     }
 
     function tick(time) {
       if (!paused && !interacting && !busy && !document.hidden && !document.body.classList.contains('not-home') && !document.body.classList.contains('inv-open')) {
-        if (last) angle += Math.min(time - last, 50) * 0.00009;
+        if (last) angle += Math.min(time - last, 50) * 0.00018;
         position();
       }
       last = time; window.requestAnimationFrame(tick);
@@ -79,6 +80,11 @@
     systems.addEventListener('focusin', function () { interacting = true; });
     systems.addEventListener('focusout', function (e) { if (!systems.contains(e.relatedTarget)) interacting = false; });
     systems.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') interacting = false; });
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.footer-about')) return;
+      const about = document.querySelector('#appNav .nav-about');
+      if (about) about.click();
+    });
     const theme = home.querySelector('.planet-theme');
     function paintTheme() {
       const dark = document.body.classList.contains('theme-dark');
