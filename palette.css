@@ -63,6 +63,22 @@
   html body .pk-box :is(.pk-title,.pk-manual label,.pk-item) { color:var(--ds-text) !important; -webkit-text-fill-color:var(--ds-text) !important; }
   html body .pk-box .pk-ok { background:var(--ds-acc) !important; color:var(--ds-acc-ink) !important; }
   html body .brand-splash { background:var(--ds-bg) !important; background-image:none !important; }
+  html body:not(.theme-dark) .pk-bg .pk-cancel { color:var(--ds-text) !important; -webkit-text-fill-color:var(--ds-text) !important; }
+  html body:not(.theme-dark) .modal p { color:var(--ds-text) !important; -webkit-text-fill-color:var(--ds-text) !important; }
+  html body:not(.theme-dark) .about-box :is(h2,h3,p,li,a,.about-x) { color:var(--ds-text) !important; -webkit-text-fill-color:var(--ds-text) !important; }
+  html body:not(.theme-dark) .about-box .about-x { border-color:var(--ds-line-2) !important; }
+  /* برچسب‌ها و فهرست‌هایی که فقط پس از ثبت داده ساخته می‌شوند. */
+  html body :is(#incomingsList,#incEditList) [style*="background:#f0fdf4"] { background:var(--ds-surface-2) !important; color:var(--ds-text) !important; border-color:var(--ds-line) !important; }
+  html body :is(#incomingsList,#incEditList) [style*="background:#f0fdf4"] :is(strong,b) { color:var(--ds-text) !important; -webkit-text-fill-color:var(--ds-text) !important; }
+  html body:not(.theme-dark) :is(#loadingList,#waybillsList) :is(strong,span:not(.badge)):not(button *) { color:var(--ds-text) !important; -webkit-text-fill-color:var(--ds-text) !important; }
+  html body #waybillsList .badge { color:#071b10 !important; -webkit-text-fill-color:#071b10 !important; }
+  html body #waybillsList .badge[style*="#dc2626"] { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+  html body #waybillsList .badge-ok { background:#d1fae5 !important; color:#06472d !important; -webkit-text-fill-color:#06472d !important; }
+  html body #waybillsList .badge-pending { background:#fef3c7 !important; color:#624000 !important; -webkit-text-fill-color:#624000 !important; }
+  html body #waybillsList .badge-done { background:#fbf0d2 !important; color:#5a4007 !important; -webkit-text-fill-color:#5a4007 !important; }
+  html body #dailyTableWrap .dband[style*="background:#8a6410"] span { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+  html body #dailyTableWrap .dband[style*="background:#93c572"] span { color:#1f2d1a !important; -webkit-text-fill-color:#1f2d1a !important; }
+  html body #dailyTableWrap .dband[style*="background:#f7c948"] span { color:#3d2e00 !important; -webkit-text-fill-color:#3d2e00 !important; }
   html body #accentBtn, html body #accentBtn + div { display:none !important; }
 }
 }
