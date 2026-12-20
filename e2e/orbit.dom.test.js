@@ -21,6 +21,17 @@ test('منظومه: نه مسیر، جستجو، درباره ما و تنظیم
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   const cards = [...w.document.querySelectorAll('.planet-card')];
   assert.equal(cards.length, 9);
+  const groups = [...w.document.querySelectorAll('.planet-system')];
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups.map(group => [...group.querySelectorAll('.planet-label')].map(label => label.textContent)), [
+    ['حواله خروجی', 'بارگیری', 'حواله ورودی'],
+    ['موجودی', 'حواله‌های ثبت‌شده', 'گزارش روزانه'],
+    ['تنظیمات', 'درباره ما', 'بیشتر']
+  ]);
+  assert.equal(w.document.querySelectorAll('.planet-primary').length, 3);
+  assert.equal(w.document.querySelectorAll('.planet-important').length, 2);
+  assert.ok(w.document.querySelector('.planet-watermark'));
+
   assert.ok(cards.every(card => card.style.left && card.style.top), 'موقعیت کارت‌ها پیش از layout هم تنظیم می‌شود');
   for (const [i, expected] of [[0, 'newwaybill'], [1, 'loading'], [2, 'incoming'], [4, 'waybills'], [5, 'daily'], [6, 'settings'], [8, 'more']]) {
     cards[i].click(); await wait(); assert.equal(routes.at(-1), expected);

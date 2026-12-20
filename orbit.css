@@ -54,3 +54,17 @@ html body:not(.theme-dark):not(.theme-dark):not(.theme-dark) .header-title h1.br
   color:#795019 !important; -webkit-text-fill-color:#795019 !important; background:none !important;
 }
 html body:not(.theme-dark):not(.theme-dark):not(.theme-dark) .header-title .subtitle-fa { color:#63421e !important; }
+
+/* سه منظومه مجزا؛ کارت مرکزی ثابت و ابزارهای مربوط در دو طرف آن. */
+#planetHome .planet-systems { position:relative; width:min(100%, 460px); margin:12px auto 0; isolation:isolate; }
+#planetHome .planet-watermark { position:absolute; z-index:-1; width:72%; max-width:300px; top:50%; left:50%; transform:translate(-50%,-50%); opacity:.07; pointer-events:none; }
+#planetHome .planet-system { width:100%; height:clamp(128px, 39vw, 175px); aspect-ratio:auto; margin:0 auto 10px; }
+#planetHome .planet-path { width:70%; height:60%; left:15%; top:20%; border-radius:50%; }
+#planetHome .planet-path::after { display:none; }
+#planetHome .planet-card { width:clamp(62px, 19vw, 82px); }
+#planetHome .planet-card.planet-primary { width:clamp(90px, 27vw, 116px); border-width:2px; box-shadow:0 0 24px rgba(232,187,94,.2); }
+#planetHome .planet-card.planet-important { width:clamp(72px, 22vw, 96px); }
+#planetHome .planet-primary .planet-icon { font-size:28px; }
+#planetHome .planet-primary .planet-label, #planetHome .planet-important .planet-label { font-size:clamp(10px, 2.8vw, 12px); }
+html body:not(.not-home):not(.inv-open) #appNav { display:none !important; }
+@media (max-width:350px) { #planetHome .planet-card { width:62px; } #planetHome .planet-card.planet-primary { width:90px; } #planetHome .planet-card.planet-important { width:72px; } }
