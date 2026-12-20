@@ -57,7 +57,7 @@ html body:not(.theme-dark):not(.theme-dark):not(.theme-dark) .header-title .subt
 
 /* سه منظومه مجزا؛ کارت مرکزی ثابت و ابزارهای مربوط در دو طرف آن. */
 #planetHome .planet-systems { position:relative; width:min(100%, 460px); margin:12px auto 0; isolation:isolate; }
-#planetHome .planet-watermark { position:absolute; z-index:-1; width:72%; max-width:300px; top:50%; left:50%; transform:translate(-50%,-50%); opacity:.07; pointer-events:none; }
+#planetHome .planet-watermark { position:absolute; z-index:-1; width:92%; max-width:340px; top:50%; left:50%; transform:translate(-50%,-50%); opacity:.09; pointer-events:none; }
 #planetHome .planet-system { width:100%; height:clamp(128px, 39vw, 175px); aspect-ratio:auto; margin:0 auto 10px; }
 #planetHome .planet-path { width:70%; height:60%; left:15%; top:20%; border-radius:50%; }
 #planetHome .planet-path::after { display:none; }
