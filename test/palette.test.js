@@ -26,7 +26,7 @@ test('پالت مشترک در هر دو تم کنتراست مناسبی دار
 test('پالت در لایهٔ مقدم برای نمایشگر است و در کش آفلاین قرار می‌گیرد', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('@layer palette, ds;') < html.indexOf('./design.css'));
-  assert.ok(html.includes('./palette.css?v=1'));
+  assert.ok(html.includes('./palette.css?v=2'));
   assert.match(css, /@layer palette\s*\{\s*@media screen/);
   assert.match(read('sw.js'), /['"]\.\/palette\.css['"]/);
   assert.match(css, /body\.theme-dark #planetHome \.planet-card/);
@@ -38,4 +38,14 @@ test('پیش‌فرض بخش‌های تم شب به رنگ عنابی قدیم�
   const line = app.match(/const TP_DEFS_DARK = \{[^\n]+/)[0];
   assert.doesNotMatch(line, /#(?:481826|451622|2b0b14|33121c)/i);
   assert.match(line, /#0c1010/);
+});
+
+
+test('وضعیت‌های حواله و سربرگ گزارش با داده هم خوانا می‌مانند', () => {
+  for (const [fg, bg] of [['06472d', 'd1fae5'], ['624000', 'fef3c7'], ['5a4007', 'fbf0d2'], ['071b10', '16a34a'], ['ffffff', 'dc2626'], ['3d2e00', 'f7c948']]) {
+    assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg}`);
+  }
+  assert.match(css, /#waybillsList \.badge-pending/);
+  assert.match(css, /#dailyTableWrap \.dband\[style\*=/);
+  assert.match(css, /#incomingsList,#incEditList/);
 });
