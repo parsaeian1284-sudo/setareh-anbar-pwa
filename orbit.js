@@ -33,7 +33,7 @@
     paused = saved === '1' || (saved === null && !!(reduced && reduced.matches));
     const buttons = entries.map(function (entry, index) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'planet-card' + (index % 4 === 0 ? ' planet-primary' : '') + (index === 5 || index === 6 ? ' planet-important' : ''); b.setAttribute('aria-label', entry[0]);
+      b.type = 'button'; b.className = 'planet-card' + (index % 4 === 0 ? ' planet-primary' : '') + (index === 5 || index === 6 ? ' planet-important' : ''); b.setAttribute('aria-label', entry[0]); b.dataset.route = entry[2];
       const ico = document.createElement('span'); ico.className = 'planet-icon'; ico.textContent = entry[1];
       const label = document.createElement('span'); label.className = 'planet-label'; label.textContent = entry[0];
       b.append(ico, label); groups[Math.floor(index / 4)].appendChild(b);
