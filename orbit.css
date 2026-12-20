@@ -68,3 +68,24 @@ html body:not(.theme-dark):not(.theme-dark):not(.theme-dark) .header-title .subt
 #planetHome .planet-primary .planet-label, #planetHome .planet-important .planet-label { font-size:clamp(10px, 2.8vw, 12px); }
 html body:not(.not-home):not(.inv-open) #appNav { display:none !important; }
 @media (max-width:350px) { #planetHome .planet-card { width:62px; } #planetHome .planet-card.planet-primary { width:90px; } #planetHome .planet-card.planet-important { width:72px; } }
+
+/* دو مدار دایره‌ای مستقل با فضای کافی برای چرخش سه میانبر. */
+#planetHome { padding:2px 0 8px; }
+#planetHome .planet-heading { margin:2px auto 0; gap:2px; }
+#planetHome .planet-heading small, #planetHome .planet-hint { display:none; }
+#planetHome .planet-systems { width:min(100%, 360px); margin:4px auto 0; }
+#planetHome .planet-system { width:100%; height:auto; aspect-ratio:1; margin:0 auto 24px; }
+#planetHome .planet-system:last-child { margin-bottom:2px; }
+#planetHome .planet-path { width:70%; height:70%; left:15%; top:15%; }
+#planetHome .planet-card { width:clamp(56px, 18vw, 68px); transition:left .08s linear, top .08s linear, box-shadow .2s; }
+#planetHome .planet-card.planet-primary { width:clamp(80px, 26vw, 96px); }
+#planetHome .planet-card.planet-important { width:clamp(62px, 20vw, 74px); }
+#planetHome .planet-tools { margin-top:4px; }
+html body:not(.not-home):not(.inv-open) .header-inner { padding:calc(3px + env(safe-area-inset-top, 0px)) 12px 2px !important; }
+html body:not(.not-home):not(.inv-open) .logo-area img { height:36px !important; }
+html body:not(.not-home):not(.inv-open) .app-footer { padding:2px 12px calc(2px + env(safe-area-inset-bottom, 0px)) !important; }
+html body .app-footer .ft-version-row { display:flex; align-items:center; justify-content:center; gap:4px; }
+html body .app-footer .footer-about { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:0; padding:0; background:transparent; color:#d6b36d; font:700 20px/1 system-ui,sans-serif; cursor:pointer; }
+html body .app-footer .footer-about:focus-visible { outline:2px solid #d6b36d; outline-offset:1px; border-radius:50%; }
+@media (max-width:350px) { #planetHome .planet-card { width:56px; } #planetHome .planet-card.planet-primary { width:80px; } #planetHome .planet-card.planet-important { width:62px; } }
+@media (prefers-reduced-motion:reduce) { #planetHome .planet-card { transition:none; } }
