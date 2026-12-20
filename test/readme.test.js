@@ -34,7 +34,7 @@ test('خط اول هیچ دستور shell یا متن چسبیده ندارد', 
 
 test('نسخه‌ی README با package.json و sw.js و manifest یکی است', () => {
   const v = pkg.version;
-  const inSw = sw.match(/const CACHE = 'setareh-anbar-v([\d.]+)'/);
+  const inSw = sw.match(/const CACHE = 'setareh-anbar-v([\d.]+)(?:-[\w-]+)?'/);
   assert.ok(inSw, 'رشته‌ی CACHE در sw.js پیدا نشد');
   assert.strictEqual(inSw[1], v, 'نسخه‌ی sw.js با package.json نمی‌خواند');
   assert.ok(manifest.description.indexOf('v' + v) !== -1,
