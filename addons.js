@@ -3693,7 +3693,7 @@ window.unitToCartons_ = unitToCartons_;
     const fix = () => {
       const f = document.getElementById('appFooter');
       if (!f) return;
-      f.innerHTML = '<div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-version-row"><div class="ft-ver" id="appVersionLabel">نسخه ' + VER + '</div><button type="button" class="footer-about" aria-label="درباره ما" title="درباره ما">ⓘ</button></div>';
+      f.innerHTML = '<div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه ' + VER + '</div>';
     };
     setTimeout(fix, 1200); setTimeout(fix, 3500);
   });
