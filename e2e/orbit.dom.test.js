@@ -23,6 +23,7 @@ test('منظومه: نه مسیر، جستجو، درباره ما و تنظیم
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   const cards = [...w.document.querySelectorAll('.planet-card')];
   assert.equal(cards.length, 8);
+  assert.deepEqual(cards.map(card => card.dataset.route), ['newwaybill', 'loading', 'incoming', 'more', 'stock', 'waybills', 'daily', 'settings']);
   const groups = [...w.document.querySelectorAll('.planet-system')];
   assert.equal(groups.length, 2);
   assert.deepEqual(groups.map(group => [...group.querySelectorAll('.planet-label')].map(label => label.textContent)), [
@@ -54,4 +55,19 @@ test('منظومه: نه مسیر، جستجو، درباره ما و تنظیم
   assert.equal(w.document.body.classList.contains('theme-dark'), false);
   await wait();
   dom.window.close();
+});
+
+test('رنگ‌های نئونی خوانا و مختص تم شب هستند', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'orbit.css'), 'utf8');
+  const colors = ['dcff43', '41d9ff', '39f3a5', 'ff8573', 'f4f7f7'];
+  function luminance(hex) {
+    const channels = hex.match(/../g).map(c => parseInt(c, 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  }
+  const background = luminance('080c0b');
+  for (const color of colors) {
+    assert.ok(css.includes('#' + color));
+    assert.ok((luminance(color) + 0.05) / (background + 0.05) >= 4.5, color);
+  }
+  assert.match(css, /body\.theme-dark #planetHome \.planet-card\[data-route="daily"\]/);
 });
