@@ -1,11 +1,12 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.28-orbit5';
+const CACHE = 'setareh-anbar-v6.9.28-palette1';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './design.css',
   './orbit.css',
+  './palette.css',
   './orbit.js',
   './setareh-logo-full.png',
   './brand-mfs.png',

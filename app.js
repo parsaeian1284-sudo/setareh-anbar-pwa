@@ -2192,7 +2192,7 @@ const APP_VERSION = '6.9.28';
       toast('رنگ‌ها به حالت پیش‌فرض برگشت');
     }
     const TP_DEFS_LIGHT = { secHeadBg:'#8a6410', secHeadTx:'#ffffff', cardBg:'#ffffff', cardTx:'#33201a', navBg:'#fffcf6', navTx:'#5c1a10', navOn:'#8a6410', barBg:'#ffffff', barTx:'#5c1a10', barOn:'#8a6410', loadBg:'#8a6410', loadTx:'#ffffff', footTx:'#8a6d5c', footBg:'#f4ead9', footSz:'12' };
-    const TP_DEFS_DARK = { secHeadBg:'#481826', secHeadTx:'#ffe9b8', cardBg:'#451622', cardTx:'#f5ebe6', navBg:'#2b0b14', navTx:'#e8cdb6', navOn:'#f2c57d', barBg:'#2b0b14', barTx:'#e8cdb6', barOn:'#f2c57d', loadBg:'#481826', loadTx:'#ffe9b8', footTx:'#d9b49e', footBg:'#33121c', footSz:'12' };
+    const TP_DEFS_DARK = { secHeadBg:'#101a17', secHeadTx:'#f2f7f5', cardBg:'#0c1010', cardTx:'#f2f7f5', navBg:'#080c0b', navTx:'#c4d4ce', navOn:'#39f3a5', barBg:'#101615', barTx:'#f2f7f5', barOn:'#39f3a5', loadBg:'#39f3a5', loadTx:'#07130d', footTx:'#b8c8c3', footBg:'#000000', footSz:'12' };
     function loadThemePartsToForm() {
       const tp = state.settings.themeParts || {};
       const defs = document.body.classList.contains('theme-dark') ? TP_DEFS_DARK : TP_DEFS_LIGHT;
