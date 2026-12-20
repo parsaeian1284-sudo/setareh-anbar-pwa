@@ -1,10 +1,12 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.11';
+const CACHE = 'setareh-anbar-v6.9.28-orbit1';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './design.css',
+  './orbit.css',
+  './orbit.js',
   './setareh-logo-full.png',
   './brand-mfs.png',
   './app.js',
@@ -72,7 +74,7 @@ self.addEventListener('message', (e) => {
 //     و باید همان رفتار بماند.
 function offlineResponse(request) {
   const navigational = request.mode === 'navigate';
-  // ignoreSearch: درخواست‌های نسخه‌دار (مثل ./app.js?v=6.9.11) باید به
+  // ignoreSearch: درخواست‌های نسخه‌دار (مثل ./app.js?v=6.8.4) باید به
   // نسخه‌ی کش‌شده‌ی بدون کوئری (./app.js) برسند؛ وگرنه آفلاین هیچ
   // JS/CSSای پیدا نمی‌شود و برنامه سفید لود می‌شود.
   return caches.match(request, { ignoreSearch: true }).then((cached) => {
