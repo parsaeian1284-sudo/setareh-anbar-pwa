@@ -65,7 +65,7 @@
 
     function tick(time) {
       if (!paused && !interacting && !busy && !document.hidden && !document.body.classList.contains('not-home') && !document.body.classList.contains('inv-open')) {
-        if (last) angle += Math.min(time - last, 50) * 0.00018;
+        if (last) angle += Math.min(time - last, 50) * 0.00011;
         position();
       }
       last = time; window.requestAnimationFrame(tick);
