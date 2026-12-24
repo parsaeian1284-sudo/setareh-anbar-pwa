@@ -361,6 +361,7 @@
       '<select id="tpPick" style="margin-top:8px">' + dOpts + '</select>' +
       '<div id="tpNewBox" style="display:none;margin-top:8px;padding:8px;border:1px dashed #d6cbc2;border-radius:10px">' + drvForm({}) + '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="tpSaveDrv" checked style="width:auto"> در دفترچه هم ذخیره شود</label></div>' +
       '<div id="tpInfo" style="font-size:12px;color:var(--muted);margin-top:6px"></div>' +
+      '<input id="tpReceiver" placeholder="نام تحویل‌گیرنده (اختیاری)" style="width:100%;margin-top:8px">' +
       '<div style="margin-top:8px;font-size:12px;color:var(--muted)">تعداد بارگیری این ماشین را برای هر کالا بنویسید:</div>' +
       lines.map(x => '<div class="tp-line" data-li="' + x.idx + '" style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input class="tp-qty" type="number" min="0" max="' + x.rem + '" step="1" value="0" style="width:90px"></div><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px"><input class="tp-check" type="checkbox" style="width:auto"> این ردیف را با حواله تطبیق کردم</label><input class="tp-reason" placeholder="دلیل مانده/بارگیری کمتر (الزامی در صورت ناقص بودن)" style="width:100%;margin-top:3px;font-size:11px"></div>').join(''), 'امضا و ثبت بارگیری', (ovx) => {
       const rows = Array.from(ovx.querySelectorAll('.tp-line'));
@@ -391,14 +392,16 @@
       else { d = drivers_().find(x => x.id === sel); if (!d) { toast('راننده را انتخاب کنید'); return false; } }
       const probe = { plate: d.plate, driver: d.name, date: todayISO(), time: nowTime() };
       if ((wb.trips || []).some(t => t.plate && t.plate === probe.plate && t.driver === probe.driver && t.date === probe.date && t.time === probe.time)) { toast('این بارگیری همین الان ثبت شده است'); return false; }
+      const receiverName = String(((ovx.querySelector('#tpReceiver') || {}).value || '') || (window.__recvName || '') || '').trim();
       const trip = { id: uid(), at: new Date().toISOString(), date: probe.date, time: probe.time, driver: d.name, phone: d.phone, city: d.city, vt: d.vt, plate: d.plate, vehicle: d.plate, receiver: '', lines: picks.map(p => ({ idx: p.idx, cartons: p.n, itemId: wb.items[p.idx].itemId, checked: true, remainingBefore: p.before, remainingAfter: p.after, reason: p.reason })), sig: '' };
       ovx.remove();
       openSigPad_(sig => {
-        // نام تحویل‌گیرنده واقعاً روی خود بارگیری ذخیره می‌شود
-        // (قبلاً در فرم خوانده می‌شد ولی هیچ‌وقت روی trip نمی‌نشست و
-        // برگه‌ی چاپ «—» نشان می‌داد). اولویت با فیلد فرم است.
+        // نام تحویل‌گیرنده واقعاً روی خود بارگیری ذخیره می‌شود؛ مقدار از فیلد
+        // tpReceiver پیش از بسته‌شدن فرم خوانده شده (receiverName) و __recvName
+        // فقط fallback مسیرهای قدیمی است. ارجاع مستقیم به receiver حذف شد چون
+        // چنین متغیری در این محدوده وجود ندارد و ReferenceError می‌داد.
         trip.sig = sig;
-        const recvName = String(receiver || (window.__recvName || '') || '').trim();
+        const recvName = String(receiverName || (window.__recvName || '') || '').trim();
         trip.receiver = recvName;
         window.__recvName = '';
         wb.trips = wb.trips || [];
@@ -3647,7 +3650,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.28';
+  const VER = '6.9.30';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3768,7 +3771,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.28: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
+/* --- v6.9.30: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function todayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3814,7 +3817,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.28: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
+/* --- v6.9.30: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -4057,7 +4060,7 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 
-/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.28) --- */
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.30) --- */
 (function () {
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -4184,4 +4187,4 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.28: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
+/* --- v6.9.30: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */

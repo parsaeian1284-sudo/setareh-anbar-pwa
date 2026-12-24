@@ -1,1 +1,24 @@
-{"name": "CI", "on": {"push": {"branches": ["main"]}, "pull_request": {}}, "jobs": {"verify": {"runs-on": "ubuntu-latest", "steps": [{"uses": "actions/checkout@v4"}, {"uses": "actions/setup-node@v4", "with": {"node-version": "20"}}, {"name": "syntax and unit tests", "run": "npm run verify"}, {"name": "install test deps", "run": "npm install --no-audit --no-fund"}, {"name": "e2e tests", "run": "npm run test:e2e"}]}}}
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    # بدون این سقف، یک تست هنگ‌کرده اجرای CI را تا سقف پیش‌فرض (۶ ساعت) نگه می‌دارد.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: install test deps
+        # npm ci به‌جای npm install: نصب دقیقاً از روی package-lock.json انجام می‌شود.
+        run: npm ci --no-audit --no-fund
+      - name: syntax and unit tests
+        run: npm run verify
+      - name: e2e tests
+        run: npm run test:e2e

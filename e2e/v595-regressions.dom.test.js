@@ -425,7 +425,7 @@ test('saveState بعد از ذخیره پرچم dirty را پاک می‌کند'
 
 /* ---------- ۹) خروجی عمومی: کالای بایگانی ---------- */
 
-test('لینک عمومی موجودی کالای بایگانی‌شده را نشان نمی‌دهد', async () => {
+test('کالای بایگانی در خروجی عمومی و گزارش روزانه نیست', async () => {
   const st = seed();
   st.items.push({ id: 'i2', code: 'AR1', name: 'بایگانی', size: '60×60', grade: '1', stockM2: 50, m2PerCarton: 1.44, archived: true });
   const { window } = await bootPage(st);
@@ -439,27 +439,37 @@ test('لینک عمومی موجودی کالای بایگانی‌شده را �
   const data = JSON.parse(json);
   assert.strictEqual(data.rows.some(r => r.c === 'AR1'), false, 'کالای بایگانی نباید در خروجی عمومی باشد');
   assert.strictEqual(data.rows.some(r => r.c === 'ST1'), true, 'کالای فعال باید باشد');
+  // گزارش روزانه هم کالای بایگانی را از لیست حذف می‌کند (افزوده در v6.9.30)
+  window.switchTab('daily');
+  const dailyText = window.document.getElementById('tab-daily').textContent;
+  assert.strictEqual(dailyText.indexOf('بایگانی') !== -1, false, 'کالای بایگانی در گزارش روزانه آمد');
+  assert.strictEqual(dailyText.indexOf('آبادیس') !== -1, true, 'کالای فعال در گزارش روزانه نیست');
   window.close();
 });
 
 /* ---------- ۱۰) نسخه ---------- */
 
-test('هم‌ترازی نسخه: 6.9.28 در همه‌ی نقاط', async () => {
+test('هم‌ترازی نسخه: نسخه‌ی package.json در همه‌ی نقاط', async () => {
+  // نسخه فقط از package.json خوانده می‌شود؛ hard-code کردن آن در این تست
+  // خودش باعث واگرایی شد (یک بار 6.9.28 و یک بار 6.9.11 در همین تست بود).
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '6.9.28');
+  const v = pkg.version;
+  assert.ok(/^\d+\.\d+\.\d+$/.test(v), 'version در package.json معتبر نیست: ' + v);
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.ok(man.description.indexOf('v6.9.28') !== -1, man.description);
+  assert.ok(man.description.indexOf('v' + v) !== -1, man.description);
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
-  assert.ok(app.indexOf("const APP_VERSION = '6.9.28'") !== -1);
+  assert.ok(app.indexOf("const APP_VERSION = '" + v + "'") !== -1, 'APP_VERSION در app.js با package.json نمی‌خواند');
   const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
-  assert.ok(addons.indexOf("const VER = '6.9.28'") !== -1);
+  assert.ok(addons.indexOf("const VER = '" + v + "'") !== -1, 'VER در addons.js با package.json نمی‌خواند');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.indexOf('setareh-anbar-v6.9.28') !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
+  assert.ok(sw.indexOf('setareh-anbar-v' + v) !== -1, 'کش سرویس‌ورکر باید نسخه‌ی تازه باشد');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('نسخه 6.9.28') !== -1, 'برچسب نسخه در صفحه باید 6.9.28 باشد');
-  assert.match(html, /styles\.css\?v=6\.9\.11/);
-  assert.match(html, /design\.css\?v=6\.9\.11/);
-  assert.match(html, /addons\.js\?v=6\.9\.11/);
+  assert.ok(html.indexOf('نسخه ' + v) !== -1, 'برچسب نسخه در صفحه باید با package.json یکی باشد');
+  // includes به‌جای assert.match روی کل HTML: پیام خطای assert.match کل ورودی را در پیام می‌گذارد.
+  assert.ok(html.includes('styles.css?v=' + v), 'styles.css باید با ?v نسخه لود شود');
+  assert.ok(html.includes('design.css?v=' + v), 'design.css باید با ?v نسخه لود شود');
+  assert.ok(html.includes('app.js?v=' + v), 'app.js باید با ?v نسخه لود شود');
+  assert.ok(html.includes('addons.js?v=' + v), 'addons.js باید با ?v نسخه لود شود');
   assert.strictEqual(html.indexOf('5.9.2'), -1, 'برچسب قدیمی 5.9.2 نباید بماند');
 });
 
@@ -535,18 +545,28 @@ test('بارگیری: نام تحویل‌گیرنده روی خود بارگی�
     window.document.getElementById('dfVt').value = 'نیسان';
     window.document.getElementById('dfPlate').value = '12ب345-67';
   }
+  const recvInput = window.document.getElementById('tpReceiver');
+  assert.ok(recvInput, 'فیلد نام تحویل‌گیرنده در فرم بارگیری نیست');
+  recvInput.value = 'علی تحویل‌گیرنده';
   const qty = window.document.querySelector('.tp-qty');
   qty.value = '2';
   const chk = window.document.querySelector('.tp-check');
   chk.checked = true;
+  // بارگیری جزئی (۲ از ۱۰) بدون «دلیل مانده» رد می‌شود
+  window.document.querySelector('.tp-reason').value = 'مابقی در انبار ماند';
   window.document.getElementById('mOk').click();
-  // پد امضا: خودش را در body می‌سازد؛ دکمه‌ی تأیید را پیدا می‌کنیم
-  const sigOk = window.document.querySelector('#sigOk, #sigSave, .sig-pad-ok');
-  if (sigOk) {
-    sigOk.click();
-    const wb = window.state.waybills.find(w => w.id === 'w1');
-    assert.ok((wb.trips || []).length >= 1, 'بارگیری ثبت نشد');
-  }
+  // پد امضا (openSigPad_) با دکمه‌ی spOk؛ یک خط روی کنوس می‌کشیم تا drew=true شود
+  const sigOk = window.document.getElementById('spOk');
+  assert.ok(sigOk, 'پد امضا باز نشد');
+  const canvas = window.document.getElementById('spCanvas');
+  assert.ok(canvas, 'کنوس امضا نیست');
+  canvas.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+  canvas.dispatchEvent(new window.Event('pointermove', { bubbles: true }));
+  sigOk.click();
+  const wb = readState(window).waybills.find(w => w.id === 'w1');
+  assert.strictEqual((wb.trips || []).length, 1, 'بارگیری ثبت نشد');
+  assert.strictEqual(wb.trips[0].receiver, 'علی تحویل‌گیرنده', 'نام تحویل‌گیرنده روی بارگیری ننشست');
+  assert.strictEqual(wb.items[0].loaded, 2, 'تعداد بارگیری‌شده ثبت نشد');
   window.close();
 });
 
