@@ -782,7 +782,7 @@ test('vercel.json: بدون rewrite/redirect، و sw.js و فایل‌های ا�
 // واقعاً چه چیزی به سرور گفتیم.
 function mockSupabase(opts) {
   opts = opts || {};
-  const calls = { updates: [], selects: 0, rpc: [], updatedRowCount: opts.updatedRows === undefined ? 1 : opts.updatedRows };
+  const calls = { updates: [], selects: 0, rpc: [], rpcArgs: [], updatedRowCount: opts.updatedRows === undefined ? 1 : opts.updatedRows };
   const builder = (table) => {
     const b = {
       _filters: {},
@@ -824,7 +824,7 @@ function mockSupabase(opts) {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
     },
     from: builder,
-    rpc(name, args) { calls.rpc.push(name); if (name === 'publish_inventory' && opts.publishError) return Promise.resolve({ data: null, error: { message: 'publish failed (mock)' } }); return Promise.resolve({ data: 1, error: null }); }
+    rpc(name, args) { calls.rpc.push(name); calls.rpcArgs.push({ name: name, args: args }); if (name === 'publish_inventory' && opts.publishError) return Promise.resolve({ data: null, error: { message: 'publish failed (mock)' } }); return Promise.resolve({ data: 1, error: null }); }
   };
   return { client, calls };
 }
@@ -962,6 +962,30 @@ test('همگام‌سازی ابری: خطای انتشار موجودی، مب�
   window.close();
 });
 
+test('همگام‌سازی ابری: ردیف‌های انتشار موجودی با قرارداد publish_inventory می‌خوانند', async () => {
+  const { window, calls } = await bootCloud(seed(), { remoteUpdatedAt: '2026-12-07T10:00:00.000Z' });
+  window.document.getElementById('cloudEmail').value = 'manager@example.com';
+  window.document.getElementById('cloudPassword').value = 'secret';
+  await window.cloudLogin();
+  assert.strictEqual(await window.cloudPush(), true, 'ارسال باید موفق باشد');
+  const pubs = calls.rpcArgs.filter(r => r.name === 'publish_inventory');
+  assert.strictEqual(pubs.length, 1, 'انتشار باید دقیقاً یک بار صدا زده شود');
+  assert.strictEqual(pubs[0].args.p_warehouse_id, 'setareh');
+  const rows = pubs[0].args.p_rows;
+  assert.strictEqual(rows.length, 1, 'به‌ازای هر کالا یک ردیف منتشر می‌شود');
+  const row = rows[0];
+  assert.strictEqual(row.item_id, 'i1');
+  assert.strictEqual(row.code, 'ST1');
+  assert.strictEqual(row.name, 'آبادیس');
+  assert.strictEqual(row.size, '60×60');
+  assert.strictEqual(row.grade, '1');
+  assert.strictEqual(row.stock_m2, 100);
+  assert.strictEqual(row.m2_per_carton, 1.44);
+  assert.strictEqual(row.cartons_per_pallet, 0);
+  assert.ok(typeof row.updated_at === 'string' && row.updated_at.length > 0, 'ردیف منتشرشده باید زمان داشته باشد');
+  window.close();
+});
+
 test('ایمپورت متنی: کوتیشن، شمارش ستون و تاریخ معتبر سنجیده می‌شود', async () => {
   const head = 'no,customer,code,qty,unit,date';
   // الف) مشتری با ویرگول داخل کوتیشن: درست تجزیه و ثبت می‌شود
@@ -1050,6 +1074,38 @@ test('تنظیمات: لوگوی پایین صفحه فقط با نشانی ام
     assert.ok(window.footLogoHtml().indexOf('data:image/png;base64,iVBORw0KGgo=') !== -1, 'لوگوی معتبر باید نمایش داده شود');
     window.close();
   }
+});
+
+test('پشتیبان: ذخیره فایل دانلود می‌شود و زمان آخرین پشتیبان ثبت می‌شود', async () => {
+  const { window } = await bootPage(seed());
+  const blobs = [];
+  Object.defineProperty(window.URL, 'createObjectURL', {
+    configurable: true,
+    value: (b) => { blobs.push(b); return 'blob:mock-backup'; }
+  });
+  window.URL.revokeObjectURL = () => {};
+  window.backupJSON();
+  const saveBtn = window.document.getElementById('bkSave');
+  assert.ok(saveBtn, 'جعبه انتخاب پشتیبان باید باز شود');
+  saveBtn.click();
+  assert.strictEqual(blobs.length, 1, 'یک فایل باید برای دانلود ساخته شود');
+  const backupAt = window.localStorage.getItem('lastBackupAt');
+  assert.ok(backupAt, 'زمان آخرین پشتیبان باید ثبت شود');
+  const text = await new Promise(res => {
+    const r = new window.FileReader();
+    r.onload = () => res(r.result);
+    r.readAsText(blobs[0]);
+  });
+  const parsed = JSON.parse(text);
+  assert.strictEqual(parsed.items.length, 1, 'فایل باید همه کالاها را داشته باشد');
+  assert.strictEqual(parsed.items[0].code, 'ST1');
+  assert.strictEqual(parsed.waybills.length, 1, 'فایل باید حواله‌ها را هم داشته باشد');
+  // انصراف: نه دانلود تازه‌ای و نه تغییر زمان پشتیبان
+  window.backupJSON();
+  window.document.getElementById('bkCancel').click();
+  assert.strictEqual(blobs.length, 1, 'با انصراف نباید فایل تازه‌ای ساخته شود');
+  assert.strictEqual(window.localStorage.getItem('lastBackupAt'), backupAt, 'با انصراف زمان پشتیبان نباید عوض شود');
+  window.close();
 });
 
 /* ---------- ۱۵) بررسی سلامت داده: مسیر کاربر ---------- */
