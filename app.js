@@ -2110,10 +2110,70 @@ const APP_VERSION = '6.9.30';
         '<tbody>' + rows + '</tbody><tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع</td><td style="' + td + '">' + faNum(tm) + '</td><td style="' + td + '">' + fmtC(tc) + '</td></tr></tfoot></table>' + footLogoHtml() + '</div>';
       printHtmlNow(html);
     }
+    // ===== پالایش تنظیمات ورودی (بازیابی فایل و دریافت از سرور) =====
+    // فایل پشتیبان یا نسخه‌ی سرور می‌تواند تنظیماتی داشته باشد که در style/img
+    // تزریق شود؛ رنگ‌ها فقط هگز، نام فونت بدون نویسه‌ی CSS، تصویر فقط
+    // data:image یا https، و webhook هرگز خودکار پذیرفته نمی‌شود.
+    function safeHexColor_(v, fallback) {
+      const s = String(v == null ? '' : v).trim();
+      return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s) ? s : (fallback == null ? '' : fallback);
+    }
+    function safeFontFamily_(v) {
+      const s = String(v == null ? '' : v).trim();
+      if (!s || s.length > 120) return '';
+      if (/[;{}<>()[\]@\\]/.test(s) || /url\s*\(|expression|javascript:/i.test(s)) return '';
+      return s;
+    }
+    function safeNumClamp_(v, def, min, max) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return def;
+      return Math.min(max, Math.max(min, n));
+    }
+    function safeImageSrc_(v) {
+      if (typeof v !== 'string') return '';
+      const s = v.trim();
+      if (/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(s)) return s.length <= 3000000 ? s : '';
+      if (/^https:\/\/[^\s"'<>`]+$/i.test(s) && s.length <= 2048) return s;
+      return '';
+    }
+    function sanitizeSettings_(st) {
+      if (!st || typeof st !== 'object' || Array.isArray(st)) return st;
+      ['letterBg','letterColor','appHeaderColor','sizeRowBg','sizeRowTx','noteColor','noteBg','dailyColor'].forEach(function (k) {
+        if (st[k] !== undefined && st[k] !== '') st[k] = safeHexColor_(st[k]);
+      });
+      if (st.font && typeof st.font === 'object') {
+        st.font.family = safeFontFamily_(st.font.family);
+        if (st.font.color) st.font.color = safeHexColor_(st.font.color);
+        if (st.font.size !== undefined) st.font.size = safeNumClamp_(st.font.size, 14, 8, 32);
+      }
+      if (st.tbl && typeof st.tbl === 'object') {
+        st.tbl.family = safeFontFamily_(st.tbl.family);
+        ['color','headColor','headBg'].forEach(function (k) { if (st.tbl[k]) st.tbl[k] = safeHexColor_(st.tbl[k]); });
+        ['weight','headWeight'].forEach(function (k) {
+          if (st.tbl[k] !== undefined && !/^(300|400|500|600|700|800|900|normal|bold)$/.test(String(st.tbl[k]))) delete st.tbl[k];
+        });
+        if (st.tbl.size !== undefined) st.tbl.size = safeNumClamp_(st.tbl.size, 11.5, 8, 24);
+      }
+      if (st.dStyle && typeof st.dStyle === 'object') {
+        ['bandText','sizeBg','sizeText','headText'].forEach(function (k) { if (st.dStyle[k]) st.dStyle[k] = safeHexColor_(st.dStyle[k]); });
+      }
+      if (st.themeParts && typeof st.themeParts === 'object') {
+        Object.keys(st.themeParts).forEach(function (k) {
+          if (k === 'footSz') st.themeParts[k] = String(safeNumClamp_(st.themeParts[k], 12, 8, 24));
+          else if (st.themeParts[k]) st.themeParts[k] = safeHexColor_(st.themeParts[k]);
+        });
+      }
+      ['footLogo','logoData','prepSig','sigData','warehouseSig'].forEach(function (k) {
+        if (st[k]) { const safe = safeImageSrc_(st[k]); if (safe) st[k] = safe; else delete st[k]; }
+      });
+      if (st.webhookUrl) delete st.webhookUrl;
+      return st;
+    }
     function footLogoHtml() {
-      if (!state.settings.footLogo) return '';
+      const footSrc = safeImageSrc_(state.settings.footLogo);
+      if (!footSrc) return '';
       const op = Math.max(0.05, Math.min(0.6, (Number(state.settings.footOpacity) || 15) / 100));
-      return '<div style="text-align:center;margin-top:26px"><img src="' + state.settings.footLogo + '" style="width:' + (Number(state.settings.footSize) || 55) + '%;opacity:' + op + '" /></div>';
+      return '<div style="text-align:center;margin-top:26px"><img src="' + footSrc + '" style="width:' + safeNumClamp_(state.settings.footSize, 55, 5, 100) + '%;opacity:' + op + '" /></div>';
     }
     function saveFootLogo(input) {
       const f = input.files && input.files[0];
@@ -2148,13 +2208,13 @@ const APP_VERSION = '6.9.30';
     }
     function tblCss() {
       const t = state.settings.tbl || {};
-      const fam = t.family || 'Vazirmatn, Tahoma, sans-serif';
-      const size = t.size || 11.5;
-      const w = t.weight || '400';
-      const col = t.color || '#111111';
-      const hw = t.headWeight || '700';
-      const hc = t.headColor || '#ffffff';
-      const hb = t.headBg || '#8a6410';
+      const fam = safeFontFamily_(t.family) || 'Vazirmatn, Tahoma, sans-serif';
+      const size = safeNumClamp_(t.size, 11.5, 8, 24);
+      const w = /^(300|400|500|600|700|800|900|normal|bold)$/.test(String(t.weight || '')) ? t.weight : '400';
+      const col = safeHexColor_(t.color, '#111111');
+      const hw = /^(300|400|500|600|700|800|900|normal|bold)$/.test(String(t.headWeight || '')) ? t.headWeight : '700';
+      const hc = safeHexColor_(t.headColor, '#ffffff');
+      const hb = safeHexColor_(t.headBg, '#8a6410');
       return '#receipt table td, #dailyTableWrap table td, #receipt table th, #dailyTableWrap table th { font-family: ' + fam + ' !important; font-size: ' + size + 'px !important; font-weight: ' + w + ' !important; color: ' + col + ' !important; }' +
         '#receipt table th, #dailyTableWrap table th, #receipt thead th, #dailyTableWrap thead th { font-weight: ' + hw + ' !important; color: ' + hc + ' !important; background-color: ' + hb + ' !important; }';
     }
@@ -2162,12 +2222,12 @@ const APP_VERSION = '6.9.30';
       const f = state.settings.font || {};
       let st = document.getElementById('userFontStyle');
       if (!st) { st = document.createElement('style'); st.id = 'userFontStyle'; document.head.appendChild(st); }
-      const fam = f.family || 'Vazirmatn, Tahoma, sans-serif';
-      const size = f.size || 14;
-      const col = f.color || ''; // فقط وقتی کاربر رنگ را ذخیره کرده اعمال شود؛ وگرنه تم شب/روز رنگ متن را دارد
+      const fam = safeFontFamily_(f.family) || 'Vazirmatn, Tahoma, sans-serif';
+      const size = safeNumClamp_(f.size, 14, 8, 32);
+      const col = safeHexColor_(f.color); // فقط وقتی کاربر رنگ را ذخیره کرده اعمال شود؛ وگرنه تم شب/روز رنگ متن را دارد
       st.textContent = 'body, input, select, textarea, button, label, td, th, div, span { font-family: ' + fam + ' !important;' + (col ? ' color: ' + col + ';' : '') + ' } body { font-size: ' + size + 'px; }';
       st.textContent += tblCss();
-      st.textContent += '.lh, .lh > * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
+      st.textContent += '.lh, .lh > * { color: ' + safeHexColor_(state.settings.letterColor, '#e9c46a') + ' !important; }';
       st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8a1a1a !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
         ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
         ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
@@ -2175,8 +2235,8 @@ const APP_VERSION = '6.9.30';
         ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
       st.textContent += '#sigModal { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; overflow: auto !important; background: #fff !important; padding: 12px !important; z-index: 100000 !important; } #sigModal .sig-box { height: 48vh !important; }';
-      st.textContent += '.header-title, .header-title * { color: ' + (state.settings.appHeaderColor || '#ffffff') + ' !important; }';
-      st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
+      st.textContent += '.header-title, .header-title * { color: ' + safeHexColor_(state.settings.appHeaderColor, '#ffffff') + ' !important; }';
+      st.textContent += '.dband, .dband * { color: ' + safeHexColor_((state.settings.dStyle||{}).bandText, '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + safeHexColor_((state.settings.dStyle||{}).sizeBg, '#fbf1ef') + ' !important; color: ' + safeHexColor_((state.settings.dStyle||{}).sizeText, '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + safeHexColor_((state.settings.dStyle||{}).headText, '#ffffff') + ' !important; }';
     }
     function saveFontSettings() {
       state.settings.font = {
@@ -2197,15 +2257,16 @@ const APP_VERSION = '6.9.30';
       const tp = state.settings.themeParts || {};
       let st = document.getElementById('themePartsStyle');
       if (!st) { st = document.createElement('style'); st.id = 'themePartsStyle'; document.head.appendChild(st); }
-      const set = (k, v) => v ? (k + ':' + v + ' !important') : '';
+      const set = (k, v) => { const c = safeHexColor_(v); return c ? (k + ':' + c + ' !important') : ''; };
+      const footSzPx = tp.footSz ? String(safeNumClamp_(tp.footSz, 12, 8, 24)) : '';
       const rules = [
         ':root{', set('--sec-head-bg', tp.secHeadBg), ';', set('--sec-head-tx', tp.secHeadTx), ';',
           set('--card-bg', tp.cardBg), ';', set('--card-tx', tp.cardTx), ';',
           set('--nav-bg', tp.navBg), ';', set('--nav-tx', tp.navTx), ';', set('--nav-on', tp.navOn), ';',
           set('--bar-bg', tp.barBg), ';', set('--bar-tx', tp.barTx), ';', set('--bar-on', tp.barOn), ';',
           set('--load-bg', tp.loadBg), ';', set('--load-tx', tp.loadTx), ';',
-          set('--footer-tx', tp.footTx), ';', set('--footer-bg', tp.footBg), ';', set('--footer-size', tp.footSz ? tp.footSz + 'px' : ''), ';}',
-        tp.footSz ? 'body{--footer-size:' + tp.footSz + 'px !important}' : ''
+          set('--footer-tx', tp.footTx), ';', set('--footer-bg', tp.footBg), ';', set('--footer-size', footSzPx ? footSzPx + 'px' : ''), ';}',
+        footSzPx ? 'body{--footer-size:' + footSzPx + 'px !important}' : ''
       ].join('');
       st.textContent = rules;
     }
@@ -2637,7 +2698,7 @@ const APP_VERSION = '6.9.30';
         '<div class="stat"><div class="val">' + faNum(list.length, 0) + '</div><div class="lbl">ردیف</div></div>' +
         '<div class="stat"><div class="val">' + faNum(totalM2) + '</div><div class="lbl">متر مربع</div></div>';
 
-      const logos = '<div style="width:64px;flex-shrink:0;text-align:center"><img src="' + LOGO_DATA + '" style="width:64px;height:auto;display:block" alt="ستاره" /></div>';
+      const logos = '<div style="width:64px;flex-shrink:0;text-align:center"><img src="' + safeImageSrc_(LOGO_DATA) + '" style="width:64px;height:auto;display:block" alt="ستاره" /></div>';
       const logos2 = '';
       const reportHeader =
         '<div style="background:#8a1a1a;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
@@ -2688,7 +2749,8 @@ const APP_VERSION = '6.9.30';
       });
       if (!list.length) html += '<p style="text-align:center">کالایی پیدا نشد</p>';
       html += '</div></div>';
-      const prepWho = state.settings.prepSig ? '<img src="' + state.settings.prepSig + '" style="height:46px;width:auto;vertical-align:middle" />' : '<b>' + esc(state.settings.preparer || '-') + '</b>';
+      const prepSigSrc = safeImageSrc_(state.settings.prepSig);
+      const prepWho = prepSigSrc ? '<img src="' + prepSigSrc + '" style="height:46px;width:auto;vertical-align:middle" />' : '<b>' + esc(state.settings.preparer || '-') + '</b>';
       const prepLine = '<div style="font-size:12px;margin:6px 2px;display:flex;justify-content:space-between;align-items:center"><span>تنظیم‌کننده: ' + prepWho + '</span><span>ساعت: ' + nowTime() + '</span></div>';
       html = (state.settings.prepPos === 'bottom') ? html + prepLine : prepLine + html;
       html += dayNoteHtml();
@@ -2904,8 +2966,8 @@ const APP_VERSION = '6.9.30';
     }
 
     function reportHeaderHtml() {
-      return '<div class="lh" style="background:' + (state.settings.letterBg || '#8a1a1a') + ';color:#fff;border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
-        '<div style="width:24%;text-align:center"><img src="' + LOGO_DATA + '" style="height:60px;width:auto;display:block;margin:0 auto" />' +
+      return '<div class="lh" style="background:' + safeHexColor_(state.settings.letterBg, '#8a1a1a') + ';color:#fff;border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+        '<div style="width:24%;text-align:center"><img src="' + safeImageSrc_(LOGO_DATA) + '" style="height:60px;width:auto;display:block;margin:0 auto" />' +
           '<div style="color:var(--gold-ink);font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
         '<div style="flex:1;text-align:center"><div style="font-size:17px;font-weight:700;color:var(--gold-ink)">' + esc((state.settings.headerMain || 'نماینده انحصاری استان یزد')) + '</div>' +
           '<div style="font-size:11px;color:var(--gold-ink);margin-top:4px">' + esc((state.settings.headerSub || 'استان یزد (خالقیه)')) + '</div></div>' +
@@ -2916,8 +2978,8 @@ const APP_VERSION = '6.9.30';
       const t = timeStr || nowTime();
       const right = showDT === false ? '<div style="width:26%"></div>' :
         '<div style="width:26%;text-align:center;font-size:11px;line-height:1.8;color:#f3dfa6"><div>' + dateLabel + ': ' + dateTextOf(dateIso) + '</div><div>ساعت: ' + t + '</div></div>';
-      return '<div class="lh" style="background:' + (state.settings.letterBg || '#8a1a1a') + ';border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
-        '<div style="width:26%;text-align:center"><img src="' + LOGO_DATA + '" style="height:54px;width:auto;display:block;margin:0 auto" />' +
+      return '<div class="lh" style="background:' + safeHexColor_(state.settings.letterBg, '#8a1a1a') + ';border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+        '<div style="width:26%;text-align:center"><img src="' + safeImageSrc_(LOGO_DATA) + '" style="height:54px;width:auto;display:block;margin:0 auto" />' +
           '<div style="color:#f3dfa6;font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
         '<div style="flex:1;text-align:center"><div style="font-size:19px;font-weight:700;color:#ffffff">' + title + '</div>' +
           '<div style="font-size:11px;color:#f3dfa6;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterSub || 'Yazd Warehouse') + '</div></div>' +
@@ -4034,7 +4096,7 @@ const APP_VERSION = '6.9.30';
       html = printDigits_(html);
       let st = document.getElementById('printCss');
       if (!st) { st = document.createElement('style'); st.id = 'printCss'; document.head.appendChild(st); }
-      st.textContent = '@media print { body, #receipt { color: ' + ((state.settings.font && state.settings.font.color) || '#111111') + ' !important; font-family: ' + ((state.settings.font && state.settings.font.family) || 'Vazirmatn, Tahoma, sans-serif') + ' !important; font-size: ' + ((state.settings.font && state.settings.font.size) || 14) + 'px !important; }' +
+      st.textContent = '@media print { body, #receipt { color: ' + safeHexColor_(state.settings.font && state.settings.font.color, '#111111') + ' !important; font-family: ' + (safeFontFamily_(state.settings.font && state.settings.font.family) || 'Vazirmatn, Tahoma, sans-serif') + ' !important; font-size: ' + safeNumClamp_(state.settings.font && state.settings.font.size, 14, 8, 32) + 'px !important; }' +
         ' body > *:not(#receipt) { display: none !important; }' +
         ' #receipt { display: block !important; position: static !important; width: 100% !important; background: #fff !important; }' +
         ' #receipt .bw, #receipt .bw > div { background: #fff !important; } #receipt img { background: transparent !important; }' +
@@ -4042,15 +4104,15 @@ const APP_VERSION = '6.9.30';
         ' * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
         ' tr { page-break-inside: avoid; } }';
       st.textContent += tblCss();
-      st.textContent += '.lh, .lh > * { color: ' + (state.settings.letterColor || '#e9c46a') + ' !important; }';
+      st.textContent += '.lh, .lh > * { color: ' + safeHexColor_(state.settings.letterColor, '#e9c46a') + ' !important; }';
       st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8a1a1a !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
         ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
         ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
         ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
         ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
-      st.textContent += '.header-title, .header-title * { color: ' + (state.settings.appHeaderColor || '#ffffff') + ' !important; }';
-      st.textContent += '.dband, .dband * { color: ' + ((state.settings.dStyle||{}).bandText || '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + ((state.settings.dStyle||{}).sizeBg || '#fbf1ef') + ' !important; color: ' + ((state.settings.dStyle||{}).sizeText || '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + ((state.settings.dStyle||{}).headText || '#ffffff') + ' !important; }';
+      st.textContent += '.header-title, .header-title * { color: ' + safeHexColor_(state.settings.appHeaderColor, '#ffffff') + ' !important; }';
+      st.textContent += '.dband, .dband * { color: ' + safeHexColor_((state.settings.dStyle||{}).bandText, '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + safeHexColor_((state.settings.dStyle||{}).sizeBg, '#fbf1ef') + ' !important; color: ' + safeHexColor_((state.settings.dStyle||{}).sizeText, '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + safeHexColor_((state.settings.dStyle||{}).headText, '#ffffff') + ' !important; }';
       const el = document.getElementById('receipt');
       el.innerHTML = '<div class="bw">' + html + '</div>';
       paperSafeDom_(el.querySelector('.bw') || el);
@@ -4582,6 +4644,9 @@ const APP_VERSION = '6.9.30';
             if (String(fixed.settings.sizeRowTx || '').toLowerCase() === old) fixed.settings.sizeRowTx = '#8a1a1a';
           });
           if (fixed.settings.sizeRowTx === '#8f1d2c') fixed.settings.sizeRowTx = '#8a1a1a';
+          // پالایش امنیتی: رنگ/فونت/تصویر نامعتبر حذف و webhook خودکار پذیرفته نمی‌شود
+          const hadExternalWebhook_ = !!fixed.settings.webhookUrl;
+          sanitizeSettings_(fixed.settings);
 
           // فایلی که هم کالا و هم حواله‌اش خالی است، احتمالاً فایل اشتباه است
           // (یا پشتیبان یک گوشی خالی). با یک confirm دوباره و صریح رد می‌شود.
@@ -4614,7 +4679,7 @@ const APP_VERSION = '6.9.30';
           saveState();
           renderAll();
           loadSettingsToForm();
-          toast('بازیابی موفق');
+          toast(hadExternalWebhook_ ? 'بازیابی موفق؛ آدرس کانال (webhook) فایل برای امنیت پاک شد و باید دوباره وارد شود' : 'بازیابی موفق');
         } catch (err) {
           toast('خطا در خواندن فایل');
         }
@@ -4844,12 +4909,17 @@ const APP_VERSION = '6.9.30';
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
-      document.body.classList.add('manager-authenticated');
+      // fail-closed: کلاس مدیر فقط در حالت کاملاً محلی (بدون پیکربندی ابر) یا پس از
+      // تأیید عضویت اضافه می‌شود؛ تا پیش از آن فقط پنل ورود و موجودی عمومی دیده می‌شود.
       if(!cfg.url || !cfg.anonKey || /PASTE_/.test(cfg.anonKey)){
+        document.body.classList.add('manager-authenticated');
         cloudStatus('اتصال ابری تنظیم نشده است؛ برنامه به‌صورت محلی کار می‌کند.',true);
         return false;
       }
       if(!window.supabase){
+        // کتابخانه ابر هنوز نیامده: موقتاً حالت محلی؛ با آمدن کتابخانه،
+        // cloudInit دوباره اجرا و نشست بررسی می‌شود.
+        document.body.classList.add('manager-authenticated');
         cloudStatus('در حال آماده‌سازی اتصال ابری…');
         return false;
       }
@@ -4857,10 +4927,10 @@ const APP_VERSION = '6.9.30';
         cloudClient=(typeof supabase!=="undefined"?supabase:window.supabase).createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       }
       cloudClient.auth.getSession().then(({data,error})=>{
-        if(error){cloudStatus('خطای بررسی نشست: '+error.message,true);return;}
+        if(error){document.body.classList.remove('manager-authenticated','inventory-viewer-mode');cloudStatus('خطای بررسی نشست: '+error.message,true);return;}
         if(data && data.session) cloudVerifyMembership();
-        else cloudStatus('اتصال ابری آماده است. برای همگام‌سازی، ایمیل و رمز مدیر را وارد کن.');
-      }).catch((e)=>{ cloudStatus('اتصال ابری برقرار نشد: '+(e&&e.message?e.message:e), true); });
+        else { document.body.classList.remove('manager-authenticated','inventory-viewer-mode'); cloudStatus('اتصال ابری آماده است. برای همگام‌سازی، ایمیل و رمز مدیر را وارد کن.'); }
+      }).catch((e)=>{ document.body.classList.remove('manager-authenticated','inventory-viewer-mode'); cloudStatus('اتصال ابری برقرار نشد: '+(e&&e.message?e.message:e), true); });
       return true;
     }
     function bootCloud(){
@@ -4896,12 +4966,21 @@ const APP_VERSION = '6.9.30';
       if (!role) return;
       try { localStorage.setItem(CLOUD_ROLE_CACHE_KEY, JSON.stringify({ role: role, userId: userId || '', at: Date.now() })); } catch (e) {}
     }
+    // کش نقش فقط ۷ روز اعتبار دارد؛ بعد از آن باید دوباره از سرور تأیید شود
+    // تا حسابِ لغوشده/تنزل‌یافته برای همیشه مدیر آفلاین نماند.
+    const CLOUD_ROLE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
     function readCachedRole_() {
       try {
         const raw = localStorage.getItem(CLOUD_ROLE_CACHE_KEY);
         if (!raw) return null;
         const o = JSON.parse(raw);
-        return o && o.role ? o : null;
+        const at = Number(o && o.at) || 0;
+        const now = Date.now();
+        if (!o || !o.role || !at || at > now + CLOUD_ROLE_TTL_MS || now - at > CLOUD_ROLE_TTL_MS) {
+          clearCachedRole_();
+          return null;
+        }
+        return o;
       } catch (e) { return null; }
     }
     function clearCachedRole_() {
@@ -5044,6 +5123,8 @@ const APP_VERSION = '6.9.30';
       const fixedRemote=Object.assign({items:[],waybills:[],incomings:[],cash:[],shifts:[],dayNotes:{},shiftNotes:{}},remote);
       fixedRemote.settings=Object.assign({},DEFAULT_SETTINGS,remote.settings||{});
       fixedRemote.settings.minStock=Object.assign({},(DEFAULT_SETTINGS&&DEFAULT_SETTINGS.minStock)||{},fixedRemote.settings.minStock||{});
+      const hadRemoteWebhook_=!!fixedRemote.settings.webhookUrl;
+      sanitizeSettings_(fixedRemote.settings);
       state=fixedRemote;
       purgeLegacyPhotos_(state);
       saveStateWithAudit_({ type: 'cloud-sync', reason: 'دریافت نسخه کامل از سرور' });
@@ -5053,7 +5134,7 @@ const APP_VERSION = '6.9.30';
       renderAll();
       if(typeof refreshItemList==='function')refreshItemList();
       if(typeof loadSettingsToForm==='function')loadSettingsToForm();
-      cloudStatus('دریافت موفق بود. آخرین به‌روزرسانی سرور: '+new Date(data.updated_at).toLocaleString(calLocale()));
+      cloudStatus('دریافت موفق بود. آخرین به‌روزرسانی سرور: '+new Date(data.updated_at).toLocaleString(calLocale())+(hadRemoteWebhook_?' آدرس کانال (webhook) نسخه سرور برای امنیت پاک شد؛ در تنظیمات دوباره وارد کنید.':''));
     }
     let cloudPushBusy_ = false;
     async function cloudPush(){
