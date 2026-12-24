@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.35';
+const APP_VERSION = '6.9.36';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۴ دی ۱۴۰۵';
@@ -2303,8 +2303,8 @@ const APP_VERSION = '6.9.35';
       saveState(); applyThemeParts(); loadThemePartsToForm();
       toast('رنگ‌ها به حالت پیش‌فرض برگشت');
     }
-    const TP_DEFS_LIGHT = { secHeadBg:'#8a6410', secHeadTx:'#ffffff', cardBg:'#ffffff', cardTx:'#33201a', navBg:'#fffcf6', navTx:'#5c1a10', navOn:'#8a6410', barBg:'#ffffff', barTx:'#5c1a10', barOn:'#8a6410', loadBg:'#8a6410', loadTx:'#ffffff', footTx:'#8a6d5c', footBg:'#f4ead9', footSz:'12' };
-    const TP_DEFS_DARK = { secHeadBg:'#481826', secHeadTx:'#ffe9b8', cardBg:'#451622', cardTx:'#f5ebe6', navBg:'#2b0b14', navTx:'#e8cdb6', navOn:'#f2c57d', barBg:'#2b0b14', barTx:'#e8cdb6', barOn:'#f2c57d', loadBg:'#481826', loadTx:'#ffe9b8', footTx:'#d9b49e', footBg:'#33121c', footSz:'12' };
+    const TP_DEFS_LIGHT = { secHeadBg:'#8a1a1a', secHeadTx:'#fff7e6', cardBg:'#fffdf8', cardTx:'#33201a', navBg:'#fffbf2', navTx:'#64101e', navOn:'#8a1a1a', barBg:'#fffdf8', barTx:'#64101e', barOn:'#8a1a1a', loadBg:'#8a1a1a', loadTx:'#fff7e6', footTx:'#7a5f4d', footBg:'#f6ebd8', footSz:'12' };
+    const TP_DEFS_DARK = { secHeadBg:'#7a1626', secHeadTx:'#fff3dc', cardBg:'#3a1b22', cardTx:'#f7ebdd', navBg:'#33171e', navTx:'#f7ebdd', navOn:'#e3c88f', barBg:'#33171e', barTx:'#f7ebdd', barOn:'#e3c88f', loadBg:'#8a1a1a', loadTx:'#fff7e6', footTx:'#d8bfa6', footBg:'#241014', footSz:'12' };
     function loadThemePartsToForm() {
       const tp = state.settings.themeParts || {};
       const defs = document.body.classList.contains('theme-dark') ? TP_DEFS_DARK : TP_DEFS_LIGHT;
