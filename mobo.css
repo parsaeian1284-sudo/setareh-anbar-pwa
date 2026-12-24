@@ -15,8 +15,10 @@
 
 body.manager-authenticated #moboFab {
   position: fixed;
-  left: 14px;
-  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  /* جای دقیق با کشیدن تعیین و ذخیره می‌شود؛ پیش‌فرض بالای نوار به‌روزرسانی */
+  left: 12px;
+  top: auto;
+  bottom: calc(168px + env(safe-area-inset-bottom, 0px));
   z-index: 10020;
   display: inline-flex;
   align-items: center;
@@ -30,7 +32,27 @@ body.manager-authenticated #moboFab {
   box-shadow: 0 10px 26px rgba(44, 8, 12, .38);
   font: inherit;
   font-weight: 800;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#moboFab .mobo-name {
+  letter-spacing: .14em;
+  font-weight: 900;
+}
+#moboFab.dragging {
+  cursor: grabbing;
+  transform: scale(1.06);
+  box-shadow: 0 18px 38px rgba(44, 8, 12, .5), 0 0 0 3px rgba(242, 197, 125, .55);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+#moboFab.snapping {
+  transition: left .26s cubic-bezier(.2, .85, .25, 1), top .26s cubic-bezier(.2, .85, .25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #moboFab.dragging, #moboFab.snapping { transition: none; }
 }
 body.manager-authenticated #moboFab:focus-visible,
 #moboPanel button:focus-visible,

@@ -30,8 +30,9 @@
   fab.setAttribute('aria-haspopup', 'dialog');
   fab.setAttribute('aria-expanded', 'false');
   fab.setAttribute('aria-controls', 'moboPanel');
-  fab.setAttribute('aria-label', 'صدا زدن موبو');
-  fab.innerHTML = '<img class="mobo-face" src="./mobo-face.svg" alt="" aria-hidden="true" /><span>موبو</span>';
+  fab.setAttribute('aria-label', 'صدا زدن MOBO؛ برای جابه‌جایی بکشید');
+  fab.title = 'MOBO — برای جابه‌جایی بکشید';
+  fab.innerHTML = '<img class="mobo-face" src="./mobo-face.svg" alt="" aria-hidden="true" draggable="false" /><span class="mobo-name" dir="ltr">MOBO</span>';
 
   var panel = document.createElement('section');
   panel.id = 'moboPanel';
@@ -41,7 +42,7 @@
   panel.innerHTML =
     '<div class="mobo-head">' +
       '<img class="mobo-avatar" src="./mobo-face.svg" alt="" aria-hidden="true" />' +
-      '<div class="mobo-title"><strong id="moboTitle">موبو، کنارت در انبار ستاره</strong>' +
+      '<div class="mobo-title"><strong id="moboTitle"><span dir="ltr">MOBO</span>، کنارت در انبار ستاره</strong>' +
       '<span id="moboSubtitle">حالت محلی؛ بدون اینترنت هم کار می‌کند</span></div>' +
       '<button class="mobo-close" id="moboClose" type="button" aria-label="بستن موبو">×</button>' +
     '</div>' +
@@ -82,6 +83,145 @@
   var voiceStatusEl = panel.querySelector('#moboVoiceStatus');
   var recognition = null;
   var listening = false;
+
+  /* ---------- دکمه MOBO قابل جابه‌جایی ----------
+     با انگشت/ماوس کشیده می‌شود تا روی دکمه به‌روزرسانی یا هر دکمه دیگری
+     نماند؛ ضربه کوتاه پنل را باز می‌کند، پس از رها کردن به لبه نزدیک
+     می‌چسبد و جایش در localStorage ذخیره می‌شود. */
+  var POS_KEY = 'setareh_mobo_pos';
+  var dragCore = window.MoboDrag || null;
+  var fabPos = null;
+  var suppressClickUntil = 0;
+
+  function viewportSize() {
+    return { width: window.innerWidth || 0, height: window.innerHeight || 0 };
+  }
+  function fabSize() {
+    return {
+      width: fab.offsetWidth || 132,
+      height: fab.offsetHeight || 52
+    };
+  }
+  function clampPos(pos) {
+    if (dragCore) return dragCore.clampPosition(pos, fabSize(), viewportSize());
+    return pos;
+  }
+  function applyFabPos(pos, save) {
+    fabPos = clampPos(pos);
+    fab.style.left = fabPos.x + 'px';
+    fab.style.top = fabPos.y + 'px';
+    fab.style.bottom = 'auto';
+    fab.style.right = 'auto';
+    if (save) {
+      try { localStorage.setItem(POS_KEY, JSON.stringify(fabPos)); } catch (e) {}
+    }
+    if (panel.classList.contains('open')) placePanel();
+  }
+  function storedFabPos() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (raw && isFinite(raw.x) && isFinite(raw.y)) return raw;
+    } catch (e) {}
+    return null;
+  }
+  function resetFabPos() {
+    var pos = dragCore
+      ? dragCore.defaultPosition(fabSize(), viewportSize())
+      : { x: 12, y: Math.max(12, viewportSize().height - 220) };
+    applyFabPos(pos, true);
+  }
+  function initFabPos() {
+    var stored = storedFabPos();
+    if (stored) applyFabPos(stored, false);
+    else resetFabPos();
+  }
+
+  /* پنل متناسب با جای دکمه باز می‌شود و از صفحه بیرون نمی‌زند. */
+  function placePanel() {
+    if (!fabPos) return;
+    var placement = dragCore
+      ? dragCore.panelPlacement(fabPos, fabSize(), { width: 430, height: 650 }, viewportSize())
+      : null;
+    if (!placement) return;
+    panel.style.left = placement.left + 'px';
+    panel.style.top = placement.top + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+    panel.style.width = placement.width + 'px';
+    panel.style.maxHeight = placement.maxHeight + 'px';
+  }
+
+  (function makeDraggable() {
+    var start = null;
+    fab.addEventListener('pointerdown', function (event) {
+      if (event.button != null && event.button !== 0) return;
+      if (!fabPos) initFabPos();
+      start = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        posX: fabPos.x,
+        posY: fabPos.y,
+        dragging: false
+      };
+      try { fab.setPointerCapture(event.pointerId); } catch (e) {}
+    });
+    fab.addEventListener('pointermove', function (event) {
+      if (!start || event.pointerId !== start.id) return;
+      var dx = event.clientX - start.x;
+      var dy = event.clientY - start.y;
+      if (!start.dragging) {
+        var moved = dragCore ? dragCore.isDrag(dx, dy) : Math.hypot(dx, dy) > 8;
+        if (!moved) return;
+        start.dragging = true;
+        fab.classList.add('dragging');
+      }
+      event.preventDefault();
+      applyFabPos({ x: start.posX + dx, y: start.posY + dy }, false);
+    });
+    function endDrag(event) {
+      if (!start || event.pointerId !== start.id) return;
+      var wasDragging = start.dragging;
+      start = null;
+      fab.classList.remove('dragging');
+      if (!wasDragging) return;
+      /* کلیکِ بعد از کشیدن نباید پنل را باز/بسته کند. */
+      suppressClickUntil = Date.now() + 350;
+      fab.classList.add('snapping');
+      var snapped = dragCore
+        ? dragCore.snapToEdge(fabPos, fabSize(), viewportSize())
+        : fabPos;
+      applyFabPos(snapped, true);
+      setTimeout(function () { fab.classList.remove('snapping'); }, 280);
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+    /* دوبار ضربه/کلیک: برگشت به جای پیش‌فرض بالای نوار به‌روزرسانی */
+    fab.addEventListener('dblclick', function (event) {
+      event.preventDefault();
+      suppressClickUntil = Date.now() + 350;
+      fab.classList.add('snapping');
+      resetFabPos();
+      setTimeout(function () { fab.classList.remove('snapping'); }, 280);
+    });
+  })();
+
+  window.addEventListener('resize', function () {
+    if (fabPos) applyFabPos(fabPos, false);
+  });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { if (fabPos) applyFabPos(fabPos, false); }, 120);
+  });
+  /* وقتی مدیر وارد می‌شود و دکمه دیده می‌شود، جا دوباره داخل محدوده می‌آید. */
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(function () {
+      if (document.body.classList.contains('manager-authenticated')) {
+        if (fabPos) applyFabPos(fabPos, false);
+        else initFabPos();
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  initFabPos();
 
   function addMessage(text, who, pending) {
     var el = document.createElement('div');
@@ -178,6 +318,7 @@
 
   function openPanel() {
     panel.classList.add('open');
+    placePanel();
     fab.setAttribute('aria-expanded', 'true');
     addMessage(GREETING, 'bot');
     speakGreeting();
@@ -210,6 +351,7 @@
   }
 
   fab.addEventListener('click', function () {
+    if (Date.now() < suppressClickUntil) return;
     if (panel.classList.contains('open')) closePanel(); else openPanel();
   });
   panel.querySelector('#moboClose').addEventListener('click', closePanel);
