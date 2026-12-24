@@ -142,6 +142,7 @@ const APP_VERSION = '6.9.30';
             if (!Array.isArray(state.incomings)) state.incomings = [];
             if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
             reconcileZeroStockArchive_(true);
+            if (reconcileItemRates_(state)) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
             stockAuditBaseline_ = stockSnapshot_();
             { const removedPhotos = purgeLegacyPhotos_(state);
               if (removedPhotos) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} } }
@@ -559,6 +560,21 @@ const APP_VERSION = '6.9.30';
     function m2PerCartonFromSheets_(sheets, size) {
       if (typeof Calc.m2PerCartonFromSheets !== 'function') return 0;
       return Calc.m2PerCartonFromSheets(sheets, size);
+    }
+    // کالایی که «برگ در هر کارتن» دارد ولی نرخ متراژش صفر است (دادهٔ قدیمی،
+    // بازیابی فایل، دریافت از سرور یا تغییر سایز از مسیر ایمپورت): نرخ از
+    // برگ×سایز برگ ساخته می‌شود تا NO_RATE و تبدیل واحدها برایش کار کند.
+    // نرخ دستیِ موجود (>۰) هرگز دست نمی‌خورد.
+    function reconcileItemRates_(target) {
+      let changed = false;
+      ((target && target.items) || []).forEach(function (item) {
+        if (!item || Number(item.m2PerCarton) > 0) return;
+        const sheets = Number(item.sheetsPerCarton) || 0;
+        if (!(sheets > 0)) return;
+        const m = m2PerCartonFromSheets_(sheets, item.size);
+        if (m > 0) { item.m2PerCarton = m; changed = true; }
+      });
+      return changed;
     }
     // فرم ثبت کالا: اگر «برگ در هر کارتن» و سایز معتبر باشد، متراژ کارتن خودکار پر می‌شود.
     // اگر خالی باشد، مقدار دستی کاربر دست‌نخورده می‌ماند.
@@ -4673,6 +4689,7 @@ const APP_VERSION = '6.9.30';
           }
           state = fixed;
           purgeLegacyPhotos_(state);
+          reconcileItemRates_(state);
           // بازه‌ی مقایسه‌ی گردش موجودی باید به وضعیت جدید برگردد،
           // وگرنه برای هر کالا یک «تغییر موجودی» جعلی ثبت می‌شد (تا سقف ۵۰۰۰ ردیف)
           stockAuditBaseline_ = stockSnapshot_();
@@ -5127,6 +5144,7 @@ const APP_VERSION = '6.9.30';
       sanitizeSettings_(fixedRemote.settings);
       state=fixedRemote;
       purgeLegacyPhotos_(state);
+      reconcileItemRates_(state);
       saveStateWithAudit_({ type: 'cloud-sync', reason: 'دریافت نسخه کامل از سرور' });
       // مبنای ارسال بعدی همین نسخه‌ی دریافت‌شده است؛ وگرنه گوشی مدیر تازه‌وارد
       // (lastSeen=0) هنگام ارسال بعدی روی تغییر دستگاه دیگر بی‌خبر می‌نوشت.
