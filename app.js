@@ -5237,7 +5237,7 @@ const APP_VERSION = '6.9.30';
     // ==================== پشتیبان خودکار ابری ====================
     // هدف: پاک شدن حافظه‌ی مرورگر نباید یعنی از دست رفتن حواله‌ها.
     // منطق تصمیم‌گیری در lib/backup.js است و تست دارد (test/backup.test.js).
-    var AUTO_BACKUP_INTERVAL_MS = 30 * 60 * 1000;    // حداکثر هر ۳۰ دقیقه
+    var AUTO_BACKUP_INTERVAL_MS = 30 * 60 * 1000;    // حداقل ۳۰ دقیقه بین دو پشتیبان خودکار
     var AUTO_BACKUP_DEBOUNCE_MS = 3000;
     var autoBackupBusy_ = false;
     var autoBackupTimer_ = null;

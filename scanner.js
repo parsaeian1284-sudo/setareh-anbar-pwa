@@ -50,8 +50,8 @@
       '<div class="scan-head">' +
         '<b>📷 اسکن کد کالا</b>' +
         '<div style="display:flex;gap:8px">' +
-          '<button type="button" class="scan-torch" id="scanTorch" title="چراغ">⚡</button>' +
-          '<button type="button" class="scan-close" id="scanClose" title="بستن">✕</button>' +
+          '<button type="button" class="scan-torch" id="scanTorch" title="چراغ" aria-label="چراغ‌قوه">⚡</button>' +
+          '<button type="button" class="scan-close" id="scanClose" title="بستن" aria-label="بستن اسکنر">✕</button>' +
         '</div>' +
       '</div>' +
       '<div class="scan-stage" id="scanStage">' +
