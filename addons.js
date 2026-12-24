@@ -178,7 +178,7 @@
   }
 
   // 6) لوگوی سربرگ ذخیره‌شده را هنگام شروع بارگذاری کن
-  function loadMainLogo() { if (state && state.settings && state.settings.logoData) LOGO_DATA = state.settings.logoData; }
+  function loadMainLogo() { const safeLogo = (state && state.settings && typeof safeImageSrc_ === 'function') ? safeImageSrc_(state.settings.logoData) : ''; if (safeLogo) LOGO_DATA = safeLogo; }
 
   document.addEventListener('DOMContentLoaded', () => {
     compactCloud(); loadMainLogo(); addFonts(); foldSettings(); buildLetterheadCard(); wireSmartSearch(); watchCloudPanelLocation(); wireCloudNetworkIndicator();
@@ -1507,8 +1507,12 @@
      می‌کند. مقایسه با زمان ثابت انجام می‌شود و ورودی فارسی/عربی هم پذیرفته است. */
   const PIN_KEY = 'setareh_ops_pin';
   const PIN_SALT_KEY = 'setareh_ops_pin_salt';
-  const PIN_ITERATIONS = 20000;
-  const PIN_HASH_RE = /^sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/;
+  const PIN_FAIL_KEY = 'setareh_ops_pin_fails_v1';
+  const PIN_MAX_FAILS = 5;
+  const PIN_LOCK_MS = 60000;
+  const PIN_STRETCH_ = 4096;
+  const PIN_HASH_RE = /^sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/; // قالب قدیمی تک‌مرحله‌ای (فقط برای تأیید)
+  const PIN_V2_RE = /^v2\$(\d+)\$([0-9a-f]{32})\$([0-9a-f]{64})$/; // قالب فعلی: هش کشیده‌شده
 
   // ارقام فارسی/عربی → لاتین؛ همان چیزی که کاربر روی صفحه‌کلید گوشی می‌بیند
   function pinDigits_(v) {
@@ -1523,24 +1527,6 @@
 
   function pinToHex_(buf) {
     return Array.prototype.map.call(new Uint8Array(buf), b => ('0' + b.toString(16)).slice(-2)).join('');
-  }
-  // SHA-256 با تکرار (stretching) تا جست‌وجوی کامل ۸ رقمی گران شود
-  function pinSha256_(text) {
-    let hex = '';
-    try {
-      const enc = new TextEncoder();
-      let data = enc.encode('setareh-ops-pin$' + String(text));
-      if (!(window.crypto && window.crypto.subtle && window.crypto.subtle.digest)) return null;
-      // WebCrypto فقط async است؛ نسخه‌ی همگام کوچک زیر به‌عنوان پشتیبان است.
-      return (async () => {
-        let out = data;
-        for (let i = 0; i < PIN_ITERATIONS; i++) {
-          const digest = await window.crypto.subtle.digest('SHA-256', out);
-          out = new Uint8Array(digest);
-        }
-        return pinToHex_(out);
-      })();
-    } catch (e) { return null; }
   }
   // SHA-256 همگام (بدون WebCrypto) — برای دستگاه‌های قدیمی و زمان‌هایی که
   // subtle در دسترس نیست. الگوریتم استاندارد FIPS 180-4 است.
@@ -1610,13 +1596,20 @@
       return String(Date.now()) + Math.random().toString(16).slice(2);
     }
   }
-  // قالب ذخیره‌شده: sha256$<salt>$<hash>  — هش همگام و قابل محاسبه در هر مرورگری
+  // قالب قدیمی: sha256$<salt>$<hash> — فقط برای تأیید رمزهای ذخیره‌شده قبلی
   function hashPin_(pin, salt) {
     return 'sha256$' + salt + '$' + sha256HexSync_(salt + '$' + pinDigits_(pin));
   }
-  function pinHashOf_(pin, salt) {
-    const p = pinSha256_(salt + '$' + pinDigits_(pin));
-    return p; // Promise یا null
+  // قالب v2$: تکرار هش (stretching) تا جست‌وجوی کامل فضای رمز گران شود.
+  // همگام است چون verifyPin در مسیرهای همگام برنامه صدا زده می‌شود.
+  function stretchPin_(pin, salt, iterations) {
+    let h = sha256HexSync_(salt + '$' + pinDigits_(pin));
+    for (let i = 1; i < iterations; i++) h = sha256HexSync_(h + '$' + salt);
+    return h;
+  }
+  function hashPinV2_(pin, salt, iterations) {
+    const iters = Math.min(20000, Math.max(1, parseInt(iterations, 10) || PIN_STRETCH_));
+    return 'v2$' + iters + '$' + salt + '$' + stretchPin_(pin, salt, iters);
   }
   function safeEqual_(a, b) {
     const x = String(a || ''), y = String(b || '');
@@ -1644,10 +1637,10 @@
       }
       const salt = randomSalt_();
       localStorage.setItem(PIN_SALT_KEY, salt);
-      localStorage.setItem(PIN_KEY, hashPin_(pin, salt));
+      localStorage.setItem(PIN_KEY, hashPinV2_(pin, salt));
     } catch (e) { /* حافظه در دسترس نیست */ }
   }
-  function isLegacyPin_(rec) { return !!rec && !PIN_HASH_RE.test(rec); }
+  function isLegacyPin_(rec) { return !!rec && !PIN_HASH_RE.test(rec) && !PIN_V2_RE.test(rec); }
   // رمز متنی قدیمی → هش. بدون این، کاربری که رمز داشت یک‌بار رمزش را
   // از دست می‌داد و قفل باز می‌شد.
   function migrateLegacyPin_(legacyPlain) {
@@ -1662,18 +1655,57 @@
     if (isLegacyPin_(rec)) rec = migrateLegacyPin_(rec);
     return rec;
   }
+  // قفل موقت پس از PIN_MAX_FAILS تلاش ناموفق پیاپی (جلوگیری از حدس‌زدن پشت سر هم)
+  function pinFailsState_() {
+    try {
+      const o = JSON.parse(localStorage.getItem(PIN_FAIL_KEY) || 'null');
+      if (o && Number.isFinite(o.n)) return { n: o.n, until: Number(o.until) || 0 };
+    } catch (e) {}
+    return { n: 0, until: 0 };
+  }
+  function pinLockedRemainingMs_() {
+    const st = pinFailsState_();
+    const remain = st.until - Date.now();
+    if (remain <= 0) {
+      if (st.until) { try { localStorage.removeItem(PIN_FAIL_KEY); } catch (e) {} }
+      return 0;
+    }
+    return remain;
+  }
+  function recordPinFail_() {
+    const st = pinFailsState_();
+    const now = Date.now();
+    let n = (st.until && st.until < now) ? 0 : (st.n || 0);
+    n += 1;
+    const locked = n >= PIN_MAX_FAILS;
+    try { localStorage.setItem(PIN_FAIL_KEY, JSON.stringify({ n: locked ? 0 : n, until: locked ? now + PIN_LOCK_MS : 0 })); } catch (e) {}
+  }
+  function clearPinFails_() { try { localStorage.removeItem(PIN_FAIL_KEY); } catch (e) {} }
   function verifyPin(entered) {
     let rec = getPinRecord();
     if (!rec) return true;                        // قفل خاموش است
-    if (!pinValid_(entered)) return false;
+    if (pinLockedRemainingMs_() > 0) return false; // قفل موقت فعال است
+    if (!pinValid_(entered)) { recordPinFail_(); return false; }
     const pin = pinDigits_(entered);
     if (isLegacyPin_(rec)) {
-      // مهاجرت خودکار: رمز درست، متنی بود → همان لحظه هش می‌شود
-      if (safeEqual_(pin, pinDigits_(rec))) { setPin(pin); return true; }
+      // مهاجرت خودکار: رمز درست، متنی بود → همان لحظه با هش کشیده‌شده ذخیره می‌شود
+      if (safeEqual_(pin, pinDigits_(rec))) { setPin(pin); clearPinFails_(); return true; }
+      recordPinFail_();
       return false;
     }
+    const v2 = PIN_V2_RE.exec(rec);
+    if (v2) {
+      const ok = safeEqual_(hashPinV2_(pin, v2[2], parseInt(v2[1], 10) || PIN_STRETCH_), rec);
+      if (ok) clearPinFails_(); else recordPinFail_();
+      return ok;
+    }
     const parts = rec.split('$');
-    return safeEqual_(hashPin_(pin, parts[1]), rec);
+    const ok = safeEqual_(hashPin_(pin, parts[1]), rec);
+    if (!ok) { recordPinFail_(); return false; }
+    // هش قدیمی تک‌مرحله‌ای → ارتقا به قالب کشیده‌شده در اولین ورود موفق
+    setPin(pin);
+    clearPinFails_();
+    return true;
   }
   window.verifyPin = verifyPin;
   window.hasPin = hasPin;
@@ -1706,6 +1738,12 @@
     const done = ok => { ov.remove(); if (ok) onOk(); };
     ov.querySelector('#opsPinCancel').onclick = () => done(false);
     const submit = () => {
+      const lockedMs = pinLockedRemainingMs_();
+      if (lockedMs > 0) {
+        if (errEl) errEl.textContent = 'چند بار رمز اشتباه وارد شد؛ ' + Math.ceil(lockedMs / 1000) + ' ثانیه دیگر تلاش کن.';
+        input.value = '';
+        return;
+      }
       if (verifyPin(input.value)) { done(true); return; }
       if (errEl) errEl.textContent = 'رمز اشتباه است';
       input.value = ''; input.focus();

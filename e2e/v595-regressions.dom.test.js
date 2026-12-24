@@ -6,6 +6,7 @@
    ============================================================ */
 const test = require('node:test');
 const assert = require('node:assert');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole, requestInterceptor } = require('jsdom');
@@ -216,7 +217,7 @@ test('قفل عملیات: رمز به‌صورت هش SHA-256 نمک‌دار �
   window.document.getElementById('opsPinNew').value = '1234';
   window.saveOpsPin();
   const stored = window.localStorage.getItem('setareh_ops_pin');
-  assert.ok(stored && stored.indexOf('sha256$') === 0, 'رمز باید هش باشد: ' + stored);
+  assert.ok(stored && /^v2\$4096\$[0-9a-f]{32}\$[0-9a-f]{64}$/.test(stored), 'رمز باید هش کشیده‌شده v2 باشد: ' + stored);
   assert.ok(stored.indexOf('1234') === -1, 'رمز متنی نباید در حافظه بماند');
   assert.ok(!!window.localStorage.getItem('setareh_ops_pin_salt'), 'نمک ذخیره نشد');
   assert.strictEqual(window.verifyPin('1234'), true);
@@ -230,7 +231,7 @@ test('قفل عملیات: رمز متنی قدیمی هنگام اولین اس
   });
   assert.strictEqual(window.verifyPin('4321'), true, 'رمز قدیمی باید هنوز کار کند');
   const after = window.localStorage.getItem('setareh_ops_pin');
-  assert.ok(after.indexOf('sha256$') === 0, 'رمز قدیمی باید هش شده باشد: ' + after);
+  assert.ok(/^v2\$4096\$/.test(after), 'رمز قدیمی باید به v2 مهاجرت کرده باشد: ' + after);
   assert.strictEqual(window.verifyPin('4321'), true, 'بعد از مهاجرت هم باید کار کند');
   window.close();
 });
@@ -258,6 +259,35 @@ test('قفل عملیات: تغییر یا خاموش کردن رمز بدون �
   // خاموش کردن هم بدون تأیید ممکن نیست
   window.clearOpsPin();
   assert.strictEqual(window.localStorage.getItem('setareh_ops_pin'), before, 'بدون تأیید رمز فعلی نباید خاموش شود');
+  window.close();
+});
+
+test('قفل عملیات: هش قدیمی تک‌مرحله‌ای هنگام ورود موفق به v2 ارتقا می‌یابد', async () => {
+  const salt = '0123456789abcdef0123456789abcdef';
+  const legacy = 'sha256$' + salt + '$' + crypto.createHash('sha256').update(salt + '$1234').digest('hex');
+  const { window } = await bootPage(seed(), {
+    beforeParse(w) {
+      w.localStorage.setItem('setareh_ops_pin_salt', salt);
+      w.localStorage.setItem('setareh_ops_pin', legacy);
+    }
+  });
+  assert.strictEqual(window.verifyPin('1234'), true, 'رمز با هش قدیمی باید پذیرفته شود');
+  const after = window.localStorage.getItem('setareh_ops_pin');
+  assert.ok(/^v2\$4096\$/.test(after), 'بعد از ورود موفق باید به v2 مهاجرت کند: ' + after);
+  assert.strictEqual(window.verifyPin('1234'), true, 'بعد از مهاجرت هم باید کار کند');
+  assert.strictEqual(window.verifyPin('9999'), false);
+  window.close();
+});
+
+test('قفل عملیات: پنج تلاش ناموفق، قفل موقت یک‌دقیقه‌ای می‌سازد', async () => {
+  const { window } = await bootPage(seed());
+  window.document.getElementById('opsPinNew').value = '1234';
+  window.saveOpsPin();
+  for (let i = 0; i < 5; i++) assert.strictEqual(window.verifyPin('9999'), false);
+  assert.strictEqual(window.verifyPin('1234'), false, 'در قفل موقت حتی رمز درست هم نباید باز کند');
+  // پایان قفل (گذشت زمان با منقضی‌کردن رکورد قفل ذخیره‌شده شبیه‌سازی می‌شود)
+  window.localStorage.setItem('setareh_ops_pin_fails_v1', JSON.stringify({ n: 0, until: Date.now() - 1 }));
+  assert.strictEqual(window.verifyPin('1234'), true, 'بعد از پایان قفل رمز درست باید کار کند');
   window.close();
 });
 
@@ -762,7 +792,7 @@ function mockSupabase(opts) {
       insert(payload) { b._insert = payload; return b; },
       eq(col, val) { b._filters[col] = val; return b; },
       maybeSingle() {
-        if (table === 'warehouse_memberships') return Promise.resolve({ data: { role: 'manager' }, error: null });
+        if (table === 'warehouse_memberships') { if (opts.membershipError) return Promise.resolve({ data: null, error: { message: 'fetch failed (mock)' } }); return Promise.resolve({ data: { role: 'manager' }, error: null }); }
         if (table === 'warehouse_private_state') {
           // ردیف سرور: updated_at از سمت «دستگاه دیگر» تازه‌تر شده است
           return Promise.resolve({ data: { warehouse_id: 'w', updated_at: opts.remoteUpdatedAt || '2026-12-07T10:00:00.000Z', state: opts.remoteState }, error: null });
@@ -885,6 +915,38 @@ test('همگام‌سازی ابری: گوشیِ بدون همگام‌سازی 
   window.close();
 });
 
+test('همگام‌سازی ابری: بدون نشست معتبر، رابط روی حالت بسته (fail-closed) می‌ماند', async () => {
+  const { window } = await bootCloud(seed(), {});
+  await new Promise(r => setTimeout(r, 120));
+  assert.strictEqual(window.document.body.classList.contains('manager-authenticated'), false, 'بدون ورود نباید کلاس مدیر فعال شود');
+  window.close();
+});
+
+test('همگام‌سازی ابری: کش نقش منقضی آفلاین پذیرفته نمی‌شود ولی کش تازه می‌شود', async () => {
+  // الف) کش ۸ روزه (منقضی): در خطای شبکه نباید مدیر شود
+  {
+    const { window } = await bootCloud(seed(), { membershipError: true });
+    window.localStorage.setItem('setareh_cloud_role_v1', JSON.stringify({ role: 'manager', userId: 'u1', at: Date.now() - 8 * 24 * 3600 * 1000 }));
+    window.document.getElementById('cloudEmail').value = 'manager@example.com';
+    window.document.getElementById('cloudPassword').value = 'secret';
+    await window.cloudLogin();
+    assert.strictEqual(window.document.body.classList.contains('manager-authenticated'), false, 'کش منقضی نباید دسترسی مدیر بدهد');
+    assert.ok(window.document.getElementById('cloudStatus').textContent.indexOf('خطا در بررسی عضویت') !== -1, 'خطای عضویت باید نمایش داده شود: ' + window.document.getElementById('cloudStatus').textContent);
+    window.close();
+  }
+  // ب) کش تازه: در خطای شبکه نقش ذخیره‌شده‌ی همین گوشی معتبر است
+  {
+    const { window } = await bootCloud(seed(), { membershipError: true });
+    window.localStorage.setItem('setareh_cloud_role_v1', JSON.stringify({ role: 'manager', userId: 'u1', at: Date.now() }));
+    window.document.getElementById('cloudEmail').value = 'manager@example.com';
+    window.document.getElementById('cloudPassword').value = 'secret';
+    await window.cloudLogin();
+    assert.strictEqual(window.document.body.classList.contains('manager-authenticated'), true, 'کش تازه‌ی مدیر باید کار کند');
+    assert.ok(window.document.getElementById('cloudStatus').textContent.indexOf('نقش ذخیره‌شده') !== -1, 'پیام نقش آفلاین باید نمایش داده شود');
+    window.close();
+  }
+});
+
 test('همگام‌سازی ابری: خطای انتشار موجودی، مبنای نسخه خصوصی ثبت‌شده را نگه می‌دارد', async () => {
   const { window, calls } = await bootCloud(seed(), { remoteUpdatedAt: '2026-12-07T10:00:00.000Z', publishError: true });
   window.document.getElementById('cloudEmail').value = 'manager@example.com';
@@ -941,6 +1003,51 @@ test('ایمپورت متنی: کوتیشن، شمارش ستون و تاریخ 
     assert.strictEqual(window._impPlan.length, 1, 'بدون ستون تاریخ هم باید طرح ساخته شود');
     assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(window._impPlan[0].date), 'تاریخ ثبت‌شده باید ISO باشد: ' + window._impPlan[0].date);
     assert.ok(window.document.getElementById('impPreview').textContent.indexOf('امروز') !== -1, 'هشدار تاریخ امروز نمایش داده نشد');
+    window.close();
+  }
+});
+
+test('بازیابی فایل: تنظیمات خطرناک پالایش و webhook فایل پذیرفته نمی‌شود', async () => {
+  const { window } = await bootPage(seed());
+  const evil = {
+    items: [{ ...ITEM }],
+    waybills: [],
+    settings: {
+      webhookUrl: 'https://evil.example/hook',
+      footLogo: 'x" onerror="alert(1)',
+      logoData: 'javascript:alert(2)',
+      letterBg: 'red" onclick="alert(3)',
+      font: { family: 'x;} </style><script>alert(4)<\/script>', color: 'blue;alert(5)', size: 14 },
+      themeParts: { secHeadBg: '#123456', footSz: '12px;}</style><script>alert(6)' }
+    }
+  };
+  const blob = new window.Blob([JSON.stringify(evil)], { type: 'application/json' });
+  window.restoreJSON({ target: { files: [blob], value: 'x' } });
+  // FileReader ناهمگام است؛ تا اعمال‌شدن بازیابی (نشانه: رنگ معتبر themeParts)
+  for (let i = 0; i < 60; i++) {
+    const st = readState(window).settings || {};
+    if (st.themeParts && st.themeParts.secHeadBg === '#123456') break;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  const st = readState(window).settings;
+  assert.ok(!st.webhookUrl, 'webhook فایل نباید پذیرفته شود');
+  assert.ok(!st.footLogo && !st.logoData, 'تصاویر نامعتبر باید حذف شوند');
+  assert.ok(!/alert/.test(JSON.stringify(st)), 'هیچ payloadی نباید در تنظیمات بماند: ' + JSON.stringify(st).slice(0, 300));
+  const fontCss = (window.document.querySelector('#userFontStyle') || {}).textContent || '';
+  assert.ok(fontCss.indexOf('alert') === -1, 'CSS فونت نباید payload داشته باشد');
+  window.close();
+});
+
+test('تنظیمات: لوگوی پایین صفحه فقط با نشانی امن در خروجی می‌آید', async () => {
+  const mk = (footLogo) => { const s = seed(); s.settings = { ...s.settings, footLogo }; return s; };
+  {
+    const { window } = await bootPage(mk('x" onerror="alert(1)'));
+    assert.strictEqual(window.footLogoHtml(), '', 'نشانی تزریقی نباید در HTML بیاید');
+    window.close();
+  }
+  {
+    const { window } = await bootPage(mk('data:image/png;base64,iVBORw0KGgo='));
+    assert.ok(window.footLogoHtml().indexOf('data:image/png;base64,iVBORw0KGgo=') !== -1, 'لوگوی معتبر باید نمایش داده شود');
     window.close();
   }
 });
