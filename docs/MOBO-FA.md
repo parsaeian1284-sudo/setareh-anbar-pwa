@@ -58,7 +58,7 @@ Context ارسالی فقط خلاصه آماری، کالاهای مرتبط ب
 | متغیر | توضیح |
 |---|---|
 | `MOBO_AI_API_KEY` | کلید محرمانه ارائه‌دهنده سازگار با OpenAI |
-| `MOBO_AI_MODEL` | نام مدل انتخاب‌شده |
+| `MOBO_AI_MODEL` | نام مدل انتخاب‌شده؛ مقدار فعلی Production: `gpt-6-luna` |
 | `MOBO_AI_BASE_URL` | اختیاری؛ پیش‌فرض `https://api.openai.com/v1` |
 | `MOBO_SUPABASE_URL` | آدرس پروژه Supabase همین اپ |
 | `MOBO_SUPABASE_ANON_KEY` | کلید عمومی anon/publishable همان پروژه Supabase |

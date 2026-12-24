@@ -232,3 +232,12 @@ test('parser گزارش موبو طرح، سایز و چاپ را می‌فهم�
   assert.strictEqual(parsed.rowCount, 1);
   assert.strictEqual(Mobo.parseDailyReportCommand(loadingState, 'موجودی آفتاب چقدره').isReportCommand, false);
 });
+
+test('بدنه درخواست مدل هوشمند با مدل‌های reasoning جدید سازگار است', () => {
+  const body = moboChat._test.providerBody('gpt-6-luna', [{ role: 'user', content: 'سلام' }]);
+  assert.strictEqual(body.model, 'gpt-6-luna');
+  assert.strictEqual(body.max_completion_tokens, 700);
+  assert.strictEqual(body.reasoning_effort, 'low');
+  assert.strictEqual('temperature' in body, false);
+  assert.strictEqual('max_tokens' in body, false);
+});

@@ -142,6 +142,18 @@ function sanitizeContext(context) {
   };
 }
 
+function providerBody(model, messages) {
+  // مدل‌های reasoning جدید OpenAI پارامترهای temperature و max_tokens را
+  // رد می‌کنند؛ max_completion_tokens و reasoning_effort پایین هم سازگار
+  // است و هم پاسخ کوتاه موبو را سریع و کم‌هزینه نگه می‌دارد.
+  return {
+    model,
+    messages,
+    max_completion_tokens: 700,
+    reasoning_effort: 'low'
+  };
+}
+
 async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -215,12 +227,7 @@ async function handler(req, res) {
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + cfg.aiKey
       },
-      body: JSON.stringify({
-        model: cfg.aiModel,
-        messages,
-        temperature: 0.3,
-        max_tokens: 700
-      })
+      body: JSON.stringify(providerBody(cfg.aiModel, messages))
     }, 25000);
   } catch (_) {
     return send(res, 502, { ok: false, code: 'ai_unavailable', message: 'سرویس هوشمند پاسخ نداد؛ با حالت محلی ادامه بده.' });
@@ -243,6 +250,7 @@ module.exports._test = {
   validHttpsUrl,
   sanitizeHistory,
   sanitizeContext,
+  providerBody,
   rateLimited,
   buckets
 };
