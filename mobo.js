@@ -55,13 +55,17 @@
       '<button type="button" data-mobo-quick="خلاصه امروز">خلاصه امروز</button>' +
       '<button type="button" data-mobo-quick="موجودی کم‌ها">موجودی کم‌ها</button>' +
       '<button type="button" data-mobo-quick="برو به بارگیری">بارگیری</button>' +
+      '<button type="button" data-mobo-quick="گزارش روزانه موجودی بالای ۵۰ متر">گزارش بالای ۵۰ متر</button>' +
       '<button type="button" data-mobo-quick="راهنما">راهنما</button>' +
+      '<button type="button" id="moboVoiceQuick">🎤 دستور صوتی</button>' +
     '</div>' +
     '<form class="mobo-form" id="moboForm">' +
       '<label class="sr-only" for="moboInput">پیام به موبو</label>' +
-      '<textarea id="moboInput" rows="1" maxlength="1000" placeholder="نام یا کد کالا، یا سؤالت را بنویس…" autocomplete="off"></textarea>' +
+      '<textarea id="moboInput" rows="1" maxlength="1000" placeholder="بگو یا بنویس؛ حواله، بارگیری یا گزارش روزانه…" autocomplete="off"></textarea>' +
+      '<button class="mobo-mic" id="moboMic" type="button" aria-label="گفتن دستور با صدا" aria-pressed="false" title="گفتن دستور با صدا">🎤</button>' +
       '<button class="mobo-send" id="moboSend" type="submit">بفرست</button>' +
-    '</form>';
+    '</form>' +
+    '<div class="mobo-voice-status" id="moboVoiceStatus" aria-live="polite"></div>';
 
   document.body.appendChild(fab);
   document.body.appendChild(panel);
@@ -71,6 +75,10 @@
   var sendEl = panel.querySelector('#moboSend');
   var subtitleEl = panel.querySelector('#moboSubtitle');
   var noteEl = panel.querySelector('#moboModeNote');
+  var micEl = panel.querySelector('#moboMic');
+  var voiceStatusEl = panel.querySelector('#moboVoiceStatus');
+  var recognition = null;
+  var listening = false;
 
   function addMessage(text, who, pending) {
     var el = document.createElement('div');
@@ -79,6 +87,29 @@
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
     return el;
+  }
+
+  // پاسخ می‌تواند متن ساده یا {text, actions:[{label, run}]} باشد؛ دکمه‌ها برای
+  // کارهایی‌اند که مرورگر کلیک کاربر می‌خواهد (اشتراک PDF، چاپ، دیدن فرم).
+  function setBotReply(el, reply) {
+    var text = typeof reply === 'string' ? reply : String((reply && reply.text) || '');
+    el.textContent = text;
+    el.classList.remove('pending');
+    var actions = (reply && reply.actions) || [];
+    if (actions.length) {
+      var box = document.createElement('div');
+      box.className = 'mobo-actions';
+      actions.forEach(function (action) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = action.label;
+        btn.addEventListener('click', function () { action.run(); });
+        box.appendChild(btn);
+      });
+      el.appendChild(box);
+    }
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return text;
   }
 
   function setMode(next, announce) {
@@ -106,7 +137,7 @@
     fab.setAttribute('aria-expanded', 'true');
     if (!greeted) {
       greeted = true;
-      addMessage('سلام پارسا، من موبوام و داخل اپ کنارت هستم. نام یا کد کالا را بگو، یا یکی از پرسش‌های سریع را بزن.', 'bot');
+      addMessage('سلام پارسا، من موبوام و در همه بخش‌های اپ کنارت هستم. با میکروفون بگو «حواله خروجی برای آقای احمدی شهر یزد ده کارتن آفتاب»، «بارگیری آقای احمدی رو بیار، پنج کارتن بار کن» یا «گزارش روزانه موجودی بالای پنجاه متر رو فایل بده»؛ فرم و گزارش را آماده می‌کنم و ثبت نهایی با خودت است.', 'bot');
     }
     setTimeout(function () { inputEl.focus(); }, 30);
   }
@@ -155,6 +186,237 @@
     return result && result.data && result.data.session ? result.data.session.access_token || '' : '';
   }
 
+  function setFieldValue(id, value) {
+    if (value == null || value === '') return false;
+    var el = document.getElementById(id);
+    if (!el) return false;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  function switchToTab(tab) {
+    var b = bridge();
+    if (typeof b.switchTab === 'function') b.switchTab(tab);
+    else if (typeof window.switchTab === 'function') window.switchTab(tab);
+  }
+
+  function rowHasData(row, selectors) {
+    return selectors.some(function (selector) {
+      var el = row.querySelector(selector);
+      return el && String(el.value || '').trim() !== '' && String(el.value || '').trim() !== '1';
+    });
+  }
+
+  function clearEmptyRows(containerId, selectors) {
+    var box = document.getElementById(containerId);
+    if (!box) return false;
+    var hadData = false;
+    Array.prototype.slice.call(box.querySelectorAll('.item-row')).forEach(function (row) {
+      if (rowHasData(row, selectors)) hadData = true;
+      else row.remove();
+    });
+    return hadData;
+  }
+
+  function fillOutgoing(parsed) {
+    switchToTab('newwaybill');
+    var f = parsed.fields;
+    setFieldValue('wbNo', f.no);
+    setFieldValue('wbCustomer', f.customer);
+    setFieldValue('wbPhone', f.phone);
+    setFieldValue('wbCity', f.city);
+    setFieldValue('wbColleague', f.colleague);
+    setFieldValue('wbDriverName', f.driverName);
+    setFieldValue('wbDriverPhone', f.driverPhone);
+    setFieldValue('wbDriver', [f.driver, f.notes].filter(Boolean).join(' — '));
+    var hadData = clearEmptyRows('wbItems', ['.wb-item-select', '.wb-item-cartons']);
+    parsed.lines.forEach(function (line) {
+      if (typeof window.addWaybillItemRow === 'function') {
+        window.addWaybillItemRow(line.item ? line.item.id : '', line.cartons);
+      }
+      var rows = document.querySelectorAll('#wbItems .item-row');
+      var row = rows[rows.length - 1];
+      if (!row) return;
+      var select = row.querySelector('.wb-item-select');
+      var cartons = row.querySelector('.wb-item-cartons');
+      if (select && !line.item) select.value = line.query || '';
+      if (cartons) cartons.value = line.cartons;
+      [select, cartons].forEach(function (el) {
+        if (!el) return;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+    if (typeof window.updateWbTotals === 'function') window.updateWbTotals();
+    return hadData;
+  }
+
+  function fillIncoming(parsed) {
+    switchToTab('incoming');
+    var f = parsed.fields;
+    setFieldValue('inNo', f.no);
+    setFieldValue('inSupplier', f.supplier);
+    setFieldValue('inDriver', [f.driverName, f.driverPhone, f.driver].filter(Boolean).join(' — '));
+    setFieldValue('inNotes', f.notes);
+    var hadData = clearEmptyRows('inItems', ['.in-item-select', '.in-new-code', '.in-new-name']);
+    parsed.lines.forEach(function (line) {
+      if (typeof window.addIncomingItemRow === 'function') window.addIncomingItemRow();
+      var rows = document.querySelectorAll('#inItems .item-row');
+      var row = rows[rows.length - 1];
+      if (!row) return;
+      function setIn(selector, value) {
+        var el = row.querySelector(selector);
+        if (!el || value == null || value === '') return;
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (line.item) {
+        setIn('.in-item-select', line.item.id);
+        setIn('.in-new-code', line.item.code);
+        setIn('.in-new-name', line.item.name);
+        setIn('.in-new-size', line.item.size);
+        setIn('.in-grade', line.item.grade);
+        setIn('.in-m2c', line.item.m2PerCarton);
+        setIn('.in-location', line.item.location);
+      } else {
+        setIn('.in-new-name', line.query);
+      }
+      setIn('.in-cartons', line.cartons);
+    });
+    return hadData;
+  }
+
+  // دستور حواله همیشه محلی پردازش می‌شود تا نام مشتری، تلفن و راننده به AI فرستاده نشود.
+  function tryFillWaybill(text) {
+    var core = window.MoboCore;
+    if (!core || typeof core.parseWaybillCommand !== 'function') return null;
+    var parsed = core.parseWaybillCommand(appState(), text);
+    if (!parsed.isWaybillCommand) return null;
+    var hadData = false;
+    if (parsed.type === 'outgoing') hadData = fillOutgoing(parsed);
+    else if (parsed.type === 'incoming') hadData = fillIncoming(parsed);
+    var reply = core.waybillSummaryText(parsed);
+    if (hadData) {
+      reply += '\n⚠️ فرم از قبل ردیف داشت؛ ردیف‌های تازه به آن اضافه شدند و چیزی پاک نشد. ردیف‌های تکراری را بررسی کن.';
+    }
+    if (mode === 'ai') {
+      reply += '\nبرای حفظ حریم خصوصی، این دستور روی همین دستگاه پردازش شد و اطلاعات مشتری/راننده به هوش مصنوعی فرستاده نشد.';
+    }
+    return reply;
+  }
+
+  function setElementValue(el, value) {
+    if (!el || value == null || value === '') return false;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  // بارگیری صوتی/متنی: فرم واقعی ماشین/راننده باز و پر می‌شود، ولی ثبت و
+  // تیک تطبیق و امضا همیشه با خود کاربر است؛ confirmLoading صدا زده نمی‌شود.
+  function tryLoading(text) {
+    var core = window.MoboCore;
+    if (!core || typeof core.parseLoadingCommand !== 'function') return null;
+    var parsed = core.parseLoadingCommand(appState(), text);
+    if (!parsed.isLoadingCommand) return null;
+    switchToTab('loading');
+    var reply = core.loadingSummaryText(parsed);
+    if (mode === 'ai') {
+      reply += '\nبرای حفظ حریم خصوصی، این دستور روی همین دستگاه پردازش شد و اطلاعات مشتری/راننده به هوش مصنوعی فرستاده نشد.';
+    }
+    if (parsed.status !== 'matched' || !parsed.waybill) return reply;
+
+    if (typeof window.openLoadModal === 'function') window.openLoadModal(parsed.waybill.id);
+    else if (typeof window.openTripModal === 'function') window.openTripModal(parsed.waybill.id);
+
+    var f = parsed.fields;
+    // فرم مرحله‌ای بارگیری (addons.js): انتخاب راننده یا راننده جدید + ردیف‌ها.
+    var pick = document.getElementById('tpPick');
+    if (pick) {
+      if (parsed.driverId) {
+        setElementValue(pick, parsed.driverId);
+      } else if (f.driverName || f.driverPhone || f.plate || f.vehicleType || f.city) {
+        setElementValue(pick, '__new');
+        setElementValue(document.getElementById('dfName'), f.driverName);
+        setElementValue(document.getElementById('dfPhone'), f.driverPhone);
+        setElementValue(document.getElementById('dfCity'), f.city);
+        setElementValue(document.getElementById('dfVt'), f.vehicleType);
+        setElementValue(document.getElementById('dfPlate'), f.plate || f.driver);
+      }
+      setElementValue(document.getElementById('tpReceiver'), f.receiver);
+      parsed.allocations.forEach(function (line) {
+        var row = document.querySelector('.tp-line[data-li="' + line.idx + '"]');
+        if (!row) return;
+        setElementValue(row.querySelector('.tp-qty'), line.cartons);
+        var unit = row.querySelector('.tp-unit');
+        if (unit) setElementValue(unit, 'carton');
+        if (f.reason) setElementValue(row.querySelector('.tp-reason'), f.reason);
+        // تیک تطبیق عمداً زده نمی‌شود تا کاربر خودش ردیف را بررسی کند.
+      });
+    } else {
+      // فرم ساده جایگزین: فقط تعداد ردیف‌ها؛ مشخصات راننده در این فرم نیست.
+      parsed.allocations.forEach(function (line) {
+        var input = document.querySelector('.load-input[data-idx="' + line.idx + '"]');
+        setElementValue(input, line.cartons);
+      });
+      if (f.driverName || f.plate) {
+        reply += '\n⚠️ فرم ساده بارگیری جای مشخصات راننده ندارد؛ راننده را در بخش رانندگان/فرم اصلی بررسی کن.';
+      }
+    }
+    return {
+      text: reply,
+      actions: [{ label: 'دیدن فرم بارگیری و بررسی', run: closePanel }]
+    };
+  }
+
+  // گزارش روزانه صوتی/متنی: فیلترهای واقعی صفحه تنظیم و گزارش رندر می‌شود؛
+  // فایل/چاپ با دکمه‌ای انجام می‌شود که کلیک کاربر را دارد.
+  function tryDailyReport(text) {
+    var core = window.MoboCore;
+    if (!core || typeof core.parseDailyReportCommand !== 'function') return null;
+    var parsed = core.parseDailyReportCommand(appState(), text);
+    if (!parsed.isReportCommand) return null;
+    switchToTab('daily');
+    function setDailyField(id, value) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.value = value == null ? '' : value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    setDailyField('dailyFrom', parsed.from);
+    setDailyField('dailyTo', parsed.to);
+    setDailyField('dailyBrand', parsed.brand);
+    setDailyField('dailyQuery', [parsed.query, parsed.size ? parsed.size.replace('x', '×') : '']
+      .filter(Boolean).join(' '));
+    document.querySelectorAll('#tab-daily .chip').forEach(function (chip) { chip.classList.remove('active'); });
+    if (typeof window.renderDaily === 'function') window.renderDaily();
+
+    var actions = [{ label: 'دیدن صفحه گزارش', run: closePanel }];
+    if (parsed.output === 'pdf' || parsed.output === 'share') {
+      actions.unshift({
+        label: 'ساخت فایل PDF گزارش',
+        run: function () {
+          closePanel();
+          if (typeof window.shareDailyPDF === 'function') window.shareDailyPDF();
+        }
+      });
+    } else if (parsed.output === 'print') {
+      actions.unshift({
+        label: 'چاپ / ذخیره PDF گزارش',
+        run: function () {
+          closePanel();
+          if (typeof window.printDaily === 'function') window.printDaily();
+        }
+      });
+    }
+    return { text: core.dailyReportSummaryText(parsed), actions: actions };
+  }
+
   async function askAi(text) {
     var token = await accessToken();
     if (!token) {
@@ -197,8 +459,11 @@
     addMessage(clean, 'user');
     var pending = addMessage(mode === 'ai' && !forceLocal ? 'دارم فکر می‌کنم…' : 'دارم در داده اپ نگاه می‌کنم…', 'bot', true);
     try {
-      var reply;
-      if (mode === 'ai' && !forceLocal) {
+      // دستورهای عملیاتی همیشه محلی‌اند تا داده مشتری/راننده به AI نرود.
+      var reply = tryDailyReport(clean) || tryLoading(clean) || tryFillWaybill(clean);
+      if (reply) {
+        // فرم/گزارش آماده شد؛ پاسخ خلاصه همان reply است و چیزی ثبت نشده است.
+      } else if (mode === 'ai' && !forceLocal) {
         try {
           reply = await askAi(clean);
           if (!reply) throw new Error('پاسخ هوشمند خالی بود.');
@@ -212,10 +477,9 @@
       } else {
         reply = runLocal(clean).text;
       }
-      pending.textContent = reply;
-      pending.classList.remove('pending');
+      var replyText = setBotReply(pending, reply);
       history.push({ role: 'user', content: clean });
-      history.push({ role: 'assistant', content: reply.slice(0, 1000) });
+      history.push({ role: 'assistant', content: replyText.slice(0, 1000) });
       history = history.slice(-12);
     } catch (err) {
       pending.textContent = 'یه مشکلی پیش آمد؛ دوباره تلاش کن.';
@@ -227,6 +491,91 @@
       inputEl.focus();
     }
   }
+
+  function setListening(on, statusText) {
+    listening = on;
+    micEl.classList.toggle('listening', on);
+    micEl.setAttribute('aria-pressed', on ? 'true' : 'false');
+    micEl.setAttribute('aria-label', on ? 'در حال شنیدن؛ برای توقف بزن' : 'گفتن دستور با صدا');
+    voiceStatusEl.textContent = statusText || '';
+  }
+
+  function voiceErrorText(code) {
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      return 'اجازه میکروفون داده نشده است. در تنظیمات مرورگر برای این سایت میکروفون را مجاز کن، یا دستور را تایپ کن.';
+    }
+    if (code === 'audio-capture') return 'میکروفونی پیدا نشد. دستور را تایپ کن یا میکروفون گوشی را بررسی کن.';
+    if (code === 'no-speech') return 'صدایی شنیده نشد. دوباره دکمه میکروفون را بزن و نزدیک‌تر صحبت کن، یا تایپ کن.';
+    if (code === 'network') return 'تشخیص صدا به اینترنت مرورگر نیاز دارد و الان در دسترس نیست. دستور را تایپ کن؛ پر کردن فرم محلی کار می‌کند.';
+    if (code === 'aborted') return '';
+    return 'تشخیص صدا انجام نشد. دوباره تلاش کن یا دستور را تایپ کن.';
+  }
+
+  function startVoice() {
+    if (listening && recognition) {
+      try { recognition.stop(); } catch (e) {}
+      return;
+    }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      var unsupported = 'ورودی صوتی در این مرورگر پشتیبانی نمی‌شود. دستور را همین‌جا تایپ کن؛ مثلاً «بارگیری آقای احمدی رو بیار، پنج کارتن بار کن» یا «گزارش روزانه موجودی بالای پنجاه متر».';
+      setListening(false, unsupported);
+      addMessage(unsupported, 'bot');
+      inputEl.focus();
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = 'fa-IR';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
+    var finalText = '';
+    recognition.onstart = function () {
+      setListening(true, '🎤 دارم گوش می‌دهم… دستورت را بگو؛ حواله، بارگیری یا گزارش.');
+    };
+    recognition.onresult = function (event) {
+      var interim = '';
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      inputEl.value = (finalText + interim).trim();
+      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      if (interim) voiceStatusEl.textContent = '🎤 ' + interim.trim();
+    };
+    recognition.onerror = function (event) {
+      var message = voiceErrorText(event && event.error);
+      setListening(false, message);
+      if (message) addMessage(message, 'bot');
+    };
+    recognition.onend = function () {
+      var wasListening = listening;
+      setListening(false, '');
+      recognition = null;
+      var text = (finalText || inputEl.value || '').trim();
+      if (wasListening && text) {
+        inputEl.value = '';
+        inputEl.style.height = '';
+        ask(text, false);
+      } else if (wasListening) {
+        inputEl.focus();
+      }
+    };
+    try {
+      setListening(true, '🎤 دارم گوش می‌دهم… دستورت را بگو؛ حواله، بارگیری یا گزارش.');
+      recognition.start();
+    } catch (e) {
+      setListening(false, 'شروع میکروفون انجام نشد. دستور را تایپ کن.');
+      recognition = null;
+    }
+  }
+
+  micEl.addEventListener('click', startVoice);
+  panel.querySelector('#moboVoiceQuick').addEventListener('click', function () {
+    addMessage('دکمه میکروفون را بزن و مثلاً بگو: «حواله خروجی برای آقای احمدی شهر یزد ده کارتن آفتاب»، «بارگیری آقای احمدی رو بیار، پنج کارتن بار کن، راننده محمدی» یا «گزارش روزانه موجودی بالای پنجاه متر رو فایل بده». فرم و گزارش را آماده می‌کنم، ولی ثبت نهایی با خودت است.', 'bot');
+    startVoice();
+  });
 
   panel.querySelector('#moboForm').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -247,5 +596,5 @@
   });
 
   setMode(mode, false);
-  window.MoboAssistant = { open: openPanel, close: closePanel, ask: ask };
+  window.MoboAssistant = { open: openPanel, close: closePanel, ask: ask, startVoice: startVoice };
 })();

@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.31';
+const APP_VERSION = '6.9.32';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۳ دی ۱۴۰۵';
@@ -2693,6 +2693,10 @@ const APP_VERSION = '6.9.31';
       const from = parseFloat(document.getElementById('dailyFrom').value);
       const to = parseFloat(document.getElementById('dailyTo').value);
       const brand = document.getElementById('dailyBrand')?.value || '';
+      const dailyQuery = String(document.getElementById('dailyQuery')?.value || '')
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[×*]/g, 'x')
+        .toLowerCase().trim();
       const pageBreak = document.getElementById('dailyPageBreak')?.checked;
       const alpha = (state.settings || {}).dailyAlpha !== false;
       { const cbA = document.getElementById('dailyAlpha'); if (cbA) cbA.checked = alpha; }
@@ -2704,9 +2708,15 @@ const APP_VERSION = '6.9.31';
       const keyOf = i => (i.brand === 'ستاره' || i.brand === 'حافظ') ? i.brand : 'سایر';
       const list = state.items.filter(i => {
         if (i.archived) return false;
-        if (brand && keyOf(i) !== brand) return false;
+        if (brand === 'سایر') { if (keyOf(i) !== 'سایر') return false; }
+        else if (brand && String(i.brand || '') !== brand) return false;
         if (!isNaN(from) && i.stockM2 < from) return false;
         if (!isNaN(to) && i.stockM2 > to) return false;
+        if (dailyQuery) {
+          const haystack = [i.code, i.name, i.size, i.brand].join(' ')
+            .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[×*]/g, 'x').toLowerCase();
+          if (!dailyQuery.split(/\s+/).every(token => haystack.includes(token))) return false;
+        }
         return true;
       });
       const totalM2 = list.reduce((s, i) => s + i.stockM2, 0);
@@ -4889,7 +4899,7 @@ const APP_VERSION = '6.9.31';
     }
 
     function updateBrandFilters() {
-      const brands = [...new Set(state.items.map(i => i.brand || 'سایر'))].sort();
+      const brands = [...new Set([...state.items.map(i => i.brand || 'سایر'), 'ستاره', 'حافظ', 'سایر'])].sort();
       const sel = document.getElementById('dailyBrand');
       const cur = sel.value;
       sel.innerHTML = '<option value="">همه</option>' + brands.map(b => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('');
