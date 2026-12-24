@@ -87,6 +87,40 @@ test('signatureOf: پایدار و تکرارپذیر است', () => {
   assert.strictEqual(Backup.signatureOf(a), Backup.signatureOf(sampleState()));
 });
 
+test('signatureOf: تغییر حواله، ورودی، راننده، تنظیمات و صندوق امضا را عوض می‌کند', () => {
+  const base = sampleState();
+  base.incomings = [{ id: 'in1', no: 'IN-1', items: [{ itemId: 'i1', cartons: 5 }] }];
+  base.drivers = [{ id: 'd1', name: 'رضا راننده', plate: '12ب345-67' }];
+  base.cash = [];
+  base.shifts = [];
+  base.dayNotes = {};
+  const sig = Backup.signatureOf(base);
+  const mutations = [
+    s => { s.waybills[0].customer = 'مشتری دیگر'; },
+    s => { s.waybills[0].note = 'یادداشت تازه'; },
+    s => { s.waybills[0].items[0].loaded = 3; },
+    s => { s.incomings[0].items[0].cartons = 9; },
+    s => { s.drivers[0].plate = '98ج765-43'; },
+    s => { s.settings.minStock = { ST1: 5 }; },
+    s => { s.settings.webhookUrl = 'https://example.invalid/hook'; },
+    s => { s.cash.push({ amount: 1000 }); },
+    s => { s.dayNotes['2026-12-01'] = 'یادداشت روز'; },
+    s => { s.items[0].name = 'نام دیگر'; }
+  ];
+  mutations.forEach((mut, i) => {
+    const s = JSON.parse(JSON.stringify(base));
+    mut(s);
+    assert.notStrictEqual(Backup.signatureOf(s), sig, 'مورد ' + i + ' باید امضا را عوض کند');
+  });
+  // ترتیب کلیدهای آبجکت نباید امضا را عوض کند
+  const reordered = {
+    settings: base.settings, stockMovements: base.stockMovements, dayNotes: base.dayNotes,
+    shifts: base.shifts, cash: base.cash, drivers: base.drivers, incomings: base.incomings,
+    waybills: base.waybills, items: base.items
+  };
+  assert.strictEqual(Backup.signatureOf(reordered), sig);
+});
+
 test('shouldAutoBackup: از داده‌ی خالی پشتیبان نمی‌گیرد (محافظ اصلی)', () => {
   const r = Backup.shouldAutoBackup({ itemCount: 0, waybillCount: 0, signature: 'x', lastSignature: 'y' });
   assert.strictEqual(r.take, false);

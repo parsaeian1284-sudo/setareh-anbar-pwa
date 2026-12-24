@@ -765,7 +765,7 @@ function mockSupabase(opts) {
         if (table === 'warehouse_memberships') return Promise.resolve({ data: { role: 'manager' }, error: null });
         if (table === 'warehouse_private_state') {
           // ردیف سرور: updated_at از سمت «دستگاه دیگر» تازه‌تر شده است
-          return Promise.resolve({ data: { warehouse_id: 'w', updated_at: opts.remoteUpdatedAt || '2026-12-07T10:00:00.000Z' }, error: null });
+          return Promise.resolve({ data: { warehouse_id: 'w', updated_at: opts.remoteUpdatedAt || '2026-12-07T10:00:00.000Z', state: opts.remoteState }, error: null });
         }
         return Promise.resolve({ data: null, error: null });
       },
@@ -851,6 +851,37 @@ test('همگام‌سازی ابری: بدون تأیید کاربر روی نس
   const ok = await window.cloudPush();
   assert.strictEqual(ok, false, 'با انصراف نباید ارسال شود');
   assert.strictEqual(calls.updates.length, 0, 'هیچ نوشتنی نباید به سرور برود');
+  window.close();
+});
+
+test('همگام‌سازی ابری: دریافت نسخه مبنای ارسال بعدی را ثبت می‌کند', async () => {
+  const remote = {
+    items: [{ id: 'ri1', code: 'R1', name: 'کالای سرور', size: '60×60', grade: '1', stockM2: 3, m2PerCarton: 1.44 }],
+    waybills: [], incomings: [], returns: [], stockMovements: [], settings: {}
+  };
+  const { window } = await bootCloud(seed(), { remoteUpdatedAt: '2026-12-07T10:00:00.000Z', remoteState: remote });
+  window.document.getElementById('cloudEmail').value = 'manager@example.com';
+  window.document.getElementById('cloudPassword').value = 'secret';
+  await window.cloudLogin();
+  assert.strictEqual(window.localStorage.getItem('lastServerPushBaseAt'), null, 'قبل از دریافت نباید مبنا باشد');
+  await window.cloudPull();
+  assert.strictEqual(window.localStorage.getItem('lastServerPushBaseAt'), String(Date.parse('2026-12-07T10:00:00.000Z')), 'بعد از دریافت باید مبنای سرور ثبت شود — وضعیت: ' + window.document.getElementById('cloudStatus').textContent);
+  assert.strictEqual(readState(window).items[0].code, 'R1', 'داده‌ی سرور جایگزین داده‌ی گوشی نشد');
+  window.close();
+});
+
+test('همگام‌سازی ابری: گوشیِ بدون همگام‌سازی قبلی هشدار اختصاصی می‌گیرد', async () => {
+  const { window, calls } = await bootCloud(seed(), { remoteUpdatedAt: '2026-12-07T10:00:00.000Z' });
+  window.document.getElementById('cloudEmail').value = 'manager@example.com';
+  window.document.getElementById('cloudPassword').value = 'secret';
+  await window.cloudLogin();
+  window.localStorage.removeItem('lastServerPushBaseAt');
+  const msgs = [];
+  window.confirm = (m) => { msgs.push(String(m)); return msgs.length === 1; };
+  const ok = await window.cloudPush();
+  assert.strictEqual(ok, false, 'با رد هشدار دوم نباید ارسال شود');
+  assert.strictEqual(calls.updates.length, 0, 'هیچ نوشتنی نباید به سرور برود');
+  assert.ok(msgs.length >= 2 && msgs[1].indexOf('هیچ‌وقت') !== -1, 'هشدار اختصاصی گوشی تازه‌وارد نمایش داده نشد: ' + JSON.stringify(msgs));
   window.close();
 });
 
