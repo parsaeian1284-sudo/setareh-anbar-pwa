@@ -794,7 +794,7 @@ function mockSupabase(opts) {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
     },
     from: builder,
-    rpc(name, args) { calls.rpc.push(name); return Promise.resolve({ data: 1, error: null }); }
+    rpc(name, args) { calls.rpc.push(name); if (name === 'publish_inventory' && opts.publishError) return Promise.resolve({ data: null, error: { message: 'publish failed (mock)' } }); return Promise.resolve({ data: 1, error: null }); }
   };
   return { client, calls };
 }
@@ -883,6 +883,66 @@ test('همگام‌سازی ابری: گوشیِ بدون همگام‌سازی 
   assert.strictEqual(calls.updates.length, 0, 'هیچ نوشتنی نباید به سرور برود');
   assert.ok(msgs.length >= 2 && msgs[1].indexOf('هیچ‌وقت') !== -1, 'هشدار اختصاصی گوشی تازه‌وارد نمایش داده نشد: ' + JSON.stringify(msgs));
   window.close();
+});
+
+test('همگام‌سازی ابری: خطای انتشار موجودی، مبنای نسخه خصوصی ثبت‌شده را نگه می‌دارد', async () => {
+  const { window, calls } = await bootCloud(seed(), { remoteUpdatedAt: '2026-12-07T10:00:00.000Z', publishError: true });
+  window.document.getElementById('cloudEmail').value = 'manager@example.com';
+  window.document.getElementById('cloudPassword').value = 'secret';
+  await window.cloudLogin();
+  const before = Date.now();
+  await window.cloudPush();
+  assert.strictEqual(calls.updates.length, 1, 'نسخه خصوصی باید ذخیره شده باشد');
+  const base = Number(window.localStorage.getItem('lastServerPushBaseAt') || 0);
+  assert.ok(base >= before - 1000, 'مبنا بعد از ذخیره نسخه خصوصی باید ثبت شود: ' + base);
+  assert.strictEqual(window.localStorage.getItem('lastServerSendAt'), null, 'ارسال کامل نشده نباید زمان ارسال کامل ثبت شود');
+  assert.ok(/ناموفق/.test(window.document.getElementById('cloudStatus').textContent), 'خطای انتشار باید به کاربر گفته شود');
+  window.close();
+});
+
+test('ایمپورت متنی: کوتیشن، شمارش ستون و تاریخ معتبر سنجیده می‌شود', async () => {
+  const head = 'no,customer,code,qty,unit,date';
+  // الف) مشتری با ویرگول داخل کوتیشن: درست تجزیه و ثبت می‌شود
+  {
+    const { window } = await bootPage(seed());
+    window.document.getElementById('impText').value = [head, 'IMP1,"رضایی, علی",ST1,5,کارتن,2026-12-01'].join('\n');
+    window.previewImport();
+    assert.strictEqual(window._impPlan.length, 1, 'پیش‌نمایش باید یک حواله بسازد: ' + window.document.getElementById('impPreview').textContent);
+    assert.strictEqual(window._impPlan[0].customer, 'رضایی, علی');
+    assert.strictEqual(window._impPlan[0].date, '2026-12-01');
+    assert.strictEqual(window.commitImport(), true, 'ثبت واردسازی باید موفق باشد');
+    const wb = readState(window).waybills.find(w => w.no === 'IMP1');
+    assert.ok(wb && wb.customer === 'رضایی, علی', 'مشتری اشتباه ثبت شد');
+    window.close();
+  }
+  // ب) ویرگول بدون کوتیشن: تعداد ستون نمی‌خواند و ایمپورت متوقف می‌شود
+  {
+    const { window } = await bootPage(seed());
+    window.document.getElementById('impText').value = [head, 'IMP2,رضایی, علی,ST1,5,کارتن,2026-12-01'].join('\n');
+    window.previewImport();
+    assert.strictEqual((window._impPlan || []).length, 0, 'با ستون اضافه نباید طرح ساخته شود');
+    assert.ok(window.document.getElementById('impPreview').textContent.indexOf('تعداد ستون‌ها') !== -1, 'خطای شمارش ستون نمایش داده نشد');
+    window.close();
+  }
+  // ج) ستون تاریخ هست ولی مقدار نامعتبر است: بی‌صدا امروز نمی‌شود
+  {
+    const { window } = await bootPage(seed());
+    window.document.getElementById('impText').value = [head, 'IMP3,مشتری,ST1,5,کارتن,2026-13-40'].join('\n');
+    window.previewImport();
+    assert.strictEqual((window._impPlan || []).length, 0, 'تاریخ نامعتبر نباید طرح بسازد');
+    assert.ok(window.document.getElementById('impPreview').textContent.indexOf('تاریخ معتبر نیست') !== -1, 'خطای تاریخ نمایش داده نشد');
+    window.close();
+  }
+  // د) ستون تاریخ نیست: با هشدار و تاریخ امروز ثبت می‌شود
+  {
+    const { window } = await bootPage(seed());
+    window.document.getElementById('impText').value = ['no,customer,code,qty,unit', 'IMP4,مشتری,ST1,5,کارتن'].join('\n');
+    window.previewImport();
+    assert.strictEqual(window._impPlan.length, 1, 'بدون ستون تاریخ هم باید طرح ساخته شود');
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(window._impPlan[0].date), 'تاریخ ثبت‌شده باید ISO باشد: ' + window._impPlan[0].date);
+    assert.ok(window.document.getElementById('impPreview').textContent.indexOf('امروز') !== -1, 'هشدار تاریخ امروز نمایش داده نشد');
+    window.close();
+  }
 });
 
 /* ---------- ۱۵) بررسی سلامت داده: مسیر کاربر ---------- */

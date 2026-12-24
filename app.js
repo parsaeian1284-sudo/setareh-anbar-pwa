@@ -1949,6 +1949,26 @@ const APP_VERSION = '6.9.30';
       r.onload = () => { document.getElementById('impText').value = String(r.result || ''); previewImport(); };
       r.readAsText(f, 'UTF-8');
     }
+    // تجزیه یک سطر CSV با پشتیبانی از کوتیشن: ویرگول داخل "..." جزو مقدار است
+    // و "" داخل کوتیشن، یک کوتیشن محسوب می‌شود. (سطرهای چندخطی پشتیبانی نمی‌شوند.)
+    function splitCsvLine_(line, delim) {
+      const cells = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (line[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
+          } else cur += ch;
+        } else if (ch === '"' && cur.trim() === '') {
+          inQ = true; cur = '';
+        } else if (ch === delim) {
+          cells.push(cur); cur = '';
+        } else cur += ch;
+      }
+      cells.push(cur);
+      return cells;
+    }
     function previewImport() {
       const text = document.getElementById('impText').value || '';
       const out = document.getElementById('impPreview');
@@ -1957,14 +1977,20 @@ const APP_VERSION = '6.9.30';
       const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
       if (lines.length < 2) { out.innerHTML = '<div class="muted">متن کافی نیست. سطر اول باید عنوان ستون‌ها باشد.</div>'; return; }
       const delim = lines[0].includes('\t') ? '\t' : ',';
-      const head = lines[0].split(delim).map(s => s.trim().toLowerCase());
+      const head = splitCsvLine_(lines[0], delim).map(s => s.trim().toLowerCase());
       const need = ['no', 'customer', 'code', 'qty', 'unit'];
       const miss = need.filter(k => !head.includes(k));
       if (miss.length) { out.innerHTML = '<div style="color:var(--danger-ink)">ستون‌های لازم نیست: ' + miss.join('، ') + '</div>'; return; }
       const errors = [];
+      const warnings = [];
       const groups = new Map();
       lines.slice(1).forEach((l, idx) => {
-        const cells = l.split(delim);
+        const cells = splitCsvLine_(l, delim);
+        while (cells.length > head.length && cells[cells.length - 1].trim() === '') cells.pop();
+        if (cells.length !== head.length) {
+          errors.push('سطر ' + (idx + 2) + ': تعداد ستون‌ها با عنوان‌ها نمی‌خواند (' + cells.length + ' به‌جای ' + head.length + ')؛ اگر نام مشتری یا توضیح ویرگول دارد، آن را داخل کوتیشن بگذارید');
+          return;
+        }
         const o = { line: idx + 2 };
         head.forEach((k, i) => o[k] = (cells[i] || '').trim());
         const key = toEnNum(o.no);
@@ -1998,7 +2024,15 @@ const APP_VERSION = '6.9.30';
           lines2.push({ itemId: it.id, cartons, loaded: 0, value: cartons * (it.m2PerCarton || 0) * (it.valuePerM2 || 0) });
         });
         if (ok && lines2.length) {
-          const dateIso = /^\d{4}-\d{2}-\d{2}$/.test(toEnNum(first.date)) ? toEnNum(first.date) : todayISO();
+          const dateRaw = toEnNum(first.date);
+          const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateRaw);
+          const dobj = dm ? new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])) : null;
+          const dateOk = !!dobj && dobj.getUTCFullYear() === +dm[1] && dobj.getUTCMonth() === +dm[2] - 1 && dobj.getUTCDate() === +dm[3];
+          if (!dateOk) {
+            if (head.includes('date')) { errors.push('حواله ' + no + ': تاریخ معتبر نیست (' + (dateRaw || 'خالی') + ') در سطر ' + first.line); return; }
+            warnings.push('ستون تاریخ در فایل نیست؛ حواله ' + no + ' با تاریخ امروز ثبت می‌شود');
+          }
+          const dateIso = dateOk ? dateRaw : todayISO();
           plan.push({ no, date: dateIso, time: toEnNum(first.time) || '', customer: first.customer, phone: toEnNum(first.phone) || first.phone || '', city: first.city || '', colleague: first.colleague || '', driverName: first.driver || '', driverPhone: toEnNum(first.driver_phone) || '', driverInfo: first.vehicle || '', lines: lines2 });
         }
       });
@@ -2010,6 +2044,7 @@ const APP_VERSION = '6.9.30';
       window._impPlan = plan;
       let html = '';
       if (errors.length) html += '<div style="color:var(--danger-ink);font-size:12px;margin-bottom:6px">' + errors.map(esc).join('<br>') + '</div>';
+      if (warnings.length) html += '<div style="color:var(--warn-ink);font-size:12px;margin-bottom:6px">' + warnings.map(esc).join('<br>') + '</div>';
       plan.forEach(p => {
         const tot = p.lines.reduce((s, l) => s + l.cartons, 0);
         html += '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-bottom:6px"><b>حواله ' + esc(p.no) + '</b> · ' + esc(p.customer) + ' · ' + esc(p.city) + '<br>' + p.lines.length + ' ردیف · ' + faNum(tot, 0) + ' کارتن · ' + dateTextOf(p.date) + '</div>';
@@ -5077,6 +5112,9 @@ const APP_VERSION = '6.9.30';
         result=await cloudClient.from('warehouse_private_state').insert({warehouse_id:CLOUD_WAREHOUSE_ID,state:payload,updated_at:nowIso});
       }
       if(result.error){cloudStatus('ارسال ناموفق: '+result.error.message,true);return false;}
+      // نسخه خصوصی ذخیره شد؛ مبنا همین‌جا ثبت می‌شود تا خطای انتشار موجودی
+      // عمومی، در تلاش بعدی هشدار کاذب «نسخه سرور عوض شده» ندهد.
+      try { localStorage.setItem('lastServerPushBaseAt', String(Date.parse(nowIso) || Date.now())); } catch (e) {}
       const inventoryRows=(state.items||[]).map(item=>({
         warehouse_id:CLOUD_WAREHOUSE_ID,
         item_id:String(item.id||item.code||''),
@@ -5096,7 +5134,6 @@ const APP_VERSION = '6.9.30';
       const {error:publishError}=await cloudClient.rpc('publish_inventory',{p_warehouse_id:CLOUD_WAREHOUSE_ID,p_rows:inventoryRows});
       if(publishError){cloudStatus('نسخه کامل مدیر ذخیره شد، اما ارسال موجودی برای دوستان ناموفق بود (دوباره «ارسال» بزن): '+publishError.message,true);return;}
       localStorage.setItem('lastServerSendAt', String(Date.now()));
-      try { localStorage.setItem('lastServerPushBaseAt', String(Date.parse(nowIso) || Date.now())); } catch (e) {}
       cloudStatus('موجودی کالاها برای دوستان منتشر شد؛ نسخه کامل و خصوصی مدیر نیز ذخیره شد. دوستان فقط موجودی را می‌بینند.');
       return true;
       } finally {
