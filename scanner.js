@@ -103,6 +103,8 @@
       else setStatus_('دوربین روشن نشد: ' + ((err && err.name) || 'خطا'), true);
       return;
     }
+    // اگر کاربر در فاصله‌ی await بالا اسکنر را بست، استریم تازه باید همان‌جا آزاد شود
+    if (!running_) { try { stream_.getTracks().forEach(function (tk) { tk.stop(); }); } catch (e) {} stream_ = null; return; }
     video_.srcObject = stream_;
     try { await video_.play(); } catch (e) { /* autoplay guard */ }
     video_.style.display = 'block';
@@ -220,29 +222,38 @@
     if (!code) return;
     const S = window;
     const st = (typeof state !== 'undefined' && state) ? state : null;
-    // ۱) کالا: کد دقیق یا شناسه یا نام
-    let it = null;
-    if (st && Array.isArray(st.items)) {
-      it = st.items.find(function (i) { return String(i.code || '').toLowerCase() === code.toLowerCase(); })
-        || st.items.find(function (i) { return String(i.id) === code; });
-      if (!it && code.length >= 2) it = st.items.find(function (i) { return String(i.name || '').indexOf(code) >= 0; });
+    const items = (st && Array.isArray(st.items)) ? st.items : [];
+    // ۱) کالا: کد دقیق یا شناسه
+    let it = items.find(function (i) { return String(i.code || '').toLowerCase() === code.toLowerCase(); })
+      || items.find(function (i) { return String(i.id) === code; });
+    // ۲) حواله: شماره دقیق — پیش از تطبیق سست روی نام کالا، وگرنه شماره‌ای که
+    // زیررشته‌ی نام یک کالا باشد اشتباه همان کالا را باز می‌کرد
+    const wb = (st && Array.isArray(st.waybills)) ? st.waybills.find(function (w) { return String(w.no || '') === code; }) : null;
+    if (!it && !wb) {
+      // ۳) نام دقیق، وگرنه نام شامل کد — فقط وقتی فقط یک کالا جور می‌شود؛
+      // تطبیق سستِ مبهم نباید بی‌صدا کالای اشتباه را انتخاب کند
+      it = items.find(function (i) { return String(i.name || '') === code; });
+      if (!it && code.length >= 2) {
+        const partial = items.filter(function (i) { return String(i.name || '').indexOf(code) >= 0; });
+        if (partial.length === 1) it = partial[0];
+        else if (partial.length > 1) {
+          if (S.toast) S.toast('«' + code + '» با چند کالا جور شد؛ کد دقیق‌تری اسکن کن');
+          return;
+        }
+      }
     }
     if (it) {
       if (S.toast) S.toast('📦 ' + (it.code || '') + ' · ' + (it.name || '') + ' — موجودی ' + (S.faNum ? S.faNum(it.stockM2 || 0) : it.stockM2) + ' متر');
       if (S.goItem) S.goItem(String(it.code || it.id));
       return;
     }
-    // ۲) حواله: شماره حواله
-    if (st && Array.isArray(st.waybills)) {
-      const wb = st.waybills.find(function (w) { return String(w.no || '') === code; });
-      if (wb) {
-        if (S.switchTab) S.switchTab('waybills');
-        const inp = document.getElementById('uniSearch');
-        if (inp && S.runUniSearch) { inp.value = code; S.runUniSearch(); }
-        if (S.toast) S.toast('🧾 حواله ' + code + (wb.customer ? ' · ' + wb.customer : ''));
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
+    if (wb) {
+      if (S.switchTab) S.switchTab('waybills');
+      const inp = document.getElementById('uniSearch');
+      if (inp && S.runUniSearch) { inp.value = code; S.runUniSearch(); }
+      if (S.toast) S.toast('🧾 حواله ' + code + (wb.customer ? ' · ' + wb.customer : ''));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
     if (S.toast) S.toast('چنین کدی پیدا نشد: ' + code);
   }
