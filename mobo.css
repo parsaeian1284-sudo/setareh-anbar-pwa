@@ -20,9 +20,9 @@ body.manager-authenticated #moboFab {
   z-index: 10020;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 10px 15px;
+  gap: 8px;
+  min-height: 52px;
+  padding: 7px 15px 7px 9px;
   border: 1px solid rgba(242, 197, 125, .85);
   border-radius: 999px;
   background: linear-gradient(145deg, #8f1d2c, #5c1210);
@@ -38,12 +38,14 @@ body.manager-authenticated #moboFab:focus-visible,
   outline: 3px solid #f2c57d;
   outline-offset: 2px;
 }
-#moboFab .mobo-dot {
-  width: 9px;
-  height: 9px;
+#moboFab .mobo-face {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 2px solid rgba(242, 197, 125, .9);
   border-radius: 50%;
-  background: #f2c57d;
-  box-shadow: 0 0 0 4px rgba(242, 197, 125, .18);
+  object-fit: cover;
+  background: #fff7e6;
 }
 
 body.manager-authenticated #moboPanel.open {
@@ -79,15 +81,13 @@ body.theme-dark #moboPanel.open {
   color: #fff7e6;
 }
 .mobo-avatar {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border: 1px solid rgba(242, 197, 125, .8);
+  border: 2px solid rgba(242, 197, 125, .9);
   border-radius: 50%;
-  background: rgba(255, 255, 255, .12);
-  font-size: 20px;
+  object-fit: cover;
+  background: #fff7e6;
 }
 .mobo-title { flex: 1; min-width: 0; }
 .mobo-title strong { display: block; font-size: 16px; }

@@ -7,7 +7,6 @@
   try { mode = localStorage.getItem(MODE_KEY) === 'ai' ? 'ai' : 'local'; } catch (e) {}
   var history = [];
   var busy = false;
-  var greeted = false;
 
   function bridge() { return window.MoboBridge || {}; }
   function appState() {
@@ -31,7 +30,8 @@
   fab.setAttribute('aria-haspopup', 'dialog');
   fab.setAttribute('aria-expanded', 'false');
   fab.setAttribute('aria-controls', 'moboPanel');
-  fab.innerHTML = '<span class="mobo-dot" aria-hidden="true"></span><span>موبو</span>';
+  fab.setAttribute('aria-label', 'صدا زدن موبو');
+  fab.innerHTML = '<img class="mobo-face" src="./mobo-face.svg" alt="" aria-hidden="true" /><span>موبو</span>';
 
   var panel = document.createElement('section');
   panel.id = 'moboPanel';
@@ -40,7 +40,7 @@
   panel.setAttribute('aria-labelledby', 'moboTitle');
   panel.innerHTML =
     '<div class="mobo-head">' +
-      '<div class="mobo-avatar" aria-hidden="true">✦</div>' +
+      '<img class="mobo-avatar" src="./mobo-face.svg" alt="" aria-hidden="true" />' +
       '<div class="mobo-title"><strong id="moboTitle">موبو، کنارت در انبار ستاره</strong>' +
       '<span id="moboSubtitle">حالت محلی؛ بدون اینترنت هم کار می‌کند</span></div>' +
       '<button class="mobo-close" id="moboClose" type="button" aria-label="بستن موبو">×</button>' +
@@ -51,11 +51,14 @@
     '</div>' +
     '<div class="mobo-mode-note" id="moboModeNote"></div>' +
     '<div class="mobo-messages" id="moboMessages" aria-live="polite"></div>' +
-    '<div class="mobo-quick" aria-label="پرسش‌های سریع">' +
+    '<div class="mobo-quick" aria-label="بخش‌ها و پرسش‌های سریع">' +
+      '<button type="button" data-mobo-section="inventory">موجودی</button>' +
+      '<button type="button" data-mobo-section="incoming">حواله ورودی</button>' +
+      '<button type="button" data-mobo-section="newwaybill">حواله خروجی</button>' +
+      '<button type="button" data-mobo-section="loading">بارگیری</button>' +
+      '<button type="button" data-mobo-section="daily">گزارش روزانه</button>' +
       '<button type="button" data-mobo-quick="خلاصه امروز">خلاصه امروز</button>' +
       '<button type="button" data-mobo-quick="موجودی کم‌ها">موجودی کم‌ها</button>' +
-      '<button type="button" data-mobo-quick="برو به بارگیری">بارگیری</button>' +
-      '<button type="button" data-mobo-quick="گزارش روزانه موجودی بالای ۵۰ متر">گزارش بالای ۵۰ متر</button>' +
       '<button type="button" data-mobo-quick="راهنما">راهنما</button>' +
       '<button type="button" id="moboVoiceQuick">🎤 دستور صوتی</button>' +
     '</div>' +
@@ -132,19 +135,78 @@
     }
   }
 
+  var GREETING = 'سلام پارسا عزیزم، من اینجام. کدوم قسمت بریم و چکار کنیم؟';
+
+  // سلام صوتی فقط اگر مرورگر صدای فارسی داشته باشد؛ وگرنه متن سلام کافی است.
+  function speakGreeting() {
+    try {
+      var synth = window.speechSynthesis;
+      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return;
+      var speak = function () {
+        if (!panel.classList.contains('open')) return;
+        var voices = synth.getVoices ? synth.getVoices() : [];
+        var fa = null;
+        for (var i = 0; i < voices.length; i++) {
+          if (/^fa([_-]|$)/i.test(String(voices[i].lang || ''))) { fa = voices[i]; break; }
+        }
+        if (!fa) return;
+        synth.cancel();
+        var utter = new window.SpeechSynthesisUtterance(GREETING);
+        utter.voice = fa;
+        utter.lang = fa.lang || 'fa-IR';
+        utter.rate = 1;
+        synth.speak(utter);
+      };
+      var voicesNow = synth.getVoices ? synth.getVoices() : [];
+      if (voicesNow.length) speak();
+      else if (typeof synth.addEventListener === 'function') {
+        var onVoices = function () {
+          synth.removeEventListener('voiceschanged', onVoices);
+          speak();
+        };
+        synth.addEventListener('voiceschanged', onVoices);
+        setTimeout(function () { synth.removeEventListener('voiceschanged', onVoices); }, 2500);
+      }
+    } catch (e) { /* صدا اختیاری است؛ خطای آن نباید پنل را خراب کند */ }
+  }
+
+  function stopSpeaking() {
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+
   function openPanel() {
     panel.classList.add('open');
     fab.setAttribute('aria-expanded', 'true');
-    if (!greeted) {
-      greeted = true;
-      addMessage('سلام پارسا، من موبوام و در همه بخش‌های اپ کنارت هستم. با میکروفون بگو «حواله خروجی برای آقای احمدی شهر یزد ده کارتن آفتاب»، «بارگیری آقای احمدی رو بیار، پنج کارتن بار کن» یا «گزارش روزانه موجودی بالای پنجاه متر رو فایل بده»؛ فرم و گزارش را آماده می‌کنم و ثبت نهایی با خودت است.', 'bot');
+    addMessage(GREETING, 'bot');
+    speakGreeting();
+    // روی موبایل کیبورد را خودکار باز نکن تا دکمه‌های بخش‌ها و میکروفون دیده شوند.
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      setTimeout(function () { inputEl.focus(); }, 30);
     }
-    setTimeout(function () { inputEl.focus(); }, 30);
   }
   function closePanel() {
+    stopSpeaking();
     panel.classList.remove('open');
     fab.setAttribute('aria-expanded', 'false');
     fab.focus();
+  }
+
+  var SECTION_PROMPTS = {
+    inventory: 'رفتیم موجودی عزیزم. اسم یا کد کدوم کالا رو پیدا کنم؟',
+    incoming: 'حواله ورودی رو باز کردم. از کدوم شرکت یا تأمین‌کننده و چه کالایی وارد شده؟ صوتی هم می‌تونی بگی.',
+    newwaybill: 'حواله خروجی رو باز کردم. برای کی و چه کالایی بزنیم؟ صوتی هم می‌تونی بگی.',
+    loading: 'بارگیری رو باز کردم. بارگیری کی رو بیارم و چند کارتن بار کنیم؟',
+    daily: 'گزارش روزانه رو باز کردم. گزارش موجودی رو با چه فیلتری می‌خوای؟ مثلاً بالای پنجاه متر، یا فایلش رو بدم؟'
+  };
+
+  function goSection(tab, label) {
+    addMessage(label, 'user');
+    var b = bridge();
+    if (typeof b.switchTab === 'function') b.switchTab(tab);
+    else if (typeof window.switchTab === 'function') window.switchTab(tab);
+    addMessage(SECTION_PROMPTS[tab] || 'حتماً عزیزم، بازش کردم. چکار کنیم؟', 'bot');
   }
 
   fab.addEventListener('click', function () {
@@ -159,6 +221,11 @@
   });
   panel.querySelectorAll('[data-mobo-quick]').forEach(function (btn) {
     btn.addEventListener('click', function () { ask(btn.getAttribute('data-mobo-quick'), true); });
+  });
+  panel.querySelectorAll('[data-mobo-section]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      goSection(btn.getAttribute('data-mobo-section'), btn.textContent.trim());
+    });
   });
 
   function runLocal(text) {
