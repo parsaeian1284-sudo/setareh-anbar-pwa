@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.28';
+const APP_VERSION = '6.9.30';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۲۵ آذر ۱۴۰۵';
@@ -2591,6 +2591,7 @@ const APP_VERSION = '6.9.28';
       };
       const keyOf = i => (i.brand === 'ستاره' || i.brand === 'حافظ') ? i.brand : 'سایر';
       const list = state.items.filter(i => {
+        if (i.archived) return false;
         if (brand && keyOf(i) !== brand) return false;
         if (!isNaN(from) && i.stockM2 < from) return false;
         if (!isNaN(to) && i.stockM2 > to) return false;

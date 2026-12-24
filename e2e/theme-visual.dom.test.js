@@ -185,10 +185,12 @@ test('خودِ آیکون لانچر قاب عنابی ندارد (فایل PNG)
   assert.ok(d[24] === 8, 'آیکون باید ۸ بیت باشد، نه ' + d[24]);
 });
 
-test('رنگ‌های نصب PWA با پالت نسخهٔ ۶.۲.۵ هماهنگ‌اند', () => {
+test('رنگ‌های نصب PWA با پالت فعلی (لوکس) هماهنگ‌اند', () => {
+  // manifest پس از پالت ۶.۲.۵ به پالت لوکس (#A52E36 / #2A0C12 در design.css)
+  // کوچ کرد؛ این تست باید همان پالت جاری را قفل کند، نه نسخهٔ قدیمی را.
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.background_color.toLowerCase(), '#b3261e', 'رنگ پس‌زمینهٔ نصب باید با پالت ۶.۲.۵ یکی باشد');
-  assert.strictEqual(m.theme_color.toLowerCase(), '#c42b31', 'رنگ نوار نصب باید با پالت ۶.۲.۵ یکی باشد');
+  assert.strictEqual(m.background_color.toLowerCase(), '#2a0c12', 'رنگ پس‌زمینهٔ نصب باید با پالت لوکس یکی باشد');
+  assert.strictEqual(m.theme_color.toLowerCase(), '#a52e36', 'رنگ نوار نصب باید با پالت لوکس یکی باشد');
 });
 
 test('theme-color صفحه با پالت نسخهٔ ۶.۲.۵ هماهنگ است', () => {

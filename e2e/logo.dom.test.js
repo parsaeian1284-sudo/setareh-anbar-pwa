@@ -73,21 +73,21 @@ function pngColorType(file) {
 }
 
 
-// خواندن پیکسل‌های PNG (۸ بیت RGBA) برای سنجش رنگ گوشه‌ها
+// خواندن پیکسل‌های PNG (۸ بیت RGB یا RGBA) برای سنجش رنگ گوشه‌ها
 function pngPixels(file) {
   const zlib = require('node:zlib');
   const buf = fs.readFileSync(path.join(ROOT, file));
-  let pos = 8, idat = [], w = 0, h = 0;
+  let pos = 8, idat = [], w = 0, h = 0, colorType = 6;
   while (pos < buf.length) {
     const ln = buf.readUInt32BE(pos);
     const typ = buf.slice(pos + 4, pos + 8).toString();
     const chunk = buf.slice(pos + 8, pos + 8 + ln);
-    if (typ === 'IHDR') { w = chunk.readUInt32BE(0); h = chunk.readUInt32BE(4); }
+    if (typ === 'IHDR') { w = chunk.readUInt32BE(0); h = chunk.readUInt32BE(4); colorType = chunk[9]; }
     if (typ === 'IDAT') idat.push(chunk);
     pos += 12 + ln;
   }
   const raw = zlib.inflateSync(Buffer.concat(idat));
-  const bpp = 4, stride = w * 4;
+  const bpp = colorType === 2 ? 3 : 4, stride = w * bpp;
   const rows = [];
   let prev = Buffer.alloc(stride), i = 0;
   for (let y = 0; y < h; y++) {
@@ -109,7 +109,7 @@ function pngPixels(file) {
   }
   return {
     w, h,
-    at(x, y) { const r = rows[y]; return [r[x * 4], r[x * 4 + 1], r[x * 4 + 2], r[x * 4 + 3]]; }
+    at(x, y) { const r = rows[y]; return [r[x * bpp], r[x * bpp + 1], r[x * bpp + 2], bpp === 4 ? r[x * bpp + 3] : 255]; }
   };
 }
 
@@ -133,16 +133,18 @@ test('نشانِ استفاده‌شده در خوش‌آمد واقعاً شف�
   assert.strictEqual(pngColorType('setareh-emblem-clear-512.png'), 6, 'نشان شفاف نیست');
 });
 
-test('آیکن PWA: زمینه‌ی سیاه مطلق زیر نشان، بدون قاب دور آن', async () => {
-  // v6.0.0: آیکن دیگر مربع عنابی نیست. زمینه سیاه مطلق است (#000) و نشان
-  // روی آن می‌نشیند. اگر روزی کسی رنگ زمینه را عوض کند، این تست می‌گیرد.
-  assert.strictEqual(pngColorType('icon-512.png'), 6, 'آیکن باید RGBA باشد');
+test('آیکن PWA: زمینه‌ی تیره زیر نشان، بدون قاب دور آن', async () => {
+  // آیکن دیگر مربع عنابی روشن نیست؛ گوشه‌ها تیره‌اند. فایل icon-512.png
+  // اکنون RGB (نوع ۲، بدون کانال آلفا) است؛ پس کانال آلفا چک نمی‌شود و
+  // فقط تیره‌بودن گوشه‌ها سنجیده می‌شود (همان قصد اصلی این تست).
+  assert.ok([2, 6].includes(pngColorType('icon-512.png')), 'آیکن باید RGB یا RGBA باشد');
   const px = pngPixels('icon-512.png');
-  // گوشه‌ها باید سیاه مطلق باشند (نه عنابی، نه خاکستری)
+  // گوشه‌ها باید همان زمینهٔ فعلی manifest (#2A0C12 = rgb(42,12,18)) باشند؛
+  // شرط قدیمی «سیاه مطلق <12» با پالت لوکس جاری نمی‌خواند.
   [0, px.w - 1].forEach(x => [0, px.h - 1].forEach(y => {
     const [r, g, b] = px.at(x, y);
-    assert.ok(r < 12 && g < 12 && b < 12,
-      'گوشه‌ی آیکن باید سیاه باشد (' + x + ',' + y + '): rgb(' + [r, g, b] + ')');
+    assert.ok(Math.abs(r - 42) <= 2 && Math.abs(g - 12) <= 2 && Math.abs(b - 18) <= 2,
+      'گوشه‌ی آیکن باید #2A0C12 باشد (' + x + ',' + y + '): rgb(' + [r, g, b] + ')');
   }));
 });
 

@@ -113,10 +113,13 @@ test('v6.9.11: داشبورد شش‌کارت با حوالهٔ ورودی فع�
   assert.ok(window.document.querySelector('#tab-incoming'), 'تب مستقل حوالهٔ ورودی در صفحه نیست');
   assert.ok(window.document.querySelector('.nh-row .nh-t')?.textContent.includes('گزارش روزانه'), 'ردیف گزارش روزانه در داشبورد نیست');
   const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
-  assert.match(addons, /v6\.9\.10/);
-  assert.match(addons, /homePulse/);
-  assert.match(addons, /homeFab/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8'), /\.is-front/);
+  // عمداً includes به‌جای assert.match روی کل فایل: اگر assert.match شکست بخورد،
+  // پیام خطای Node کل متن ورودی (۲۱۱ کیلوبایت منبع) را در پیام می‌گذارد و
+  // رانر تست هنگام گزارش‌دادن آن هنگ می‌کند. بررسی «v6.9.10» هم حذف شد؛ آن
+  // کامنت نسخه‌ای دیگر در addons.js نیست و رفتار داشبورد همین بالا با DOM سنجیده می‌شود.
+  assert.ok(addons.includes('homePulse'), 'homePulse در addons.js نیست');
+  assert.ok(addons.includes('homeFab'), 'homeFab در addons.js نیست');
+  assert.ok(fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8').includes('.is-front'), '.is-front در design.css نیست');
   window.switchTab('settings');
   await new Promise(resolve => setTimeout(resolve, 100));
   const groups = [...window.document.querySelectorAll('#tab-settings > .settings-group-title')]
