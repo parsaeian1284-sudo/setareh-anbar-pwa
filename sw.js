@@ -1,10 +1,11 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.30';
+const CACHE = 'setareh-anbar-v6.9.31';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './design.css',
+  './mobo.css',
   './setareh-logo-full.png',
   './brand-mfs.png',
   './app.js',
@@ -14,6 +15,8 @@ const FILES = [
   './lib/health.js',
   './lib/errors.js',
   './lib/waybill-lines.js',
+  './lib/mobo-core.js',
+  './mobo.js',
   './scanner.js',
   './html5-qrcode.min.js',
   './logo.js',

@@ -1,8 +1,8 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.30';
+const APP_VERSION = '6.9.31';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
-  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۲۵ آذر ۱۴۰۵';
+  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۳ دی ۱۴۰۵';
 })();
     // ==================== STATE & STORAGE ====================
         async function ensureHeavyLibs() {
@@ -4920,6 +4920,14 @@ const APP_VERSION = '6.9.30';
     const CLOUD_WAREHOUSE_ID = "setareh";
     let cloudClient = null;
     let cloudUser = null;
+    // پل محدود برای دستیار موبو: فقط خواندن state فعلی، ناوبری موجود و
+    // دسترسی به نشست مدیر برای endpoint هوشمند؛ موبو داده انبار را تغییر نمی‌دهد.
+    window.MoboBridge = {
+      getState: function () { return state; },
+      switchTab: function (tab) { switchTab(tab); },
+      getCloudClient: function () { return cloudClient; },
+      initCloud: function () { return cloudInit(); }
+    };
     function cloudStatus(msg, bad=false){
       const el=document.getElementById('cloudStatus');
       if(el){el.textContent=msg;el.dataset.state=bad?'bad':(/در حال|بررسی|آماده/.test(String(msg))?'pending':'ok');el.style.color=bad?'#b42318':'#555';}

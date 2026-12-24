@@ -18,7 +18,7 @@
       ]
     },
     {
-      "source": "/(index.html|addons.js|app.js|styles.css|cloud-config.js|manifest.json|viewer.html|share.html|scanner.js|logo.js)",
+      "source": "/(index.html|addons.js|app.js|styles.css|mobo.css|mobo.js|cloud-config.js|manifest.json|viewer.html|share.html|scanner.js|logo.js)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
