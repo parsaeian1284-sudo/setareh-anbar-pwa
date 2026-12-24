@@ -1108,6 +1108,24 @@ test('پشتیبان: ذخیره فایل دانلود می‌شود و زمان
   window.close();
 });
 
+test('نرخ کالا: برگ در کارتنِ ذخیره‌شده نرخ صفر را هنگام بارگیری می‌سازد', async () => {
+  const s = seed();
+  s.items = [
+    { id: 'old1', code: 'OLD1', name: 'قدیمی', size: '60×60', grade: '1', stockM2: 100, m2PerCarton: 0, sheetsPerCarton: 4, valuePerM2: 0 },
+    { id: 'old2', code: 'OLD2', name: 'بدون برگ', size: '60×60', grade: '1', stockM2: 50, m2PerCarton: 0, valuePerM2: 0 },
+    { id: 'old3', code: 'OLD3', name: 'سایز خراب', size: 'نامشخص', grade: '1', stockM2: 50, m2PerCarton: 0, sheetsPerCarton: 3, valuePerM2: 0 },
+    { id: 'old4', code: 'OLD4', name: 'نرخ دستی', size: '60×60', grade: '1', stockM2: 50, m2PerCarton: 2, sheetsPerCarton: 4, valuePerM2: 0 }
+  ];
+  const { window } = await bootPage(s);
+  const items = readState(window).items;
+  const byCode = c => items.find(i => i.code === c);
+  assert.strictEqual(byCode('OLD1').m2PerCarton, 1.44, '۴ برگ ۶۰×۶۰ باید نرخ ۱٫۴۴ بسازد');
+  assert.strictEqual(byCode('OLD2').m2PerCarton, 0, 'بدون برگ نباید نرخ ساخته شود');
+  assert.strictEqual(byCode('OLD3').m2PerCarton, 0, 'سایز نامعتبر نباید نرخ بسازد');
+  assert.strictEqual(byCode('OLD4').m2PerCarton, 2, 'نرخ دستی موجود نباید دست بخورد');
+  window.close();
+});
+
 /* ---------- ۱۵) بررسی سلامت داده: مسیر کاربر ---------- */
 
 test('بررسی سلامت: با داده‌ی سالم و پشتیبان تازه گزارش «بدون ایراد» می‌دهد', async () => {
