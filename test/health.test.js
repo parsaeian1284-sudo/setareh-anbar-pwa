@@ -71,9 +71,14 @@ test('کالای بایگانی‌شده با موجودی گزارش می‌ش�
   assert.strictEqual(codes(issues).includes('ARCHIVED_WITH_STOCK'), true);
 });
 
-test('کالای بدون نرخ تبدیل ولی با موجودی هشدار می‌گیرد', () => {
+test('کالای بدون نرخ تبدیل ولی با موجودی خطا می‌گیرد', () => {
   const issues = Health.checkState(base({ items: [item({ m2PerCarton: 0, stockM2: 5 })] }));
-  assert.strictEqual(codes(issues).includes('NO_RATE'), true);
+  const found = issues.filter(i => i.code === 'NO_RATE');
+  assert.strictEqual(found.length, 1, JSON.stringify(issues));
+  assert.strictEqual(found[0].level, 'error');
+  // بدون موجودی، نبود نرخ فعلاً ایراد نیست
+  const noStock = Health.checkState(base({ items: [item({ m2PerCarton: 0, stockM2: 0 })] }));
+  assert.strictEqual(codes(noStock).includes('NO_RATE'), false, JSON.stringify(noStock));
 });
 
 test('حواله‌ی اشاره‌کننده به کالای حذف‌شده گزارش می‌شود', () => {
@@ -204,6 +209,27 @@ test('متراژ ردیف ورودی منفی خطاست', () => {
 test('شناسه‌ی تکراری کالا خطاست', () => {
   const issues = Health.checkState(base({ items: [item(), item({ code: 'ST2' })] }));
   assert.strictEqual(codes(issues).includes('DUP_ITEM_ID'), true);
+});
+
+test('کد تکراری کالا (با بی‌توجهی به بزرگی/کوچکی حروف) خطاست', () => {
+  const issues = Health.checkState(base({ items: [item({ code: 'ST1' }), item({ id: 'i2', code: ' st1 ' })] }));
+  const found = issues.filter(i => i.code === 'DUP_ITEM_CODE');
+  assert.strictEqual(found.length, 1, JSON.stringify(issues));
+  assert.strictEqual(found[0].level, 'error');
+  // کد خالی/فقط فاصله تکراری حساب نمی‌شود
+  const blanks = Health.checkState(base({ items: [item({ code: '' }), item({ id: 'i2', code: '  ' })] }));
+  assert.strictEqual(codes(blanks).includes('DUP_ITEM_CODE'), false, JSON.stringify(blanks));
+});
+
+test('کلکشن با شکل خراب (آرایه‌نبودن) خطای BAD_SHAPE می‌دهد', () => {
+  const badItems = Health.checkState(base({ items: 'oops' }));
+  assert.strictEqual(codes(badItems).includes('BAD_SHAPE_ITEMS'), true, JSON.stringify(badItems));
+  const badWb = Health.checkState({ items: [item()], waybills: { 0: {} } });
+  assert.strictEqual(codes(badWb).includes('BAD_SHAPE_WAYBILLS'), true, JSON.stringify(badWb));
+  // نبودن کلکشن یا null تمیز است (داده‌ی جزئی/قدیمی)؛ null هم همچنان تمیز
+  assert.strictEqual(Health.checkState(null).length, 0);
+  const partial = Health.checkState({ items: null, waybills: undefined });
+  assert.strictEqual(partial.some(i => i.code.indexOf('BAD_SHAPE') === 0), false, JSON.stringify(partial));
 });
 
 test('ورودی خالی یا خراب برنامه را نمی‌شکند', () => {

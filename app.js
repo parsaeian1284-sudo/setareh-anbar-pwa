@@ -5012,6 +5012,9 @@ const APP_VERSION = '6.9.30';
       state=fixedRemote;
       purgeLegacyPhotos_(state);
       saveStateWithAudit_({ type: 'cloud-sync', reason: 'دریافت نسخه کامل از سرور' });
+      // مبنای ارسال بعدی همین نسخه‌ی دریافت‌شده است؛ وگرنه گوشی مدیر تازه‌وارد
+      // (lastSeen=0) هنگام ارسال بعدی روی تغییر دستگاه دیگر بی‌خبر می‌نوشت.
+      try { const pulledAt = Date.parse(data.updated_at) || 0; if (pulledAt) localStorage.setItem('lastServerPushBaseAt', String(pulledAt)); } catch (e) {}
       renderAll();
       if(typeof refreshItemList==='function')refreshItemList();
       if(typeof loadSettingsToForm==='function')loadSettingsToForm();
@@ -5042,6 +5045,13 @@ const APP_VERSION = '6.9.30';
           const when = new Date(remoteAt).toLocaleString(calLocale());
           const ok = confirm('نسخه‌ی سرور بعد از آخرین ارسال این گوشی تغییر کرده است (' + when + ').\n' +
             'اگر ادامه بدهی، تغییرات دستگاه دیگر بازنویسی می‌شود.\n\nادامه می‌دهی؟');
+          if(!ok){cloudStatus('ارسال لغو شد؛ اول نسخه‌ی سرور را دریافت کن.',true);return false;}
+        } else if(remoteAt && !lastSeen){
+          // این گوشی هیچ‌وقت نسخه‌ی سرور را دریافت/ارسال نکرده (مثلاً گوشی مدیر
+          // تازه) و مبنای مقایسه ندارد؛ هشدار اختصاصی می‌گیرد، نه فقط تأیید عمومی.
+          const when = new Date(remoteAt).toLocaleString(calLocale());
+          const ok = confirm('این گوشی هنوز هیچ‌وقت نسخه‌ی سرور را دریافت یا ارسال نکرده است (آخرین نسخه‌ی سرور: ' + when + ').\n' +
+            'اگر ادامه بدهی، نسخه‌ی فعلی این گوشی روی سرور نوشته می‌شود و ممکن است تغییرات دستگاه دیگری را بازنویسی کند.\n\nادامه می‌دهی؟');
           if(!ok){cloudStatus('ارسال لغو شد؛ اول نسخه‌ی سرور را دریافت کن.',true);return false;}
         }
       }
