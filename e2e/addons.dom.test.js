@@ -121,9 +121,15 @@ test('v6.9.11: داشبورد شش‌کارت با حوالهٔ ورودی فع�
   assert.ok(addons.includes('homeFab'), 'homeFab در addons.js نیست');
   assert.ok(fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8').includes('.is-front'), '.is-front در design.css نیست');
   window.switchTab('settings');
-  await new Promise(resolve => setTimeout(resolve, 100));
-  const groups = [...window.document.querySelectorAll('#tab-settings > .settings-group-title')]
-    .map(el => el.textContent.trim());
+  // گروه‌بندی با setTimeout انجام می‌شود؛ زیر بار موازی CI ممکن است دیرتر از
+  // ۱۰۰ میلی‌ثانیه برسد، پس تا ساخته شدن تیترها صبر می‌کنیم (سقف ۲ ثانیه).
+  let groups = [];
+  for (let i = 0; i < 40; i++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    groups = [...window.document.querySelectorAll('#tab-settings > .settings-group-title')]
+      .map(el => el.textContent.trim());
+    if (groups.length) break;
+  }
   assert.ok(groups.includes('🔔 صداها و پیام‌ها'), 'گروه صداها در تنظیمات نیست: ' + groups.join(' | '));
   assert.ok(groups.includes('🎨 ظاهر و تم'), 'گروه ظاهر در تنظیمات نیست: ' + groups.join(' | '));
   assert.strictEqual(errors.length, 0, 'خطای runtime در گروه‌بندی تنظیمات: ' + errors.join('; '));

@@ -193,11 +193,11 @@ test('رنگ‌های نصب PWA با پالت فعلی (لوکس) هماهنگ�
   assert.strictEqual(m.theme_color.toLowerCase(), '#a52e36', 'رنگ نوار نصب باید با پالت لوکس یکی باشد');
 });
 
-test('theme-color صفحه با پالت نسخهٔ ۶.۲.۵ هماهنگ است', () => {
+test('theme-color صفحه با پالت زرشکی عمیق فعلی هماهنگ است', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const m = html.match(/<meta name="theme-color" content="([^"]+)"/);
   assert.ok(m, 'متای theme-color پیدا نشد');
-  assert.strictEqual(m[1].toLowerCase(), '#c42b31', 'theme-color صفحه با نسخهٔ ۶.۲.۵ هم‌خوان نیست');
+  assert.strictEqual(m[1].toLowerCase(), '#5c1210', 'theme-color صفحه با پالت زرشکی عمیق فعلی هم‌خوان نیست');
 });
 
 // ------------------------------------------------------------
