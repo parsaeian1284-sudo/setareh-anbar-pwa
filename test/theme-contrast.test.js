@@ -195,11 +195,11 @@ test('فایل لوگو خودش حاشیه/قاب مات ندارد', () => {
   assert.strictEqual(d[25], 6, 'لوگو کانال آلفا ندارد؛ روی هر زمینه‌ای یک مستطیل مات می‌شود');
 });
 
-/* v6.9.43 — منظومه ستاره و خوانایی تم شب/روز (design.css) */
+/* v6.9.44 — منظومه ستاره و خوانایی تم شب/روز (design.css) */
 const designCss = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
 const addonsJs = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
 
-test('v6.9.43 کنتراست متن اصلی شب و روز حداقل 4.5 است (بدون مشکی روی قرمز)', () => {
+test('v6.9.44 کنتراست متن اصلی شب و روز حداقل 4.5 است (بدون مشکی روی قرمز)', () => {
   const pairs = [
     // شب: متن/کم‌رنگ/طلایی روی سطح زرشکی تیره، جدول، فرم، دکمه، ناوبری
     ['#FFF6E8', '#2E1219'], ['#EAD3B4', '#2E1219'], ['#F2C57D', '#2E1219'],
@@ -209,11 +209,11 @@ test('v6.9.43 کنتراست متن اصلی شب و روز حداقل 4.5 اس�
     // روز: متن/کم‌رنگ/عنوان روی کرم، فرم
     ['#33201A', '#FFFDF8'], ['#5F4636', '#FFFDF8'], ['#7A1626', '#FFFDF8'],
     ['#241310', '#FFFFFF'], ['#6B4F3E', '#FFFFFF'], ['#7A1626', '#FAF3E7'],
-    // سیاره‌ها: نام کرم روی روشن‌ترین سر گرادیان هر بخش
+    // ستاره‌ها: نام کرم روی روشن‌ترین سر گرادیان هر بخش
     ['#FFF7E6', '#8F1D2C'], ['#FFF7E6', '#8A5A14'], ['#FFF7E6', '#0B6B5C'],
     ['#FFF7E6', '#6E2748'], ['#FFF7E6', '#4C2F7A'],
-    // مرکز: ستاره و نام زرشکی روی خورشید طلایی؛ سبک‌های تنظیمات
-    ['#64101E', '#F2C57D'], ['#8F1D2C', '#F2C57D'], ['#2A0E12', '#E3C88F'],
+    // مرکز: نام زرشکی روی خورشید طلایی؛ سبک‌های تنظیمات
+    ['#64101E', '#F2C57D'], ['#64101E', '#D99A3D'], ['#64101E', '#FFE9B8'], ['#2A0E12', '#E3C88F'],
     ['#64101E', '#F7EBDD'], ['#FFF7E6', '#4A2C5A'],
   ];
   for (const [fg, bg] of pairs) {
@@ -222,11 +222,24 @@ test('v6.9.43 کنتراست متن اصلی شب و روز حداقل 4.5 اس�
   }
 });
 
-test('v6.9.43 منظومه دایره‌ای است نه لوزی؛ مرکز فقط ستاره و نام ستاره، سیاره فقط نام قسمت', () => {
-  assert.match(designCss, /galaxy-center \{\s*border-radius:50%/);
-  assert.match(addonsJs, /gc-star">★<\/span><span class="gc-t">ستاره<\/span>/);
-  assert.doesNotMatch(addonsJs, /class="gc-n"|class="gc-s"/);
-  assert.match(designCss, /galaxy-home[^{]*\.nh-sub,[\s\S]{0,300}display:none/);
+test('v6.9.44 کارت‌ها ستاره پنج‌پرند، وسط خورشید با فقط نام ستاره، روی ستاره فقط نام قسمت', () => {
+  // کارت هر بخش واقعاً شکل ستاره است (clip-path پنج‌پر)، نه دایره/سیاره/لوزی
+  assert.match(designCss, /clip-path:polygon\(50% 0%, 61\.8% 34\.5%, 98% 35\.5%, 68\.5% 57\.5%, 79\.5% 91%/);
+  assert.match(designCss, /nh-grid > \.nh-tile,[\s\S]{0,200}border-radius:0 !important;[\s\S]{0,200}clip-path:polygon/);
+  // نام قسمت وسط ستاره، محدود و خوانا؛ لمس آسان (جعبه کارت بزرگ می‌ماند)
+  assert.match(designCss, /nav\.nh \.nh-t \{[^}]*max-width:64% !important/);
+  assert.match(designCss, /nh-grid > \.nh-tile,[\s\S]{0,120}width:130px !important; height:130px !important/);
+  // وسط خورشید طلایی دایره‌ای با پرتو؛ فقط نام «ستاره»، بدون خلاصه/عدد/نشان اضافه
+  assert.match(designCss, /galaxy-center \{[^}]*border-radius:50% !important;[\s\S]{0,300}radial-gradient\(circle at 38% 30%, #FFE9B8/);
+  assert.match(designCss, /galaxy-center::before \{[\s\S]{0,400}repeating-conic-gradient/);
+  assert.match(addonsJs, /gc-in"><span class="gc-t">ستاره<\/span><\/span>/);
+  assert.doesNotMatch(addonsJs, /class="gc-n"|class="gc-s"|class="gc-star"/);
+  // روی ستاره فقط نام قسمت: آیکون/زیرنویس/بج پنهان‌اند
+  assert.match(designCss, /galaxy-home[^\n]*\.nh-sub,[\s\S]{0,300}display:none/);
+  // تنظیمات عوض‌کردن ستاره‌ها: سبک/رنگ، اندازه، چرخش، ذخیره روی دستگاه
+  assert.match(addonsJs, /⭐ ستاره‌های منظومه ستاره/);
+  assert.match(addonsJs, /سبک و رنگ ستاره‌ها/);
+  assert.match(addonsJs, /اندازه ستاره‌ها/);
   assert.match(designCss, /galaxy-style-gold/);
   assert.match(designCss, /galaxy-style-cream/);
   assert.match(designCss, /galaxy-style-night/);
@@ -238,7 +251,7 @@ test('v6.9.43 منظومه دایره‌ای است نه لوزی؛ مرکز ف�
   assert.match(designCss, /prefers-reduced-motion: reduce/);
 });
 
-test('v6.9.43 ماه گوشه بالا و آسمان مشکی براق پرستاره', () => {
+test('v6.9.44 ماه گوشه بالا و آسمان مشکی براق پرستاره', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
   // دکمه ماه/خورشید در سربرگ، لمس آسان، گوشه بالا و دور از MOBO/بروزرسانی (پایین صفحه)
@@ -246,7 +259,7 @@ test('v6.9.43 ماه گوشه بالا و آسمان مشکی براق پرست�
   assert.match(indexHtml, /class="tt-moon"/);
   assert.match(indexHtml, /class="tt-sun"/);
   assert.match(designCss, /\.theme-toggle \{[^}]*position:fixed !important; top:calc\(10px[^}]*right:12px !important/);
-  assert.match(designCss, /\.theme-toggle \{[^}]*width:48px !important; height:48px !important/);
+  assert.match(designCss, /\.theme-toggle \{[^}]*width:56px !important; height:56px !important/);
   assert.match(designCss, /theme-dark \.theme-toggle \.tt-sun \{ display:none/);
   assert.match(designCss, /not\(\.theme-dark\) \.theme-toggle \.tt-moon \{ display:none/);
   // انتخاب ذخیره می‌شود و وضعیت دکمه با تم هماهنگ است
@@ -259,6 +272,10 @@ test('v6.9.43 ماه گوشه بالا و آسمان مشکی براق پرست�
   assert.match(designCss, /body\.theme-dark::before \{[^}]*radial-gradient\(circle, rgba\(255,247,230,\.95\) 0 1px/);
   assert.match(designCss, /body\.theme-dark::after \{[^}]*radial-gradient\(circle, #FFF7E6 0 1\.8px/);
   assert.match(designCss, /@keyframes setarehTwinkle/);
+  // روز هم ستاره‌های ملایم طلایی/زرشکی پشت محتوا دارد و متن روز خوانا می‌ماند
+  assert.match(designCss, /body:not\(\.theme-dark\)::before \{[^}]*radial-gradient\(circle, rgba\(201,166,94,\.55\) 0 1px/);
+  assert.match(designCss, /body:not\(\.theme-dark\)::after \{[^}]*radial-gradient\(circle, rgba\(201,166,94,\.65\) 0 1\.6px/);
+  assert.match(designCss, /body:not\(\.theme-dark\)::before,[\s\S]{0,200}position:fixed !important;[\s\S]{0,120}z-index:-1 !important; pointer-events:none !important/);
   assert.match(designCss, /prefers-reduced-motion: reduce\) \{\s*\n\s*html body\.theme-dark::before/);
   // کنتراست روی مشکی خالص و ماه طلایی/خورشید زرشکی حداقل 4.5
   for (const [fg, bg] of [['#FFF6E8', '#000000'], ['#EAD3B4', '#000000'], ['#F2C57D', '#000000'], ['#7A1626', '#F7EBDD'], ['#33201A', '#FAF3E7']]) {

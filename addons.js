@@ -3694,7 +3694,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.43';
+  const VER = '6.9.44';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3815,7 +3815,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.43: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
+/* --- v6.9.44: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function todayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3861,7 +3861,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.43: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
+/* --- v6.9.44: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -4043,11 +4043,11 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs();
     const card = document.createElement('div');
     card.className = 'card'; card.id = 'galaxySettingsCard';
-    card.innerHTML = '<h3>🪐 دایره‌های منظومه ستاره</h3>'
-      + '<label>سبک و رنگ دایره‌ها</label><select id="galaxyStyleSel">'
+    card.innerHTML = '<h3>⭐ ستاره‌های منظومه ستاره</h3>'
+      + '<label>سبک و رنگ ستاره‌ها</label><select id="galaxyStyleSel">'
       + '<option value="ruby">زرشکی و طلایی (اصلی)</option><option value="gold">طلایی گرم</option>'
       + '<option value="cream">کرم روشن</option><option value="night">شب پرستاره</option></select>'
-      + '<label>اندازه دایره‌ها</label><select id="galaxySizeSel">'
+      + '<label>اندازه ستاره‌ها</label><select id="galaxySizeSel">'
       + '<option value="s">کوچک</option><option value="m">متوسط</option><option value="l">بزرگ</option></select>'
       + '<label><input type="checkbox" id="galaxySpinChk"> چرخش و حرکت آرام منظومه</label>'
       + '<div style="font-size:11px;margin-top:4px">انتخابت روی همین دستگاه ذخیره و همان لحظه اعمال می‌شود.</div>';
@@ -4068,7 +4068,7 @@ window.unitToCartons_ = unitToCartons_;
       c.setAttribute('aria-label', 'ستاره');
       nav.appendChild(c);
     }
-    c.innerHTML = '<span class="gc-in"><span class="gc-star">★</span><span class="gc-t">ستاره</span></span>';
+    c.innerHTML = '<span class="gc-in"><span class="gc-t">ستاره</span></span>';
     c.classList.toggle('is-urgent', s.loads > 0 || s.lows > 0);
   }
   function refreshHomeLuxury() {
@@ -4160,7 +4160,7 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 
-/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.43) --- */
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.44) --- */
 (function () {
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -4287,4 +4287,4 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.43: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
+/* --- v6.9.44: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */

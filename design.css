@@ -1,5 +1,5 @@
 /* ==========================================================================
-   انبار ستاره — v6.9.43 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
+   انبار ستاره — v6.9.44 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
    یک لایهٔ مستقل روی styles.css. @layer باعث می‌شود این فایل
    بر لایه‌های قدیمی (همهٔها و ۵ برابر کردن specificity) غلبه کند،
    بدون اینکه دستی با آن‌ها بجنگیم. چاپ دست‌نخورده می‌ماند (فقط @media screen).
@@ -318,7 +318,7 @@ html body .app-footer, html body .footer { background:transparent !important; co
 }/* @layer ds */ 
 
 /* ==========================================================================
-   v6.9.43 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
+   v6.9.44 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
    منوی سه‌خط. فقط ظاهر؛ منطق و داده دست‌نخورده.
    ========================================================================== */
 @layer ds {
@@ -1437,7 +1437,7 @@ html body .app-footer #appVersionLabel {
 .brand-splash .bs-line { background:linear-gradient(90deg, transparent, #E3C88F, transparent) !important; }
 }}
 
-/* ===== v6.9.43: ترکیب نهایی — لوگو و تیتر چپ، کارت سه‌بعدی، بدون فضای خالی ===== */
+/* ===== v6.9.44: ترکیب نهایی — لوگو و تیتر چپ، کارت سه‌بعدی، بدون فضای خالی ===== */
 @layer ds { @media screen {
 html body .hero-eye { display:none !important;}
 html body:not(.not-home) .home-hero { padding:150px 16px 0 16px !important; text-align:left !important;}
@@ -1467,7 +1467,7 @@ html body:not(.not-home) .logo-area { position:static !important; width:auto !im
 html body:not(.not-home) .header-inner { justify-content:flex-start !important; position:relative !important;}
 }}
 
-/* ===== v6.9.43: صفحه‌های داخلی — قاب طلایی، فیلد خوانا، دکمه‌ی طلایی، لیست‌های شیشه‌ای ===== */
+/* ===== v6.9.44: صفحه‌های داخلی — قاب طلایی، فیلد خوانا، دکمه‌ی طلایی، لیست‌های شیشه‌ای ===== */
 @layer ds { @media screen {
 html body:not(.not-home) .tab-content.active > .card,
 html body.not-home .tab-content.active > .card {
@@ -1497,7 +1497,7 @@ html body.not-home .wb-chip { color:#EFE6D2 !important; border-color:rgba(227,20
 html body.not-home .card h4, html body.not-home .card strong { color:#F3E3B8 !important;}
 }}
 
-/* ===== v6.9.43 ===== */
+/* ===== v6.9.44 ===== */
 @layer ds { @media screen {
 /* ورود پلکانی لوح‌ها: از عمق جلو می‌آیند */
 @keyframes lvRise { from { opacity:0; transform:perspective(900px) translateZ(-140px) translateY(24px) rotateX(10deg);} to { opacity:1; transform:none;} }
@@ -1515,7 +1515,7 @@ html body .app-footer:hover, html body .app-footer:active { opacity:1 !important
 html body .app-footer .fbrand { font-size:11px !important; letter-spacing:.04em !important;}
 }}
 
-/* ===== v6.9.43: اسکلت لودینگ جدول موجودی ===== */
+/* ===== v6.9.44: اسکلت لودینگ جدول موجودی ===== */
 @layer ds { @media screen {
 html body .sk-host { position:relative !important;}
 html body .sk-host::after { content:""; position:absolute; inset:0; border-radius:14px; pointer-events:none; z-index:2;
@@ -1525,7 +1525,7 @@ html body .sk-host table { opacity:.45 !important; min-height:120px !important;}
 @media (prefers-reduced-motion: reduce) { html body .sk-host::after { animation:none !important;} }
 }}
 
-/* ===== v6.9.43: اقتدار صفحه‌ی اصلی — سردر طلایی، بافت ظریف، صفحه‌ی خلوت، قاب برنجی ===== */
+/* ===== v6.9.44: اقتدار صفحه‌ی اصلی — سردر طلایی، بافت ظریف، صفحه‌ی خلوت، قاب برنجی ===== */
 @layer ds { @media screen {
 /* ۱) تیتر مثل سردر ساختمان */
 html body:not(.not-home) .home-hero .hero-lat { font-size:30px !important; letter-spacing:.2em !important; font-weight:800 !important; text-transform:uppercase !important; color:#E3C88F !important; line-height:1.1 !important;}
@@ -1542,7 +1542,7 @@ html body:not(.not-home) nav.nh .nh-grid > *.is-front { border:2px solid #A8824A
 html body:not(.not-home) nav.nh .nh-grid > *.is-front::before { border-color:rgba(214,178,110,.55) !important;}
 }}
 
-/* ===== v6.9.43: بافت چرم پررنگ‌تر و لوکس‌تر ===== */
+/* ===== v6.9.44: بافت چرم پررنگ‌تر و لوکس‌تر ===== */
 @layer ds { @media screen {
 html body:not(.not-home)::before { opacity:.34 !important; mix-blend-mode:normal !important;
   background-image:
@@ -1855,7 +1855,7 @@ html body:not(.not-home) nav.nh .nh-grid > *.is-front .nh-badge {
 }}
 
 
-/* ===== v6.9.43: پارالکس پس‌زمینه صفحه اول ===== */
+/* ===== v6.9.44: پارالکس پس‌زمینه صفحه اول ===== */
 @layer ds { @media screen {
 html body {
   --px-x: 0;
@@ -1957,7 +1957,7 @@ html body:not(.not-home)::before {
 }}
 
 
-/* ===== v6.9.43: انیمیشن‌های پیشرفته CSS ===== */
+/* ===== v6.9.44: انیمیشن‌های پیشرفته CSS ===== */
 @layer ds { @media screen {
 /* --- حرکت‌های پایه --- */
 @keyframes fxFadeUp {
@@ -2179,7 +2179,7 @@ html body .sk-host::after {
 }
 }}
 
-/* ===== v6.9.43: کارایی صفحه‌ی اول + خوانایی فرم‌ها ===== */
+/* ===== v6.9.44: کارایی صفحه‌ی اول + خوانایی فرم‌ها ===== */
 @layer ds { @media screen {
 html body:not(.not-home) nav.nh .nh-grid > * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; will-change:transform; contain:layout paint;}
 html body:not(.not-home) nav.nh .nh-grid > *.is-front { box-shadow:0 22px 40px rgba(0,0,0,.45), 0 0 26px rgba(227,200,143,.16) !important;}
@@ -2195,7 +2195,7 @@ html body .sheet-panel .btn-primary, html body .modal .btn-primary { background:
 
 html body input::placeholder, html body textarea::placeholder, html body.theme-dark input::placeholder, html body.theme-dark textarea::placeholder, html body.not-home input::placeholder, html body.not-home textarea::placeholder { color:#F3E3B8 !important; opacity:.85 !important;}
 
-/* ===== v6.9.43: تب ورودی کالا — کارت تیره، برچسب‌های خوانا ===== */
+/* ===== v6.9.44: تب ورودی کالا — کارت تیره، برچسب‌های خوانا ===== */
 @layer ds { @media screen {
 html body #tab-incoming > .card, html body #tab-incoming .card {
   background:linear-gradient(165deg,rgba(74,22,30,.92),rgba(42,12,18,.94)) !important; border:1px solid rgba(227,200,143,.45) !important; color:#FFF8EC !important;}
@@ -2209,7 +2209,7 @@ html body #tab-incoming .btn-outline { background:rgba(20,6,10,.5) !important; c
 html body #tab-incoming .btn-primary { background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; color:#2a0a0e !important; border:0 !important;}
 }}
 
-/* ===== v6.9.43 (ادامه): جعبه‌های روشن با استایل inline — تیره و خوانا ===== */
+/* ===== v6.9.44 (ادامه): جعبه‌های روشن با استایل inline — تیره و خوانا ===== */
 @layer ds { @media screen {
 html body [style*="background:#fff"], html body [style*="background: #fff"], html body [style*="background:#fbf6ea"], html body [style*="background:#fffbeb"], html body [style*="background:#f8fafc"], html body [style*="background:#f9fafb"] {
   background:rgba(20,6,10,.55) !important; color:#FFF8EC !important;}
@@ -2224,14 +2224,14 @@ html body #tab-incoming [class*="item-row"] label, html body #tab-incoming [clas
 html body #tab-incoming [class*="item-row"] input, html body #tab-incoming [class*="item-row"] select { background:rgba(20,6,10,.7) !important; color:#FFF8EC !important; border:1px solid rgba(227,200,143,.4) !important;}
 }}
 
-/* ===== v6.9.43: ورود دستی شماره‌ی حواله (داخل چرخ) ===== */
+/* ===== v6.9.44: ورود دستی شماره‌ی حواله (داخل چرخ) ===== */
 @layer ds { @media screen {
 html body .pk-manual { margin:10px 0 2px !important; text-align:right;}
 html body .pk-manual label { display:block; color:#EFE6D2 !important; font-size:12px !important; font-weight:700 !important; margin-bottom:6px !important;}
 html body .pk-manual input { width:100% !important; min-height:46px !important; border-radius:14px !important; background:rgba(20,6,10,.7) !important; color:#FFF8EC !important; border:1px solid rgba(227,200,143,.45) !important; padding:0 14px !important; font-size:16px !important; text-align:center !important; direction:ltr !important;}
 }}
 
-/* ===== v6.9.43: تم روز — مشکی لوکس (طلایی روی مشکی) ===== */
+/* ===== v6.9.44: تم روز — مشکی لوکس (طلایی روی مشکی) ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark), html body:not(.theme-dark):not(.not-home), html body:not(.theme-dark).not-home {
   background:radial-gradient(120% 60% at 50% 0%, rgba(227,200,143,.10), transparent 60%), linear-gradient(180deg,#050405 0%,#0c0709 45%,#14090c 100%) fixed !important; background-color:#070506 !important; color:#F3E6CC !important;}
@@ -2265,14 +2265,14 @@ html body:not(.theme-dark) tbody tr { background:rgba(255,255,255,.03) !importan
 html body:not(.theme-dark) .pk-box { background:linear-gradient(180deg,#0f090b,#050405) !important; border-color:rgba(227,200,143,.4) !important;}
 }}
 
-/* ===== v6.9.43: صفحه‌ی شروع (اسپلش) با رنگ عنابی برنامه، بدون زمینه‌ی مشکی ===== */
+/* ===== v6.9.44: صفحه‌ی شروع (اسپلش) با رنگ عنابی برنامه، بدون زمینه‌ی مشکی ===== */
 @layer ds { @media screen {
 html body .brand-splash, html body .brand-splash.hide { background:radial-gradient(80% 55% at 50% 40%, #7a2a38 0%, #4a1822 45%, #2A0C12 100%) !important; background-color:#2A0C12 !important;}
 html body .brand-splash .bs-logo, html body .brand-splash .bs-logo img { background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important; filter:drop-shadow(0 6px 22px rgba(227,200,143,.35)) !important;}
 }}
 html body .brand-splash .bs-logo::after { display:none !important; animation:none !important;}
 
-/* ===== v6.9.43: تم روز مشکی در همه‌ی صفحه‌ها (اولویت بالا) ===== */
+/* ===== v6.9.44: تم روز مشکی در همه‌ی صفحه‌ها (اولویت بالا) ===== */
 @layer ds { @media screen {
 html html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x), html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.not-home):not(.xx-x) {
   background:radial-gradient(120% 60% at 50% 0%, rgba(227,200,143,.08), transparent 60%), linear-gradient(180deg,#050405 0%,#0c0709 50%,#120a0d 100%) fixed !important; background-color:#070506 !important;}
@@ -2283,7 +2283,7 @@ html body:not(.theme-dark) [style*="background:#fff"], html body:not(.theme-dark
 html body:not(.theme-dark) .app-footer { background:rgba(0,0,0,.6) !important;}
 }}
 
-/* ===== v6.9.43 (ادامه): کارت‌ها و تیترهای تنظیمات در تم روز مشکی ===== */
+/* ===== v6.9.44 (ادامه): کارت‌ها و تیترهای تنظیمات در تم روز مشکی ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark) .tab-content .card, html body:not(.theme-dark) .tab-content.active > .card, html body:not(.theme-dark).not-home .tab-content.active > .card, html body:not(.theme-dark).not-home .tab-content .card {
   background:linear-gradient(165deg,rgba(28,18,20,.96),rgba(12,8,10,.96)) !important; border:1px solid rgba(227,200,143,.42) !important; color:#F3E6CC !important; box-shadow:0 16px 36px rgba(0,0,0,.6) !important;}
@@ -2297,7 +2297,7 @@ html body:not(.theme-dark) #tab-settings .card label, html body:not(.theme-dark)
 html body:not(.theme-dark) .tab-content .card h3 { color:#E3C88F !important; -webkit-text-fill-color:#E3C88F !important;}
 }}
 
-/* ===== v6.9.43: تم روز مشکی — صفحه‌های داخلی (اولویت خیلی بالا) ===== */
+/* ===== v6.9.44: تم روز مشکی — صفحه‌های داخلی (اولویت خیلی بالا) ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x).not-home, html body:not(.theme-dark):not(.lux-x):not(.zz-x).not-home:not(.yy-x) {
   background:radial-gradient(120% 60% at 50% 0%, rgba(227,200,143,.08), transparent 60%), linear-gradient(180deg,#050405 0%,#0c0709 50%,#120a0d 100%) fixed !important; background-color:#070506 !important;}
@@ -2309,7 +2309,7 @@ html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x) .tab-content:not(.z
 html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x) .tab-content:not(.zz1) .card:not(.zz2) .btn-outline { background:rgba(255,255,255,.03) !important; color:#E3C88F !important; border:1px solid rgba(227,200,143,.5) !important;}
 }}
 
-/* ===== v6.9.43: تم روز بدون هیچ عنابی ===== */
+/* ===== v6.9.44: تم روز بدون هیچ عنابی ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark) .wb-unit-chip.active, html body:not(.theme-dark) .wb-unit-chip.on { background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; color:#100708 !important; border-color:transparent !important;}
 html body:not(.theme-dark) .wb-unit-chip { background:rgba(255,255,255,.03) !important; color:#E8DCC0 !important; border:1px solid rgba(227,200,143,.4) !important;}
@@ -2324,7 +2324,7 @@ html body:not(.theme-dark) .fab, html body:not(.theme-dark) [class*="fab"], html
 html body:not(.theme-dark) .uni-search-wrap, html body:not(.theme-dark) .search-wrap, html body:not(.theme-dark) .tab-content > div[style*="background"] { background:#0c0709 !important;}
 }}
 
-/* ===== v6.9.43: تم روز — مشکی براق و لوکس (سیاه خالص + برق طلایی) ===== */
+/* ===== v6.9.44: تم روز — مشکی براق و لوکس (سیاه خالص + برق طلایی) ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark), html body:not(.theme-dark).not-home, html body:not(.theme-dark):not(.not-home) {
   background:#000 !important; background-color:#000 !important; background-image:linear-gradient(180deg,#000 0%,#000 100%) !important;}
@@ -2355,7 +2355,7 @@ html body:not(.theme-dark) .home-hero, html body:not(.theme-dark) .hold-lat { ba
 html html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x):not(.ww-x):not(.vv-x), html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x):not(.ww-x) { background:#000 !important; background-image:none !important; background-color:#000 !important;}
 }}
 
-/* ===== v6.9.43: حواله ورودی و موجودی در تم روز — بدون عنابی ===== */
+/* ===== v6.9.44: حواله ورودی و موجودی در تم روز — بدون عنابی ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark) #tab-incoming > .card, html body:not(.theme-dark) #tab-incoming .card, html body:not(.theme-dark) #tab-incoming [class*="item-row"], html body:not(.theme-dark) #tab-incoming [class*="incoming-item"], html body:not(.theme-dark).not-home #tab-incoming > .card {
   background:linear-gradient(175deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 28%),linear-gradient(180deg,#0a0a0a,#000) !important; border:1px solid rgba(227,200,143,.5) !important; color:#F3E6CC !important;}
@@ -2392,7 +2392,7 @@ html body:not(.theme-dark) [style*="#a52e36"], html body:not(.theme-dark) [style
 body.theme-dark .wh-viewport{background:#1c1214}
 
 /* ==========================================================================
-   v6.9.43 — رنگ و لعاب موبو: کرمی گرم، زرشکی عمیق، طلایی مات، فیروزه‌ای ملایم
+   v6.9.44 — رنگ و لعاب موبو: کرمی گرم، زرشکی عمیق، طلایی مات، فیروزه‌ای ملایم
    لایهٔ نهایی و بدون @layer تا بر تم‌های قدیمی غلبه کند؛ فقط صفحه، چاپ دست‌نخورده.
    رنگ‌های سفارشی کاربر از متغیرهای --card-bg/--nav-bg/--sec-head-bg خوانده می‌شوند.
    ========================================================================== */
@@ -2624,7 +2624,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
 }
 
 /* ==========================================================================
-   v6.9.43 — کارت‌های لوکس صفحه اول به سلیقه MOBO
+   v6.9.44 — کارت‌های لوکس صفحه اول به سلیقه MOBO
    گرادیان عمیق هم‌خانواده برای هر بخش، بافت ظریف کاشی/ستاره، آیکون در
    قاب شیشه‌ای طلایی و عمق نرم؛ هماهنگ با کرمی/زرشکی/طلایی و حالت تیره.
    فقط صفحه؛ چیدمان، کارکرد و اندازه لمس کارت‌ها حفظ شده است.
@@ -2754,7 +2754,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
   }
 }
 
-/* v6.9.43: خوانایی رنگ‌ها — طلایی روشن روی کرمی کنتراست کمی داشت (۲٫۸۵)؛
+/* v6.9.44: خوانایی رنگ‌ها — طلایی روشن روی کرمی کنتراست کمی داشت (۲٫۸۵)؛
    متن طلایی/هشدار تیره‌تر شد، placeholder خوانا شد، عنوان کارت‌ها زرشکی
    یکدست شد. فقط صفحه نمایش؛ چاپ و رسید دست نخورده‌اند. */
 @media screen {
@@ -2784,7 +2784,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
 }
 
 /* ==========================================================================
-   v6.9.43 — کهکشان لوزی‌های ستاره + خوانایی کامل تم شب
+   v6.9.44 — کهکشان لوزی‌های ستاره + خوانایی کامل تم شب
    پارسا: «تم شب مشکی روی قرمز خوانا نیست» و ظاهر شبیه امین ولی باحال‌تر
    با رنگ‌های متفاوت. صفحه اول: لوزی مرکزی ستاره با خلاصه امروز و شش
    لوزی بخش‌ها با عدد زنده؛ زرشکی عمیق/طلایی مات/کرم گرم/برق ستاره‌ای
@@ -3108,7 +3108,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
   }
 }
 
-/* v6.9.43 اصلاح پارسا: «ستاره، ستاره باشد» — منظومه شمسی، نه لوزی.
+/* v6.9.44 اصلاح پارسا: «ستاره، ستاره باشد» — منظومه شمسی، نه لوزی.
    خورشید مرکزی دایره‌ای ستاره با خلاصه امروز و سیاره‌های دایره‌ای
    بخش‌ها روی مدارها، با عدد زنده و درخشش کار فوری. */
 @media screen {
@@ -3156,7 +3156,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
   html body.galaxy-home .gc-star { color:#FFF7E6 !important; text-shadow:0 0 16px rgba(255,247,230,.95) !important; }
 }
 
-/* v6.9.43 منظومه ستاره: مرکز خورشید طلایی با ستاره زرشکی و نام ستاره،
+/* v6.9.44 منظومه ستاره: مرکز خورشید طلایی با ستاره زرشکی و نام ستاره،
    بدون خلاصه/عدد؛ روی سیاره‌ها فقط نام قسمت. سبک/اندازه/چرخش از تنظیمات. */
 @media screen {
   html body.galaxy-home .galaxy-center .gc-star {
@@ -3218,7 +3218,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
   }
 }
 
-/* v6.9.43 — ماه گوشه بالا + آسمان مشکی براق پرستاره در تم شب.
+/* v6.9.44 — ماه گوشه بالا + آسمان مشکی براق پرستاره در تم شب.
    پارسا: تعویض شب/روز به شکل ماه در گوشه بالا، زمینه کاملاً مشکی
    براق و ستاره‌های کوچک و کمی بزرگ‌ترِ چشمک‌زن در پس‌زمینه. */
 @media screen {
@@ -3291,5 +3291,189 @@ body.theme-dark .wh-viewport{background:#1c1214}
     html body.theme-dark::before,
     html body.theme-dark::after { animation:none !important; opacity:.75 !important; }
     html body .theme-toggle { transition:none !important; }
+  }
+}
+
+/* ==========================================================================
+   v6.9.44 — اصلاح پارسا: کارت‌ها خودِ ستاره‌اند، وسط خورشید است.
+   «قرار شد کارت‌ها بشه شکل ستاره و وسط خورشید باشه و تم شب ماه و بقیه
+   پس‌زمینه ستاره‌های کوچولو پخش بشن.» کارت هر بخش ستاره پنج‌پر واضح
+   (clip-path) دور خورشید مرکزی است و فقط نام قسمت وسط ستاره می‌آید؛
+   ماه گوشه بالا برای شب/روز می‌ماند و بزرگ‌تر و واضح‌تر شد؛ شب مشکی
+   براق با ستاره‌های کوچولوی پخش در کل صفحه و چشمک آرام، روز هم
+   ستاره‌های ملایم طلایی/زرشکی روی کرم دارد. فقط صفحه؛ چاپ دست نخورده.
+   ========================================================================== */
+@media screen {
+  /* ---------- کارت‌ها: ستاره پنج‌پر واقعی، نه دایره/سیاره ---------- */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh {
+    height:min(600px, 140vw) !important; min-height:540px !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-row {
+    width:130px !important; height:130px !important; padding:0 !important;
+    border:none !important; border-radius:0 !important;
+    clip-path:polygon(50% 0%, 61.8% 34.5%, 98% 35.5%, 68.5% 57.5%, 79.5% 91%,
+      50% 70.5%, 20.5% 91%, 31.5% 57.5%, 2% 35.5%, 38.2% 34.5%) !important;
+    background:
+      radial-gradient(circle at 50% 46%, rgba(255,247,230,.34), transparent 46%),
+      linear-gradient(165deg, var(--lux-a) 0%, var(--lux-b) 100%) !important;
+    box-shadow:none !important;
+    filter:drop-shadow(0 10px 16px rgba(44,8,12,.42)) drop-shadow(0 0 10px rgba(242,197,125,.45)) !important;
+  }
+  /* تزئین‌های قدیمی کارت (زبانه/برق مستطیلی) داخل ستاره دیده نشوند */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::before,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-row::before,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-row::after {
+    display:none !important; content:none !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="out"] {
+    top:0 !important; width:124px !important; height:124px !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-row {
+    bottom:0 !important; width:124px !important; height:124px !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="load"],
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="in"] { top:104px !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="stock"],
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="list"] { bottom:104px !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="load"],
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="stock"] { right:1.5% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="in"],
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="list"] { left:1.5% !important; }
+  /* فقط نام قسمت، وسط ستاره و خوانا */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-t {
+    max-width:64% !important; padding:0 !important; margin-top:10% !important;
+    font-size:14.5px !important; font-weight:900 !important; line-height:1.45 !important;
+    text-align:center !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > *:focus-visible {
+    outline:none !important;
+    filter:drop-shadow(0 0 4px #FFF7E6) drop-shadow(0 0 18px rgba(242,197,125,.95)) !important;
+  }
+  /* کار فوری: درخشش طلایی دور خود ستاره */
+  @keyframes starUrgent {
+    0%, 100% { filter:drop-shadow(0 10px 16px rgba(44,8,12,.42)) drop-shadow(0 0 8px rgba(242,197,125,.5)); }
+    50% { filter:drop-shadow(0 10px 16px rgba(44,8,12,.42)) drop-shadow(0 0 24px rgba(242,197,125,1)); }
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > *.is-urgent {
+    animation:galaxyIn .55s ease both, starUrgent 2.2s ease-in-out .6s infinite !important;
+  }
+  /* اندازه‌های تنظیمات برای ستاره‌ها */
+  html body.galaxy-home.galaxy-size-s nav.nh .nh-tile,
+  html body.galaxy-home.galaxy-size-s nav.nh .nh-row { width:110px !important; height:110px !important; }
+  html body.galaxy-home.galaxy-size-s .galaxy-center { width:130px !important; height:130px !important; }
+  html body.galaxy-home.galaxy-size-l nav.nh .nh-tile,
+  html body.galaxy-home.galaxy-size-l nav.nh .nh-row { width:148px !important; height:148px !important; }
+  html body.galaxy-home.galaxy-size-l .galaxy-center { width:168px !important; height:168px !important; }
+  @media (max-width:380px) {
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh { min-height:500px !important; }
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile,
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-row {
+      width:114px !important; height:114px !important;
+    }
+    html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center {
+      width:134px !important; height:134px !important;
+    }
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-t { font-size:13.5px !important; }
+  }
+
+  /* ---------- وسط: خورشید طلایی با پرتو و فقط نام «ستاره» ---------- */
+  html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center {
+    width:152px !important; height:152px !important; border-radius:50% !important;
+    background:radial-gradient(circle at 38% 30%, #FFE9B8 0%, #F2C57D 34%, #D99A3D 62%, #A85B1E 100%) !important;
+    border:2px solid rgba(255,247,230,.95) !important;
+    box-shadow:inset -16px -20px 34px rgba(122,58,10,.45), inset 10px 12px 26px rgba(255,255,255,.5),
+      0 0 0 10px rgba(242,197,125,.14), 0 0 64px rgba(242,197,125,.65),
+      0 22px 44px rgba(44,8,12,.45) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center::before {
+    content:"" !important; position:absolute !important; inset:-36px !important;
+    border-radius:50% !important; pointer-events:none !important; z-index:-1 !important;
+    background:repeating-conic-gradient(from 0deg,
+      rgba(242,197,125,.55) 0deg 5deg, transparent 5deg 18deg) !important;
+    -webkit-mask-image:radial-gradient(circle, transparent 56%, #000 63%, transparent 78%) !important;
+    mask-image:radial-gradient(circle, transparent 56%, #000 63%, transparent 78%) !important;
+  }
+  @keyframes sunRays { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+  html body.galaxy-home.galaxy-spin:not(.not-home):not(.inv-open) .galaxy-center::before {
+    animation:sunRays 70s linear infinite !important;
+  }
+  html body.galaxy-home .galaxy-center .gc-t {
+    color:#64101E !important; -webkit-text-fill-color:#64101E !important;
+    font-size:22px !important; font-weight:900 !important;
+    text-shadow:0 1px 6px rgba(255,247,230,.85) !important;
+  }
+
+  /* ---------- ماه گوشه بالا: بزرگ‌تر و واضح‌تر ---------- */
+  html body .header-inner { padding-inline-start:78px !important; }
+  html body .theme-toggle {
+    width:56px !important; height:56px !important; min-width:56px !important; min-height:56px !important;
+    top:calc(8px + env(safe-area-inset-top,0px)) !important; right:10px !important;
+  }
+  html body .theme-toggle svg { width:31px !important; height:31px !important; }
+  html body.theme-dark .theme-toggle {
+    border:2px solid rgba(242,197,125,.95) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 0 26px rgba(242,197,125,.55),
+      0 10px 24px rgba(0,0,0,.6) !important;
+  }
+  html body:not(.theme-dark) .theme-toggle {
+    border:2px solid rgba(201,166,94,.9) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 0 18px rgba(242,197,125,.45),
+      0 10px 24px rgba(92,18,16,.25) !important;
+  }
+
+  /* ---------- شب: ستاره‌های کوچولو پخش در کل صفحه، چشمک آرام ---------- */
+  html body.theme-dark::before {
+    background-image:
+      radial-gradient(circle, rgba(255,247,230,.95) 0 1px, transparent 1.6px),
+      radial-gradient(circle, rgba(242,197,125,.9) 0 1px, transparent 1.6px),
+      radial-gradient(circle, rgba(255,255,255,.85) 0 .8px, transparent 1.4px),
+      radial-gradient(circle, rgba(255,243,220,.75) 0 .7px, transparent 1.3px),
+      radial-gradient(circle, rgba(242,197,125,.7) 0 .7px, transparent 1.3px) !important;
+    background-size:149px 191px, 223px 167px, 113px 131px, 181px 149px, 97px 173px !important;
+    background-position:12px 34px, 71px 96px, 43px 8px, 129px 57px, 23px 141px !important;
+  }
+  html body.theme-dark::after {
+    background-image:
+      radial-gradient(circle, #FFF7E6 0 1.8px, rgba(242,197,125,.55) 2.6px, transparent 6px),
+      radial-gradient(circle, #FFFFFF 0 1.5px, rgba(255,247,230,.45) 2.2px, transparent 5px),
+      radial-gradient(circle, #FFE9B8 0 1.3px, rgba(242,197,125,.4) 2px, transparent 5px) !important;
+    background-size:311px 359px, 419px 293px, 257px 331px !important;
+    background-position:96px 58px, 211px 143px, 37px 227px !important;
+  }
+
+  /* ---------- روز: ستاره‌های ملایم طلایی/زرشکی روی کرم، خوانا ---------- */
+  html body:not(.theme-dark)::before,
+  html body:not(.theme-dark)::after {
+    content:"" !important; display:block !important; position:fixed !important;
+    inset:0 !important; z-index:-1 !important; pointer-events:none !important;
+    background-repeat:repeat !important; mix-blend-mode:normal !important;
+  }
+  html body:not(.theme-dark)::before {
+    background-image:
+      radial-gradient(circle, rgba(201,166,94,.55) 0 1px, transparent 1.7px),
+      radial-gradient(circle, rgba(143,29,44,.34) 0 .9px, transparent 1.6px),
+      radial-gradient(circle, rgba(201,166,94,.4) 0 .8px, transparent 1.5px) !important;
+    background-size:167px 197px, 239px 173px, 127px 151px !important;
+    background-position:18px 42px, 83px 104px, 51px 14px !important;
+    opacity:.8 !important;
+    animation:setarehTwinkle 5.5s ease-in-out infinite alternate !important;
+  }
+  html body:not(.theme-dark)::after {
+    background-image:
+      radial-gradient(circle, rgba(201,166,94,.65) 0 1.6px, rgba(242,197,125,.3) 2.4px, transparent 5.5px),
+      radial-gradient(circle, rgba(143,29,44,.4) 0 1.3px, rgba(201,166,94,.22) 2px, transparent 5px) !important;
+    background-size:347px 383px, 443px 307px !important;
+    background-position:104px 66px, 219px 151px !important;
+    opacity:.75 !important;
+    animation:setarehTwinkle 6.5s ease-in-out 1.2s infinite alternate !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html body.galaxy-home .galaxy-center::before,
+    html body:not(.theme-dark)::before,
+    html body:not(.theme-dark)::after { animation:none !important; }
+    html body.galaxy-home nav.nh .nh-grid > *.is-urgent { animation:none !important; }
   }
 }
