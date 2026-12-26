@@ -1,8 +1,8 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.38';
+const APP_VERSION = '6.9.39';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
-  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۴ دی ۱۴۰۵';
+  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
 })();
     // ==================== STATE & STORAGE ====================
         async function ensureHeavyLibs() {

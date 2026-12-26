@@ -13,6 +13,9 @@ const MAX_HISTORY_CHARS = 1000;
 const MAX_CONTEXT_CHARS = 6000;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT = 30;
+const TTS_RATE_LIMIT = 120;
+const MAX_TTS_CHARS = 600;
+const MAX_TTS_AUDIO_BYTES = 2 * 1024 * 1024;
 const buckets = new Map();
 
 function send(res, status, body) {
@@ -42,12 +45,18 @@ function config(env) {
     aiModel: cleanText(source.MOBO_AI_MODEL, 120),
     aiBaseUrl: cleanText(source.MOBO_AI_BASE_URL || 'https://api.openai.com/v1', 300).replace(/\/+$/, ''),
     supabaseUrl: cleanText(source.MOBO_SUPABASE_URL, 300).replace(/\/+$/, ''),
-    supabaseAnonKey: cleanText(source.MOBO_SUPABASE_ANON_KEY, 1000)
+    supabaseAnonKey: cleanText(source.MOBO_SUPABASE_ANON_KEY, 1000),
+    ttsModel: cleanText(source.MOBO_TTS_MODEL || 'gpt-4o-mini-tts', 120),
+    ttsVoice: cleanText(source.MOBO_TTS_VOICE || 'coral', 60)
   };
 }
 
 function isConfigured(cfg) {
   return Boolean(cfg.aiKey && cfg.aiModel && cfg.supabaseUrl && cfg.supabaseAnonKey);
+}
+
+function isTtsConfigured(cfg) {
+  return Boolean(cfg.aiKey && cfg.ttsModel && cfg.supabaseUrl && cfg.supabaseAnonKey);
 }
 
 function validHttpsUrl(value) {
@@ -59,10 +68,10 @@ function validHttpsUrl(value) {
   }
 }
 
-function rateLimited(key, now) {
+function rateLimited(key, now, limit) {
   const at = now || Date.now();
   const recent = (buckets.get(key) || []).filter((time) => at - time < RATE_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT) {
+  if (recent.length >= (limit || RATE_LIMIT)) {
     buckets.set(key, recent);
     return true;
   }
@@ -154,6 +163,20 @@ function providerBody(model, messages) {
   };
 }
 
+function ttsBody(cfg, text) {
+  const body = {
+    model: cfg.ttsModel,
+    input: text,
+    voice: cfg.ttsVoice,
+    response_format: 'mp3'
+  };
+  // instructions فقط روی مدل‌های gpt-4o-mini-tts پشتیبانی می‌شود؛ tts-1 آن را رد می‌کند.
+  if (/^gpt-4o-mini-tts/.test(cfg.ttsModel)) {
+    body.instructions = 'Speak in Persian (Farsi) with a warm, friendly, cheerful tone, clear and natural, at a comfortable pace.';
+  }
+  return body;
+}
+
 async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -161,7 +184,7 @@ async function handler(req, res) {
   }
 
   const cfg = config();
-  if (!isConfigured(cfg) || !validHttpsUrl(cfg.aiBaseUrl) || !validHttpsUrl(cfg.supabaseUrl)) {
+  if (!isTtsConfigured(cfg) || !validHttpsUrl(cfg.aiBaseUrl) || !validHttpsUrl(cfg.supabaseUrl)) {
     return send(res, 503, {
       ok: false,
       code: 'ai_not_configured',
@@ -181,9 +204,24 @@ async function handler(req, res) {
   } catch (_) {
     return send(res, 400, { ok: false, code: 'bad_request', message: 'درخواست معتبر نیست.' });
   }
+  const kind = body.kind === 'tts' ? 'tts' : 'text';
   const message = cleanText(body.message, MAX_MESSAGE_CHARS);
-  if (!message) {
+  const ttsText = cleanText(String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' '), MAX_TTS_CHARS + 1);
+  if (kind === 'tts') {
+    if (!ttsText) {
+      return send(res, 400, { ok: false, code: 'empty_message', message: 'متن صدا خالی است.' });
+    }
+    if (ttsText.length > MAX_TTS_CHARS) {
+      return send(res, 400, { ok: false, code: 'tts_too_long', message: 'متن صدا بیش از حد طولانی است.' });
+    }
+  } else if (!message) {
     return send(res, 400, { ok: false, code: 'empty_message', message: 'پیام خالی است.' });
+  } else if (!cfg.aiModel) {
+    return send(res, 503, {
+      ok: false,
+      code: 'ai_not_configured',
+      message: 'حالت هوشمند هنوز روی سرور فعال نشده است.'
+    });
   }
 
   let user;
@@ -195,8 +233,37 @@ async function handler(req, res) {
   if (!user) {
     return send(res, 403, { ok: false, code: 'manager_required', message: 'حالت هوشمند فقط برای مدیر واردشده انبار ستاره فعال است.' });
   }
-  if (rateLimited('user:' + user.id)) {
-    return send(res, 429, { ok: false, code: 'rate_limited', message: 'تعداد پیام‌های هوشمند در این ساعت زیاد شده؛ کمی بعد دوباره تلاش کن.' });
+  if (rateLimited((kind === 'tts' ? 'tts:' : 'user:') + user.id, null, kind === 'tts' ? TTS_RATE_LIMIT : RATE_LIMIT)) {
+    return send(res, 429, { ok: false, code: 'rate_limited', message: 'تعداد درخواست‌ها در این ساعت زیاد شده؛ کمی بعد دوباره تلاش کن.' });
+  }
+
+  // ---- صدای فارسی سروری MOBO: آنلاین صدای قشنگ مقدم است؛ کلید فقط در env سرور ----
+  if (kind === 'tts') {
+    let ttsResponse;
+    try {
+      ttsResponse = await fetchWithTimeout(cfg.aiBaseUrl + '/audio/speech', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + cfg.aiKey
+        },
+        body: JSON.stringify(ttsBody(cfg, ttsText))
+      }, 25000);
+    } catch (_) {
+      return send(res, 502, { ok: false, code: 'tts_unavailable', message: 'صدای موبو الان ساخته نشد.' });
+    }
+    if (!ttsResponse.ok) {
+      return send(res, 502, { ok: false, code: 'tts_unavailable', message: 'صدای موبو الان ساخته نشد.' });
+    }
+    const audio = Buffer.from(await ttsResponse.arrayBuffer());
+    if (!audio.length || audio.length > MAX_TTS_AUDIO_BYTES) {
+      return send(res, 502, { ok: false, code: 'tts_unavailable', message: 'صدای موبو الان ساخته نشد.' });
+    }
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Length', String(audio.length));
+    return res.end(audio);
   }
 
   const context = sanitizeContext(body.context);
@@ -251,6 +318,9 @@ module.exports._test = {
   sanitizeHistory,
   sanitizeContext,
   providerBody,
+  ttsBody,
+  isTtsConfigured,
+  MAX_TTS_CHARS,
   rateLimited,
   buckets
 };

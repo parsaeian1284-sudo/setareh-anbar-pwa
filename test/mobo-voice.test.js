@@ -1,0 +1,170 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const moboChat = require('../api/mobo-chat.js');
+const moboJs = fs.readFileSync(path.join(ROOT, 'mobo.js'), 'utf8');
+const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+const OFFLINE_FILES = [
+  'vendor/spellophone/dist/browser.js',
+  'vendor/spellophone/dist/core-w4y-vCu9.js',
+  'vendor/spellophone/wasm/espeak-ng.js',
+  'vendor/spellophone/wasm/espeak-ng.wasm.b64.txt',
+  'vendor/spellophone/espeak-ng-data/manifest.json',
+  'vendor/spellophone/espeak-ng-data/core.bin.gz.b64.txt',
+  'vendor/spellophone/espeak-ng-data/fa_dict.gz.b64.txt',
+  'vendor/spellophone/espeak-ng-data/en_dict.gz.b64.txt'
+];
+
+test('صدای سروری MOBO مدل و صدای پیش‌فرض و instructions فارسی دارد', () => {
+  const cfg = moboChat._test.config({});
+  assert.strictEqual(cfg.ttsModel, 'gpt-4o-mini-tts');
+  assert.strictEqual(cfg.ttsVoice, 'coral');
+  const body = moboChat._test.ttsBody(cfg, 'سلام پارسا عزیزم');
+  assert.strictEqual(body.model, 'gpt-4o-mini-tts');
+  assert.strictEqual(body.input, 'سلام پارسا عزیزم');
+  assert.strictEqual(body.response_format, 'mp3');
+  assert.match(body.instructions, /Persian/);
+  // مدل قدیمی tts-1 پارامتر instructions را رد می‌کند؛ نباید فرستاده شود.
+  const legacy = moboChat._test.ttsBody({ ttsModel: 'tts-1', ttsVoice: 'nova' }, 'سلام');
+  assert.strictEqual('instructions' in legacy, false);
+});
+
+test('پنل MOBO دکمه صدا با برچسب روشن دارد و آنلاین سرور مقدم بر آفلاین است', () => {
+  assert.match(moboJs, /🔊 صدا روشن/);
+  assert.match(moboJs, /🔇 صدا خاموش/);
+  assert.match(moboJs, /kind: 'tts'/);
+  assert.match(moboJs, /navigator\.onLine === false\) speakOffline\(clean, seq\);\s*\n\s*else speakServer\(clean, seq\);/);
+  // سلام و همه جواب‌ها خوانده می‌شوند: پیام bot و پاسخ نهایی هر دو speak دارند.
+  assert.match(moboJs, /if \(who !== 'user' && !pending\) speak\(el\.textContent\);/);
+  assert.match(moboJs, /speak\(text\);\s*\n\s*return text;/);
+  // بستن پنل و خاموش کردن صدا پخش را قطع می‌کند.
+  assert.match(moboJs, /function closePanel\(\) \{\s*\n\s*stopSpeaking\(\);/);
+  assert.match(moboJs, /if \(!speakOn\) stopSpeaking\(\);/);
+});
+
+test('فایل‌های صدای آفلاین فارسی روی دیسک‌اند و سرویس‌ورکر پیش‌کششان می‌کند', () => {
+  for (const file of OFFLINE_FILES) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), file + ' روی دیسک نیست');
+    assert.ok(swJs.includes("'./" + file + "'"), file + ' در کش sw.js نیست');
+  }
+  // باینری‌ها base64 متنی‌اند (مسیر انتشار باینری قبول نمی‌کند) و باید سالم برگردند.
+  const wasm = Buffer.from(fs.readFileSync(path.join(ROOT, 'vendor/spellophone/wasm/espeak-ng.wasm.b64.txt'), 'utf8'), 'base64');
+  assert.deepStrictEqual([...wasm.subarray(0, 4)], [0, 97, 115, 109]); // \0asm
+  for (const gz of ['core.bin.gz', 'fa_dict.gz', 'en_dict.gz']) {
+    const bytes = Buffer.from(fs.readFileSync(path.join(ROOT, 'vendor/spellophone/espeak-ng-data/' + gz + '.b64.txt'), 'utf8'), 'base64');
+    assert.deepStrictEqual([...bytes.subarray(0, 2)], [0x1f, 0x8b], gz);
+  }
+  assert.match(moboJs, /espeak-ng\.wasm\.b64\.txt/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'vendor/spellophone/LICENSE')));
+  assert.match(moboJs, /vendor\/spellophone\/dist\/browser\.js/);
+  assert.match(moboJs, /fa\+f2/);
+});
+
+// ---- endpoint: احراز مدیر، سقف متن و برگشت صوت ----
+function mockRes() {
+  return {
+    statusCode: 0,
+    headers: {},
+    body: null,
+    setHeader(k, v) { this.headers[k] = v; },
+    end(b) { this.body = b; }
+  };
+}
+
+async function withTtsEnv(fetchImpl, fn) {
+  const keys = ['MOBO_AI_API_KEY', 'MOBO_AI_MODEL', 'MOBO_AI_BASE_URL', 'MOBO_SUPABASE_URL', 'MOBO_SUPABASE_ANON_KEY', 'MOBO_TTS_MODEL', 'MOBO_TTS_VOICE'];
+  const saved = {};
+  for (const k of keys) saved[k] = process.env[k];
+  process.env.MOBO_AI_API_KEY = 'test-key';
+  process.env.MOBO_AI_MODEL = 'gpt-6-luna';
+  delete process.env.MOBO_AI_BASE_URL;
+  process.env.MOBO_SUPABASE_URL = 'https://example.supabase.co';
+  process.env.MOBO_SUPABASE_ANON_KEY = 'anon';
+  delete process.env.MOBO_TTS_MODEL;
+  delete process.env.MOBO_TTS_VOICE;
+  const realFetch = global.fetch;
+  global.fetch = fetchImpl;
+  moboChat._test.buckets.clear();
+  try { await fn(); } finally {
+    global.fetch = realFetch;
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    moboChat._test.buckets.clear();
+  }
+}
+
+function authFetch(provider) {
+  return async (url, options) => {
+    const u = String(url);
+    if (u.includes('/auth/v1/user')) {
+      return { ok: true, json: async () => ({ id: 'manager-1' }) };
+    }
+    if (u.includes('/rest/v1/warehouse_memberships')) {
+      return { ok: true, json: async () => [{ role: 'manager' }] };
+    }
+    return provider(u, options);
+  };
+}
+
+test('endpoint صدا بدون ورود مدیر اجرا نمی‌شود', async () => {
+  await withTtsEnv(async () => { throw new Error('نباید صدا زده شود'); }, async () => {
+    const res = mockRes();
+    await moboChat({ method: 'POST', headers: {}, body: { kind: 'tts', text: 'سلام' } }, res);
+    assert.strictEqual(res.statusCode, 401);
+  });
+});
+
+test('endpoint صدا متن خالی و بیش از سقف را رد می‌کند', async () => {
+  await withTtsEnv(authFetch(async () => { throw new Error('نباید صدا زده شود'); }), async () => {
+    const empty = mockRes();
+    await moboChat({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { kind: 'tts', text: '  ' } }, empty);
+    assert.strictEqual(empty.statusCode, 400);
+    const long = mockRes();
+    await moboChat({
+      method: 'POST', headers: { authorization: 'Bearer t' },
+      body: { kind: 'tts', text: 'س'.repeat(moboChat._test.MAX_TTS_CHARS + 1) }
+    }, long);
+    assert.strictEqual(long.statusCode, 400);
+    assert.match(String(long.body), /tts_too_long/);
+  });
+});
+
+test('endpoint صدا برای مدیر صوت mp3 برمی‌گرداند و مدل درست را صدا می‌زند', async () => {
+  let providerUrl = '';
+  let providerBody = null;
+  await withTtsEnv(authFetch(async (url, options) => {
+    providerUrl = url;
+    providerBody = JSON.parse(options.body);
+    return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+  }), async () => {
+    const res = mockRes();
+    await moboChat({
+      method: 'POST', headers: { authorization: 'Bearer t' },
+      body: { kind: 'tts', text: 'سلام پارسا عزیزم، من اینجام.' }
+    }, res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(res.headers['Content-Type'], 'audio/mpeg');
+    assert.strictEqual(res.body.length, 3);
+    assert.match(providerUrl, /\/audio\/speech$/);
+    assert.strictEqual(providerBody.model, 'gpt-4o-mini-tts');
+    assert.strictEqual(providerBody.input, 'سلام پارسا عزیزم، من اینجام.');
+  });
+});
+
+test('endpoint صدا خطای ارائه‌دهنده را تمیز گزارش می‌کند تا کلاینت آفلاین شود', async () => {
+  await withTtsEnv(authFetch(async () => ({ ok: false, status: 500 })), async () => {
+    const res = mockRes();
+    await moboChat({
+      method: 'POST', headers: { authorization: 'Bearer t' },
+      body: { kind: 'tts', text: 'سلام' }
+    }, res);
+    assert.strictEqual(res.statusCode, 502);
+    assert.match(String(res.body), /tts_unavailable/);
+  });
+});

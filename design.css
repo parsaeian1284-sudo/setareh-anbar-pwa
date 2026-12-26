@@ -1,5 +1,5 @@
 /* ==========================================================================
-   انبار ستاره — v6.9.38 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
+   انبار ستاره — v6.9.39 · قرمز شیشه‌ای (بر پایهٔ زبان طراحی امین)
    یک لایهٔ مستقل روی styles.css. @layer باعث می‌شود این فایل
    بر لایه‌های قدیمی (همهٔها و ۵ برابر کردن specificity) غلبه کند،
    بدون اینکه دستی با آن‌ها بجنگیم. چاپ دست‌نخورده می‌ماند (فقط @media screen).
@@ -318,7 +318,7 @@ html body .app-footer, html body .footer { background:transparent !important; co
 }/* @layer ds */ 
 
 /* ==========================================================================
-   v6.9.38 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
+   v6.9.39 — قرمز شیشه‌ای ستاره: زمینهٔ قرمز گرادیانی، کارت‌ها و آیکن‌های شیشه‌ای،
    منوی سه‌خط. فقط ظاهر؛ منطق و داده دست‌نخورده.
    ========================================================================== */
 @layer ds {
@@ -1437,7 +1437,7 @@ html body .app-footer #appVersionLabel {
 .brand-splash .bs-line { background:linear-gradient(90deg, transparent, #E3C88F, transparent) !important; }
 }}
 
-/* ===== v6.9.38: ترکیب نهایی — لوگو و تیتر چپ، کارت سه‌بعدی، بدون فضای خالی ===== */
+/* ===== v6.9.39: ترکیب نهایی — لوگو و تیتر چپ، کارت سه‌بعدی، بدون فضای خالی ===== */
 @layer ds { @media screen {
 html body .hero-eye { display:none !important;}
 html body:not(.not-home) .home-hero { padding:150px 16px 0 16px !important; text-align:left !important;}
@@ -1467,7 +1467,7 @@ html body:not(.not-home) .logo-area { position:static !important; width:auto !im
 html body:not(.not-home) .header-inner { justify-content:flex-start !important; position:relative !important;}
 }}
 
-/* ===== v6.9.38: صفحه‌های داخلی — قاب طلایی، فیلد خوانا، دکمه‌ی طلایی، لیست‌های شیشه‌ای ===== */
+/* ===== v6.9.39: صفحه‌های داخلی — قاب طلایی، فیلد خوانا، دکمه‌ی طلایی، لیست‌های شیشه‌ای ===== */
 @layer ds { @media screen {
 html body:not(.not-home) .tab-content.active > .card,
 html body.not-home .tab-content.active > .card {
@@ -1497,7 +1497,7 @@ html body.not-home .wb-chip { color:#EFE6D2 !important; border-color:rgba(227,20
 html body.not-home .card h4, html body.not-home .card strong { color:#F3E3B8 !important;}
 }}
 
-/* ===== v6.9.38 ===== */
+/* ===== v6.9.39 ===== */
 @layer ds { @media screen {
 /* ورود پلکانی لوح‌ها: از عمق جلو می‌آیند */
 @keyframes lvRise { from { opacity:0; transform:perspective(900px) translateZ(-140px) translateY(24px) rotateX(10deg);} to { opacity:1; transform:none;} }
@@ -1515,7 +1515,7 @@ html body .app-footer:hover, html body .app-footer:active { opacity:1 !important
 html body .app-footer .fbrand { font-size:11px !important; letter-spacing:.04em !important;}
 }}
 
-/* ===== v6.9.38: اسکلت لودینگ جدول موجودی ===== */
+/* ===== v6.9.39: اسکلت لودینگ جدول موجودی ===== */
 @layer ds { @media screen {
 html body .sk-host { position:relative !important;}
 html body .sk-host::after { content:""; position:absolute; inset:0; border-radius:14px; pointer-events:none; z-index:2;
@@ -1525,7 +1525,7 @@ html body .sk-host table { opacity:.45 !important; min-height:120px !important;}
 @media (prefers-reduced-motion: reduce) { html body .sk-host::after { animation:none !important;} }
 }}
 
-/* ===== v6.9.38: اقتدار صفحه‌ی اصلی — سردر طلایی، بافت ظریف، صفحه‌ی خلوت، قاب برنجی ===== */
+/* ===== v6.9.39: اقتدار صفحه‌ی اصلی — سردر طلایی، بافت ظریف، صفحه‌ی خلوت، قاب برنجی ===== */
 @layer ds { @media screen {
 /* ۱) تیتر مثل سردر ساختمان */
 html body:not(.not-home) .home-hero .hero-lat { font-size:30px !important; letter-spacing:.2em !important; font-weight:800 !important; text-transform:uppercase !important; color:#E3C88F !important; line-height:1.1 !important;}
@@ -1542,7 +1542,7 @@ html body:not(.not-home) nav.nh .nh-grid > *.is-front { border:2px solid #A8824A
 html body:not(.not-home) nav.nh .nh-grid > *.is-front::before { border-color:rgba(214,178,110,.55) !important;}
 }}
 
-/* ===== v6.9.38: بافت چرم پررنگ‌تر و لوکس‌تر ===== */
+/* ===== v6.9.39: بافت چرم پررنگ‌تر و لوکس‌تر ===== */
 @layer ds { @media screen {
 html body:not(.not-home)::before { opacity:.34 !important; mix-blend-mode:normal !important;
   background-image:
@@ -1855,7 +1855,7 @@ html body:not(.not-home) nav.nh .nh-grid > *.is-front .nh-badge {
 }}
 
 
-/* ===== v6.9.38: پارالکس پس‌زمینه صفحه اول ===== */
+/* ===== v6.9.39: پارالکس پس‌زمینه صفحه اول ===== */
 @layer ds { @media screen {
 html body {
   --px-x: 0;
@@ -1957,7 +1957,7 @@ html body:not(.not-home)::before {
 }}
 
 
-/* ===== v6.9.38: انیمیشن‌های پیشرفته CSS ===== */
+/* ===== v6.9.39: انیمیشن‌های پیشرفته CSS ===== */
 @layer ds { @media screen {
 /* --- حرکت‌های پایه --- */
 @keyframes fxFadeUp {
@@ -2179,7 +2179,7 @@ html body .sk-host::after {
 }
 }}
 
-/* ===== v6.9.38: کارایی صفحه‌ی اول + خوانایی فرم‌ها ===== */
+/* ===== v6.9.39: کارایی صفحه‌ی اول + خوانایی فرم‌ها ===== */
 @layer ds { @media screen {
 html body:not(.not-home) nav.nh .nh-grid > * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; will-change:transform; contain:layout paint;}
 html body:not(.not-home) nav.nh .nh-grid > *.is-front { box-shadow:0 22px 40px rgba(0,0,0,.45), 0 0 26px rgba(227,200,143,.16) !important;}
@@ -2195,7 +2195,7 @@ html body .sheet-panel .btn-primary, html body .modal .btn-primary { background:
 
 html body input::placeholder, html body textarea::placeholder, html body.theme-dark input::placeholder, html body.theme-dark textarea::placeholder, html body.not-home input::placeholder, html body.not-home textarea::placeholder { color:#F3E3B8 !important; opacity:.85 !important;}
 
-/* ===== v6.9.38: تب ورودی کالا — کارت تیره، برچسب‌های خوانا ===== */
+/* ===== v6.9.39: تب ورودی کالا — کارت تیره، برچسب‌های خوانا ===== */
 @layer ds { @media screen {
 html body #tab-incoming > .card, html body #tab-incoming .card {
   background:linear-gradient(165deg,rgba(74,22,30,.92),rgba(42,12,18,.94)) !important; border:1px solid rgba(227,200,143,.45) !important; color:#FFF8EC !important;}
@@ -2209,7 +2209,7 @@ html body #tab-incoming .btn-outline { background:rgba(20,6,10,.5) !important; c
 html body #tab-incoming .btn-primary { background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; color:#2a0a0e !important; border:0 !important;}
 }}
 
-/* ===== v6.9.38 (ادامه): جعبه‌های روشن با استایل inline — تیره و خوانا ===== */
+/* ===== v6.9.39 (ادامه): جعبه‌های روشن با استایل inline — تیره و خوانا ===== */
 @layer ds { @media screen {
 html body [style*="background:#fff"], html body [style*="background: #fff"], html body [style*="background:#fbf6ea"], html body [style*="background:#fffbeb"], html body [style*="background:#f8fafc"], html body [style*="background:#f9fafb"] {
   background:rgba(20,6,10,.55) !important; color:#FFF8EC !important;}
@@ -2224,14 +2224,14 @@ html body #tab-incoming [class*="item-row"] label, html body #tab-incoming [clas
 html body #tab-incoming [class*="item-row"] input, html body #tab-incoming [class*="item-row"] select { background:rgba(20,6,10,.7) !important; color:#FFF8EC !important; border:1px solid rgba(227,200,143,.4) !important;}
 }}
 
-/* ===== v6.9.38: ورود دستی شماره‌ی حواله (داخل چرخ) ===== */
+/* ===== v6.9.39: ورود دستی شماره‌ی حواله (داخل چرخ) ===== */
 @layer ds { @media screen {
 html body .pk-manual { margin:10px 0 2px !important; text-align:right;}
 html body .pk-manual label { display:block; color:#EFE6D2 !important; font-size:12px !important; font-weight:700 !important; margin-bottom:6px !important;}
 html body .pk-manual input { width:100% !important; min-height:46px !important; border-radius:14px !important; background:rgba(20,6,10,.7) !important; color:#FFF8EC !important; border:1px solid rgba(227,200,143,.45) !important; padding:0 14px !important; font-size:16px !important; text-align:center !important; direction:ltr !important;}
 }}
 
-/* ===== v6.9.38: تم روز — مشکی لوکس (طلایی روی مشکی) ===== */
+/* ===== v6.9.39: تم روز — مشکی لوکس (طلایی روی مشکی) ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark), html body:not(.theme-dark):not(.not-home), html body:not(.theme-dark).not-home {
   background:radial-gradient(120% 60% at 50% 0%, rgba(227,200,143,.10), transparent 60%), linear-gradient(180deg,#050405 0%,#0c0709 45%,#14090c 100%) fixed !important; background-color:#070506 !important; color:#F3E6CC !important;}
@@ -2265,14 +2265,14 @@ html body:not(.theme-dark) tbody tr { background:rgba(255,255,255,.03) !importan
 html body:not(.theme-dark) .pk-box { background:linear-gradient(180deg,#0f090b,#050405) !important; border-color:rgba(227,200,143,.4) !important;}
 }}
 
-/* ===== v6.9.38: صفحه‌ی شروع (اسپلش) با رنگ عنابی برنامه، بدون زمینه‌ی مشکی ===== */
+/* ===== v6.9.39: صفحه‌ی شروع (اسپلش) با رنگ عنابی برنامه، بدون زمینه‌ی مشکی ===== */
 @layer ds { @media screen {
 html body .brand-splash, html body .brand-splash.hide { background:radial-gradient(80% 55% at 50% 40%, #7a2a38 0%, #4a1822 45%, #2A0C12 100%) !important; background-color:#2A0C12 !important;}
 html body .brand-splash .bs-logo, html body .brand-splash .bs-logo img { background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important; filter:drop-shadow(0 6px 22px rgba(227,200,143,.35)) !important;}
 }}
 html body .brand-splash .bs-logo::after { display:none !important; animation:none !important;}
 
-/* ===== v6.9.38: تم روز مشکی در همه‌ی صفحه‌ها (اولویت بالا) ===== */
+/* ===== v6.9.39: تم روز مشکی در همه‌ی صفحه‌ها (اولویت بالا) ===== */
 @layer ds { @media screen {
 html html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x), html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.not-home):not(.xx-x) {
   background:radial-gradient(120% 60% at 50% 0%, rgba(227,200,143,.08), transparent 60%), linear-gradient(180deg,#050405 0%,#0c0709 50%,#120a0d 100%) fixed !important; background-color:#070506 !important;}
@@ -2283,7 +2283,7 @@ html body:not(.theme-dark) [style*="background:#fff"], html body:not(.theme-dark
 html body:not(.theme-dark) .app-footer { background:rgba(0,0,0,.6) !important;}
 }}
 
-/* ===== v6.9.38 (ادامه): کارت‌ها و تیترهای تنظیمات در تم روز مشکی ===== */
+/* ===== v6.9.39 (ادامه): کارت‌ها و تیترهای تنظیمات در تم روز مشکی ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark) .tab-content .card, html body:not(.theme-dark) .tab-content.active > .card, html body:not(.theme-dark).not-home .tab-content.active > .card, html body:not(.theme-dark).not-home .tab-content .card {
   background:linear-gradient(165deg,rgba(28,18,20,.96),rgba(12,8,10,.96)) !important; border:1px solid rgba(227,200,143,.42) !important; color:#F3E6CC !important; box-shadow:0 16px 36px rgba(0,0,0,.6) !important;}
@@ -2297,7 +2297,7 @@ html body:not(.theme-dark) #tab-settings .card label, html body:not(.theme-dark)
 html body:not(.theme-dark) .tab-content .card h3 { color:#E3C88F !important; -webkit-text-fill-color:#E3C88F !important;}
 }}
 
-/* ===== v6.9.38: تم روز مشکی — صفحه‌های داخلی (اولویت خیلی بالا) ===== */
+/* ===== v6.9.39: تم روز مشکی — صفحه‌های داخلی (اولویت خیلی بالا) ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x).not-home, html body:not(.theme-dark):not(.lux-x):not(.zz-x).not-home:not(.yy-x) {
   background:radial-gradient(120% 60% at 50% 0%, rgba(227,200,143,.08), transparent 60%), linear-gradient(180deg,#050405 0%,#0c0709 50%,#120a0d 100%) fixed !important; background-color:#070506 !important;}
@@ -2309,7 +2309,7 @@ html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x) .tab-content:not(.z
 html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x) .tab-content:not(.zz1) .card:not(.zz2) .btn-outline { background:rgba(255,255,255,.03) !important; color:#E3C88F !important; border:1px solid rgba(227,200,143,.5) !important;}
 }}
 
-/* ===== v6.9.38: تم روز بدون هیچ عنابی ===== */
+/* ===== v6.9.39: تم روز بدون هیچ عنابی ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark) .wb-unit-chip.active, html body:not(.theme-dark) .wb-unit-chip.on { background:linear-gradient(135deg,#F0DDB0,#C9A65E) !important; color:#100708 !important; border-color:transparent !important;}
 html body:not(.theme-dark) .wb-unit-chip { background:rgba(255,255,255,.03) !important; color:#E8DCC0 !important; border:1px solid rgba(227,200,143,.4) !important;}
@@ -2324,7 +2324,7 @@ html body:not(.theme-dark) .fab, html body:not(.theme-dark) [class*="fab"], html
 html body:not(.theme-dark) .uni-search-wrap, html body:not(.theme-dark) .search-wrap, html body:not(.theme-dark) .tab-content > div[style*="background"] { background:#0c0709 !important;}
 }}
 
-/* ===== v6.9.38: تم روز — مشکی براق و لوکس (سیاه خالص + برق طلایی) ===== */
+/* ===== v6.9.39: تم روز — مشکی براق و لوکس (سیاه خالص + برق طلایی) ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark), html body:not(.theme-dark).not-home, html body:not(.theme-dark):not(.not-home) {
   background:#000 !important; background-color:#000 !important; background-image:linear-gradient(180deg,#000 0%,#000 100%) !important;}
@@ -2355,7 +2355,7 @@ html body:not(.theme-dark) .home-hero, html body:not(.theme-dark) .hold-lat { ba
 html html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x):not(.ww-x):not(.vv-x), html body:not(.theme-dark):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x):not(.ww-x) { background:#000 !important; background-image:none !important; background-color:#000 !important;}
 }}
 
-/* ===== v6.9.38: حواله ورودی و موجودی در تم روز — بدون عنابی ===== */
+/* ===== v6.9.39: حواله ورودی و موجودی در تم روز — بدون عنابی ===== */
 @layer ds { @media screen {
 html body:not(.theme-dark) #tab-incoming > .card, html body:not(.theme-dark) #tab-incoming .card, html body:not(.theme-dark) #tab-incoming [class*="item-row"], html body:not(.theme-dark) #tab-incoming [class*="incoming-item"], html body:not(.theme-dark).not-home #tab-incoming > .card {
   background:linear-gradient(175deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 28%),linear-gradient(180deg,#0a0a0a,#000) !important; border:1px solid rgba(227,200,143,.5) !important; color:#F3E6CC !important;}
@@ -2392,7 +2392,7 @@ html body:not(.theme-dark) [style*="#a52e36"], html body:not(.theme-dark) [style
 body.theme-dark .wh-viewport{background:#1c1214}
 
 /* ==========================================================================
-   v6.9.38 — رنگ و لعاب موبو: کرمی گرم، زرشکی عمیق، طلایی مات، فیروزه‌ای ملایم
+   v6.9.39 — رنگ و لعاب موبو: کرمی گرم، زرشکی عمیق، طلایی مات، فیروزه‌ای ملایم
    لایهٔ نهایی و بدون @layer تا بر تم‌های قدیمی غلبه کند؛ فقط صفحه، چاپ دست‌نخورده.
    رنگ‌های سفارشی کاربر از متغیرهای --card-bg/--nav-bg/--sec-head-bg خوانده می‌شوند.
    ========================================================================== */
@@ -2624,7 +2624,7 @@ body.theme-dark .wh-viewport{background:#1c1214}
 }
 
 /* ==========================================================================
-   v6.9.38 — کارت‌های لوکس صفحه اول به سلیقه MOBO
+   v6.9.39 — کارت‌های لوکس صفحه اول به سلیقه MOBO
    گرادیان عمیق هم‌خانواده برای هر بخش، بافت ظریف کاشی/ستاره، آیکون در
    قاب شیشه‌ای طلایی و عمق نرم؛ هماهنگ با کرمی/زرشکی/طلایی و حالت تیره.
    فقط صفحه؛ چیدمان، کارکرد و اندازه لمس کارت‌ها حفظ شده است.

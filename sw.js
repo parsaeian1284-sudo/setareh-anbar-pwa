@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.38';
+const CACHE = 'setareh-anbar-v6.9.39';
 const FILES = [
   './',
   './index.html',
@@ -33,7 +33,17 @@ const FILES = [
   './setareh-emblem-192.png',
   './setareh-emblem-512.png',
   './setareh-emblem-clear-192.png',
-  './setareh-emblem-clear-512.png'
+  './setareh-emblem-clear-512.png',
+  // صدای فارسی آفلاین MOBO (eSpeak NG / WASM) — تنبل بارگذاری می‌شود ولی
+  // برای حرف زدن بدون اینترنت باید از اول پیش‌کش شده باشد.
+  './vendor/spellophone/dist/browser.js',
+  './vendor/spellophone/dist/core-w4y-vCu9.js',
+  './vendor/spellophone/wasm/espeak-ng.js',
+  './vendor/spellophone/wasm/espeak-ng.wasm.b64.txt',
+  './vendor/spellophone/espeak-ng-data/manifest.json',
+  './vendor/spellophone/espeak-ng-data/core.bin.gz.b64.txt',
+  './vendor/spellophone/espeak-ng-data/fa_dict.gz.b64.txt',
+  './vendor/spellophone/espeak-ng-data/en_dict.gz.b64.txt'
 ];
 
 self.addEventListener('install', (e) => {

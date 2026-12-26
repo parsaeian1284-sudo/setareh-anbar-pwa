@@ -44,6 +44,7 @@
       '<img class="mobo-avatar" src="./mobo-face.svg" alt="" aria-hidden="true" />' +
       '<div class="mobo-title"><strong id="moboTitle"><span dir="ltr">MOBO</span>، کنارت در انبار ستاره</strong>' +
       '<span id="moboSubtitle">حالت محلی؛ بدون اینترنت هم کار می‌کند</span></div>' +
+      '<button class="mobo-speak" id="moboSpeak" type="button" aria-pressed="true" title="صدای موبو روشن است؛ برای خاموش کردن بزن" aria-label="صدای موبو روشن">🔊 صدا روشن</button>' +
       '<button class="mobo-close" id="moboClose" type="button" aria-label="بستن موبو">×</button>' +
     '</div>' +
     '<div class="mobo-mode" role="group" aria-label="حالت پاسخ موبو">' +
@@ -81,6 +82,7 @@
   var noteEl = panel.querySelector('#moboModeNote');
   var micEl = panel.querySelector('#moboMic');
   var voiceStatusEl = panel.querySelector('#moboVoiceStatus');
+  var speakEl = panel.querySelector('#moboSpeak');
   var recognition = null;
   var listening = false;
 
@@ -229,6 +231,8 @@
     el.textContent = String(text || '');
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    // همه جواب‌های MOBO با صدا خوانده می‌شوند (سلام، بخش‌ها، خطاها)؛ پیام در حال فکر نه.
+    if (who !== 'user' && !pending) speak(el.textContent);
     return el;
   }
 
@@ -252,6 +256,7 @@
       el.appendChild(box);
     }
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    speak(text);
     return text;
   }
 
@@ -277,51 +282,237 @@
 
   var GREETING = 'سلام پارسا عزیزم، من اینجام. کدوم قسمت بریم و چکار کنیم؟';
 
-  // سلام صوتی فقط اگر مرورگر صدای فارسی داشته باشد؛ وگرنه متن سلام کافی است.
-  function speakGreeting() {
-    try {
-      var synth = window.speechSynthesis;
-      if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return;
-      var speak = function () {
-        if (!panel.classList.contains('open')) return;
-        var voices = synth.getVoices ? synth.getVoices() : [];
-        var fa = null;
-        for (var i = 0; i < voices.length; i++) {
-          if (/^fa([_-]|$)/i.test(String(voices[i].lang || ''))) { fa = voices[i]; break; }
-        }
-        if (!fa) return;
-        synth.cancel();
-        var utter = new window.SpeechSynthesisUtterance(GREETING);
-        utter.voice = fa;
-        utter.lang = fa.lang || 'fa-IR';
-        utter.rate = 1;
-        synth.speak(utter);
-      };
-      var voicesNow = synth.getVoices ? synth.getVoices() : [];
-      if (voicesNow.length) speak();
-      else if (typeof synth.addEventListener === 'function') {
-        var onVoices = function () {
-          synth.removeEventListener('voiceschanged', onVoices);
-          speak();
-        };
-        synth.addEventListener('voiceschanged', onVoices);
-        setTimeout(function () { synth.removeEventListener('voiceschanged', onVoices); }, 2500);
-      }
-    } catch (e) { /* صدا اختیاری است؛ خطای آن نباید پنل را خراب کند */ }
+  /* ---------- صدای MOBO ----------
+     آنلاین: صدای سروری قشنگ از /api/mobo-chat (kind:'tts') مقدم است، حتی اگر
+     گوشی صدای فارسی داشته باشد. آفلاین یا خطای سرور: صدای فارسی داخل خود اپ
+     (eSpeak NG / WASM در vendor/spellophone، تنبل بارگذاری و پیش‌کش سرویس‌ورکر)
+     تا به صدای فارسی نصب‌شده روی گوشی نیازی نباشد؛ کیفیت آفلاین رباتیک است.
+     فایل‌های باینری (wasm و داده‌های gz) به فرم متنی base64 در مخزن‌اند چون مسیر
+     انتشار باینری قبول نمی‌کند؛ هنگام بارگذاری داخل اپ به بایت برگردانده می‌شوند.
+     دکمه «🔊 صدا روشن / 🔇 صدا خاموش» همه مسیرها را کنترل می‌کند و جواب تازه
+     یا بستن پنل پخش قبلی را قطع می‌کند. */
+  var SPEAK_KEY = 'setareh_mobo_speak_v1';
+  var speakOn = true;
+  try { speakOn = localStorage.getItem(SPEAK_KEY) !== '0'; } catch (e) {}
+  var speakSeq = 0;
+  var speakAudio = null;
+  var speakAudioUrl = '';
+  var offlineTts = null;
+  var offlineTtsPromise = null;
+
+  function syncSpeakBtn() {
+    if (!speakEl) return;
+    speakEl.textContent = speakOn ? '🔊 صدا روشن' : '🔇 صدا خاموش';
+    speakEl.setAttribute('aria-pressed', speakOn ? 'true' : 'false');
+    speakEl.setAttribute('title', speakOn ? 'صدای موبو روشن است؛ برای خاموش کردن بزن' : 'صدای موبو خاموش است؛ برای روشن کردن بزن');
+    speakEl.setAttribute('aria-label', speakOn ? 'صدای موبو روشن' : 'صدای موبو خاموش');
   }
 
   function stopSpeaking() {
+    speakSeq += 1;
+    if (speakAudio) {
+      try { speakAudio.pause(); } catch (e) {}
+      try { speakAudio.removeAttribute('src'); } catch (e) {}
+      speakAudio = null;
+    }
+    if (speakAudioUrl) {
+      try { URL.revokeObjectURL(speakAudioUrl); } catch (e) {}
+      speakAudioUrl = '';
+    }
     try {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch (e) {}
   }
+
+  function playSpeakBlob(blob, seq, onFail) {
+    var fail = function () { if (seq === speakSeq && speakOn && onFail) onFail(); };
+    try {
+      var url = URL.createObjectURL(blob);
+      var audio = new Audio(url);
+      speakAudio = audio;
+      speakAudioUrl = url;
+      var cleanup = function () {
+        if (speakAudio === audio) speakAudio = null;
+        if (speakAudioUrl === url) speakAudioUrl = '';
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      };
+      audio.addEventListener('ended', cleanup);
+      audio.addEventListener('error', function () { cleanup(); fail(); });
+      var playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function () { cleanup(); fail(); });
+      }
+      return true;
+    } catch (e) { fail(); return false; }
+  }
+
+  function pickFaVoice() {
+    try {
+      var voices = (window.speechSynthesis && speechSynthesis.getVoices) ? speechSynthesis.getVoices() : [];
+      for (var i = 0; i < voices.length; i++) {
+        if (/^fa([_-]|$)/i.test(String(voices[i].lang || ''))) return voices[i];
+      }
+      for (var j = 0; j < voices.length; j++) {
+        if (/persian|farsi|فارسی/i.test(String(voices[j].name || ''))) return voices[j];
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function speakPhoneVoice(clean, seq, onFail) {
+    var fa = pickFaVoice();
+    if (!fa || typeof SpeechSynthesisUtterance === 'undefined') return false;
+    var utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'fa-IR';
+    utter.voice = fa;
+    utter.onerror = function (ev) {
+      var err = ev && ev.error;
+      if (err === 'interrupted' || err === 'canceled' || err === 'cancelled') return;
+      if (seq === speakSeq && speakOn && onFail) onFail();
+    };
+    try { if (speechSynthesis.resume) speechSynthesis.resume(); } catch (e) {}
+    speechSynthesis.cancel();
+    // روی اندروید cancel و speak پشت سر هم گاهی صدا را بی‌صدا می‌کند؛ مکث کوتاه لازم است.
+    setTimeout(function () {
+      if (seq !== speakSeq || !speakOn) return;
+      try { speechSynthesis.speak(utter); } catch (e) { if (onFail) onFail(); }
+    }, 80);
+    return true;
+  }
+
+  function offlineTtsText(clean) {
+    return String(clean || '')
+      .replace(/MOBO/g, 'موبو')
+      .replace(/\u066C/g, '')
+      .replace(/\u066B/g, ' ممیز ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, ' ')
+      .replace(/[_#*`~|<>]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function fetchB64Bytes(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('offline tts asset ' + res.status);
+      return res.text();
+    }).then(function (text) {
+      var bin = atob(String(text).replace(/\s+/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    });
+  }
+
+  function loadOfflineTts() {
+    if (offlineTts) return Promise.resolve(offlineTts);
+    if (offlineTtsPromise) return offlineTtsPromise;
+    var base = window.location.href;
+    var moduleUrl = new URL('vendor/spellophone/dist/browser.js', base).href;
+    var dataUrl = new URL('vendor/spellophone/espeak-ng-data/', base).href;
+    var wasmB64Url = new URL('vendor/spellophone/wasm/espeak-ng.wasm.b64.txt', base).href;
+    // داده‌های .gz در مخزن base64 متنی‌اند؛ درخواستشان را به فایل متنی برگردان و بایت تحویل بده.
+    var dataFetch = function (url) {
+      var href = String(url);
+      if (/\.gz$/.test(href)) {
+        return fetchB64Bytes(href + '.b64.txt').then(function (bytes) {
+          return new Response(bytes, { status: 200, headers: { 'Content-Type': 'application/gzip' } });
+        });
+      }
+      return fetch(url);
+    };
+    offlineTtsPromise = Promise.all([import(moduleUrl), fetchB64Bytes(wasmB64Url)]).then(function (parts) {
+      var mod = parts[0];
+      var wasmUrl = URL.createObjectURL(new Blob([parts[1]], { type: 'application/wasm' }));
+      return mod.createEspeak({ dataUrl: dataUrl, languages: ['fa'], wasmUrl: wasmUrl, fetch: dataFetch }).then(function (espeak) {
+        return espeak.loadVoice('fa+f2').then(function () {
+          offlineTts = { espeak: espeak, encodeWav: mod.encodeWav };
+          return offlineTts;
+        });
+      });
+    }).catch(function (e) {
+      offlineTtsPromise = null;
+      throw e;
+    });
+    return offlineTtsPromise;
+  }
+
+  async function speakWasm(clean, seq, onFail) {
+    try {
+      var tts = await loadOfflineTts();
+      if (seq !== speakSeq || !speakOn) return;
+      var result = tts.espeak.synthesize(offlineTtsText(clean), { voice: 'fa+f2', rate: 160, pitch: 58 });
+      if (seq !== speakSeq || !speakOn) return;
+      if (!result || !result.samples || !result.samples.length) throw new Error('empty offline tts');
+      var wav = tts.encodeWav(result.samples, result.sampleRate);
+      playSpeakBlob(new Blob([wav], { type: 'audio/wav' }), seq, onFail);
+    } catch (e) {
+      if (seq === speakSeq && speakOn && onFail) onFail();
+    }
+  }
+
+  // آفلاین: اگر گوشی صدای فارسی آماده دارد همان، وگرنه موتور فارسی داخل خود اپ.
+  function speakOffline(clean, seq) {
+    if (seq !== speakSeq || !speakOn) return;
+    var wasmFail = function () {
+      if (seq !== speakSeq || !speakOn) return;
+      speakPhoneVoice(clean, seq, null);
+    };
+    if (speakPhoneVoice(clean, seq, function () { speakWasm(clean, seq, wasmFail); })) return;
+    speakWasm(clean, seq, wasmFail);
+  }
+
+  async function speakServer(clean, seq) {
+    var fallback = function () { speakOffline(clean, seq); };
+    try {
+      if (typeof fetch !== 'function' || typeof Audio === 'undefined') { fallback(); return; }
+      var token = await accessToken();
+      if (seq !== speakSeq || !speakOn) return;
+      if (!token) { fallback(); return; }
+      var res = await fetch('/api/mobo-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ kind: 'tts', text: clean.slice(0, 500) })
+      });
+      if (seq !== speakSeq || !speakOn) return;
+      if (!res.ok) { fallback(); return; }
+      var blob = await res.blob();
+      if (seq !== speakSeq || !speakOn) return;
+      if (!blob || !blob.size) { fallback(); return; }
+      playSpeakBlob(blob, seq, fallback);
+    } catch (e) {
+      if (seq === speakSeq && speakOn) fallback();
+    }
+  }
+
+  function speak(text) {
+    try {
+      if (!speakOn) return;
+      var clean = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+      if (!clean) return;
+      // جواب تازه همیشه پخش قبلی (سروری، آفلاین یا گوشی) را قطع می‌کند.
+      stopSpeaking();
+      var seq = speakSeq;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) speakOffline(clean, seq);
+      else speakServer(clean, seq);
+    } catch (e) { /* صدا اختیاری است؛ خطای آن نباید پنل را خراب کند */ }
+  }
+
+  if (speakEl) {
+    speakEl.addEventListener('click', function () {
+      speakOn = !speakOn;
+      try { localStorage.setItem(SPEAK_KEY, speakOn ? '1' : '0'); } catch (e) {}
+      syncSpeakBtn();
+      if (!speakOn) stopSpeaking();
+      else speak('صدای موبو روشن شد عزیزم');
+    });
+  }
+  syncSpeakBtn();
 
   function openPanel() {
     panel.classList.add('open');
     placePanel();
     fab.setAttribute('aria-expanded', 'true');
     addMessage(GREETING, 'bot');
-    speakGreeting();
     // روی موبایل کیبورد را خودکار باز نکن تا دکمه‌های بخش‌ها و میکروفون دیده شوند.
     if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
       setTimeout(function () { inputEl.focus(); }, 30);
@@ -805,5 +996,5 @@
   });
 
   setMode(mode, false);
-  window.MoboAssistant = { open: openPanel, close: closePanel, ask: ask, startVoice: startVoice };
+  window.MoboAssistant = { open: openPanel, close: closePanel, ask: ask, startVoice: startVoice, speak: speak, stopSpeaking: stopSpeaking };
 })();
