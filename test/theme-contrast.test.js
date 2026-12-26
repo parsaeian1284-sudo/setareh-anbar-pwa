@@ -363,9 +363,9 @@ test('v6.9.45 خورشید با نگه‌داشتن جستجو را باز می�
   assert.match(designCss, /\.theme-toggle \{[^}]*width:56px !important; height:56px !important;[^}]*right:10px !important/);
 });
 
-test('v6.9.46 از روی عکس گوشی: لوگو و HOLDING SAMAN تمیز، دایره کوچک، نقطه سرسوزنی', () => {
-  const block = designCss.slice(designCss.lastIndexOf('v6.9.46 — اصلاح از روی عکس گوشی پارسا'));
-  assert.ok(block.length > 1000, 'بلوک v6.9.46 نیست');
+test('v6.9.47 از روی عکس گوشی: لوگو و HOLDING SAMAN تمیز، دایره کوچک، نقطه سرسوزنی', () => {
+  const block = designCss.slice(designCss.lastIndexOf('v6.9.47 — اصلاح از روی عکس گوشی پارسا'));
+  assert.ok(block.length > 1000, 'بلوک v6.9.47 نیست');
   // کارت صفر و هیرو و پیجر روی صفحه اصلی نیستند؛ لوگو و HOLDING SAMAN هستند
   assert.match(block, /\.home-pulse,[\s\S]{0,500}display:none !important/);
   assert.match(block, /\.logo-wrap \{[\s\S]{0,300}width:104px !important/);
@@ -398,7 +398,7 @@ test('v6.9.46 از روی عکس گوشی: لوگو و HOLDING SAMAN تمیز، 
   }
 });
 
-test('v6.9.46 زرشکی قدیمی در کل برنامه نیست (فقط مهاجرت رنگ ذخیره‌شده)', () => {
+test('v6.9.47 زرشکی قدیمی در کل برنامه نیست (فقط مهاجرت رنگ ذخیره‌شده)', () => {
   const files = ['design.css','styles.css','mobo.css','index.html','app.js','addons.js','mobo.js'];
   const burgundy = /#(8f1d2c|64101e|7a1626|5c1210|420c12|38090f|b02a3c|4a0d16)\b/i;
   for (const f of files) {
@@ -406,4 +406,18 @@ test('v6.9.46 زرشکی قدیمی در کل برنامه نیست (فقط مه
       .filter(l => !l.includes("['#70101f'") && !l.includes('[style*='));
     assert.ok(!burgundy.test(lines.join('\n')), f + ' هنوز زرشکی قدیمی دارد');
   }
+});
+
+
+test('v6.9.47 چیدمان منظومه داخل @layer ds است تا کارت چرخان قدیمی برنده نشود', () => {
+  const idx = designCss.lastIndexOf('v6.9.47 — اصلاح واقعی چیدمان از روی گوشی پارسا');
+  assert.ok(idx > 0, 'بلوک اصلاح واقعی نیست');
+  const block = designCss.slice(idx);
+  assert.match(block, /@layer ds \{ @media screen \{/);
+  assert.match(block, /\.nh-grid > \.nh-tile\.is-front/);
+  assert.match(block, /position:absolute !important/);
+  assert.match(block, /border-radius:50% !important/);
+  assert.match(block, /\.home-pulse,[\s\S]{0,700}display:none !important/);
+  const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
+  assert.match(addons, /galaxy-home[\s\S]{0,200}classList\.remove\('is-front'\)/);
 });

@@ -3416,7 +3416,7 @@ window.unitToCartons_ = unitToCartons_;
     let last = -1;
     function update() {
       if (document.body.classList.contains('galaxy-home')) {
-        tiles.forEach(function (t) { t.classList.add('is-front'); });
+        tiles.forEach(function (t) { t.classList.remove('is-front'); });
         return;
       }
       const r = grid.getBoundingClientRect(); const cx = r.left + r.width / 2; let bi = 0, bd = 1e9;
@@ -3462,7 +3462,7 @@ window.unitToCartons_ = unitToCartons_;
       if (lbl !== 'موجودی') return;
       t.removeAttribute('onclick');
       t.addEventListener('click', function (e) {
-        if (!t.classList.contains('is-front')) {
+        if (!document.body.classList.contains('galaxy-home') && !t.classList.contains('is-front')) {
           e.preventDefault();
           e.stopPropagation();
           t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -3695,7 +3695,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.46';
+  const VER = '6.9.47';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3816,7 +3816,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.46: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
+/* --- v6.9.47: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function todayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3862,7 +3862,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.46: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
+/* --- v6.9.47: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -4087,6 +4087,7 @@ window.unitToCartons_ = unitToCartons_;
   }
   function ensureGalaxyCenter(s) {
     document.body.classList.add('galaxy-home');
+    document.querySelectorAll('nav.nh .nh-tile.is-front').forEach(function (t) { t.classList.remove('is-front'); });
     applyGalaxyPrefs(); ensureGalaxySettings();
     const nav = document.querySelector('nav.nh'); if (!nav) return;
     let c = document.getElementById('galaxyCenter');
@@ -4213,7 +4214,7 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 
-/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.46) --- */
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.47) --- */
 (function () {
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -4340,4 +4341,4 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.46: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
+/* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */

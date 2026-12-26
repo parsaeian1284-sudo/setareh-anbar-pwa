@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.46';
+const CACHE = 'setareh-anbar-v6.9.47';
 const FILES = [
   './',
   './index.html',
