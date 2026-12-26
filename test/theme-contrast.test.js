@@ -194,3 +194,74 @@ test('فایل لوگو خودش حاشیه/قاب مات ندارد', () => {
   // نوع رنگ ۶ = RGBA (دارای کانال آلفا)
   assert.strictEqual(d[25], 6, 'لوگو کانال آلفا ندارد؛ روی هر زمینه‌ای یک مستطیل مات می‌شود');
 });
+
+/* v6.9.43 — منظومه ستاره و خوانایی تم شب/روز (design.css) */
+const designCss = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
+const addonsJs = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
+
+test('v6.9.43 کنتراست متن اصلی شب و روز حداقل 4.5 است (بدون مشکی روی قرمز)', () => {
+  const pairs = [
+    // شب: متن/کم‌رنگ/طلایی روی سطح زرشکی تیره، جدول، فرم، دکمه، ناوبری
+    ['#FFF6E8', '#2E1219'], ['#EAD3B4', '#2E1219'], ['#F2C57D', '#2E1219'],
+    ['#FFF3DC', '#5C1210'], ['#FFF6E8', '#1E0A10'], ['#E4CDB4', '#1E0A10'],
+    ['#FFF7E6', '#A92336'], ['#FFB4A8', '#2E1219'], ['#FFD089', '#2E1219'],
+    ['#7DFFB2', '#2E1219'], ['#2A0E12', '#F2C57D'], ['#D8BFA6', '#2E1219'],
+    // روز: متن/کم‌رنگ/عنوان روی کرم، فرم
+    ['#33201A', '#FFFDF8'], ['#5F4636', '#FFFDF8'], ['#7A1626', '#FFFDF8'],
+    ['#241310', '#FFFFFF'], ['#6B4F3E', '#FFFFFF'], ['#7A1626', '#FAF3E7'],
+    // سیاره‌ها: نام کرم روی روشن‌ترین سر گرادیان هر بخش
+    ['#FFF7E6', '#8F1D2C'], ['#FFF7E6', '#8A5A14'], ['#FFF7E6', '#0B6B5C'],
+    ['#FFF7E6', '#6E2748'], ['#FFF7E6', '#4C2F7A'],
+    // مرکز: ستاره و نام زرشکی روی خورشید طلایی؛ سبک‌های تنظیمات
+    ['#64101E', '#F2C57D'], ['#8F1D2C', '#F2C57D'], ['#2A0E12', '#E3C88F'],
+    ['#64101E', '#F7EBDD'], ['#FFF7E6', '#4A2C5A'],
+  ];
+  for (const [fg, bg] of pairs) {
+    assert.ok(contrast(fg, bg) >= 4.5, fg + ' روی ' + bg + ' کنتراستش ' + contrast(fg, bg).toFixed(2) + ' است');
+    assert.ok(designCss.toLowerCase().includes(fg.toLowerCase()), fg + ' در design.css نیست');
+  }
+});
+
+test('v6.9.43 منظومه دایره‌ای است نه لوزی؛ مرکز فقط ستاره و نام ستاره، سیاره فقط نام قسمت', () => {
+  assert.match(designCss, /galaxy-center \{\s*border-radius:50%/);
+  assert.match(addonsJs, /gc-star">★<\/span><span class="gc-t">ستاره<\/span>/);
+  assert.doesNotMatch(addonsJs, /class="gc-n"|class="gc-s"/);
+  assert.match(designCss, /galaxy-home[^{]*\.nh-sub,[\s\S]{0,300}display:none/);
+  assert.match(designCss, /galaxy-style-gold/);
+  assert.match(designCss, /galaxy-style-cream/);
+  assert.match(designCss, /galaxy-style-night/);
+  assert.match(designCss, /galaxy-size-s/);
+  assert.match(designCss, /galaxy-size-l/);
+  assert.match(designCss, /galaxy-spin/);
+  assert.match(addonsJs, /galaxySettingsCard/);
+  assert.match(addonsJs, /setareh_galaxy_prefs/);
+  assert.match(designCss, /prefers-reduced-motion: reduce/);
+});
+
+test('v6.9.43 ماه گوشه بالا و آسمان مشکی براق پرستاره', () => {
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  // دکمه ماه/خورشید در سربرگ، لمس آسان، گوشه بالا و دور از MOBO/بروزرسانی (پایین صفحه)
+  assert.match(indexHtml, /id="themeToggle"[^>]*onclick="toggleTheme\(\)"/);
+  assert.match(indexHtml, /class="tt-moon"/);
+  assert.match(indexHtml, /class="tt-sun"/);
+  assert.match(designCss, /\.theme-toggle \{[^}]*position:fixed !important; top:calc\(10px[^}]*right:12px !important/);
+  assert.match(designCss, /\.theme-toggle \{[^}]*width:48px !important; height:48px !important/);
+  assert.match(designCss, /theme-dark \.theme-toggle \.tt-sun \{ display:none/);
+  assert.match(designCss, /not\(\.theme-dark\) \.theme-toggle \.tt-moon \{ display:none/);
+  // انتخاب ذخیره می‌شود و وضعیت دکمه با تم هماهنگ است
+  assert.match(appJs, /localStorage\.setItem\('themeDark', on \? '1' : '0'\)/);
+  assert.match(appJs, /syncThemeToggle_/);
+  assert.match(appJs, /aria-pressed/);
+  // زمینه شب کاملاً مشکی براق + ستاره‌های کوچک و بزرگ‌تر چشمک‌زن پشت محتوا
+  assert.match(designCss, /body\.theme-dark:not\(\.lux-x\)[^{]*\{[^}]*background-color:#000000 !important/);
+  assert.match(designCss, /body\.theme-dark::before,\s*\n\s*html body\.theme-dark::after \{[^}]*position:fixed !important;[^}]*z-index:-1 !important; pointer-events:none !important/);
+  assert.match(designCss, /body\.theme-dark::before \{[^}]*radial-gradient\(circle, rgba\(255,247,230,\.95\) 0 1px/);
+  assert.match(designCss, /body\.theme-dark::after \{[^}]*radial-gradient\(circle, #FFF7E6 0 1\.8px/);
+  assert.match(designCss, /@keyframes setarehTwinkle/);
+  assert.match(designCss, /prefers-reduced-motion: reduce\) \{\s*\n\s*html body\.theme-dark::before/);
+  // کنتراست روی مشکی خالص و ماه طلایی/خورشید زرشکی حداقل 4.5
+  for (const [fg, bg] of [['#FFF6E8', '#000000'], ['#EAD3B4', '#000000'], ['#F2C57D', '#000000'], ['#7A1626', '#F7EBDD'], ['#33201A', '#FAF3E7']]) {
+    assert.ok(contrast(fg, bg) >= 4.5, fg + ' روی ' + bg + ' کنتراستش ' + contrast(fg, bg).toFixed(2) + ' است');
+  }
+});

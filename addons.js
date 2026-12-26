@@ -1161,7 +1161,8 @@
     }
     const dark = document.body.classList.contains('theme-dark');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#3a121d' : '#8a6410');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A6410');
+    if (typeof window.syncThemeToggle_ === 'function') window.syncThemeToggle_();
     const b = $('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     toast(dark ? 'حالت شب فعال شد' : 'حالت روز فعال شد');
@@ -3413,6 +3414,10 @@ window.unitToCartons_ = unitToCartons_;
     bar.insertAdjacentElement('afterend', hint);
     let last = -1;
     function update() {
+      if (document.body.classList.contains('galaxy-home')) {
+        tiles.forEach(function (t) { t.classList.add('is-front'); });
+        return;
+      }
       const r = grid.getBoundingClientRect(); const cx = r.left + r.width / 2; let bi = 0, bd = 1e9;
       tiles.forEach(function (t, i) {
         const b = t.getBoundingClientRect(); const d = Math.abs(b.left + b.width / 2 - cx);
@@ -3430,6 +3435,7 @@ window.unitToCartons_ = unitToCartons_;
     window.addEventListener('resize', update);
     tiles.forEach(function (t) {
       t.addEventListener('click', function (e) {
+        if (document.body.classList.contains('galaxy-home')) { beep(880, 0.12, 'sine'); return; }
         if (!t.classList.contains('is-front')) {
           e.preventDefault();
           e.stopPropagation();
@@ -3688,7 +3694,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.42';
+  const VER = '6.9.43';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3809,7 +3815,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.42: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
+/* --- v6.9.43: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function todayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3855,7 +3861,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.42: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
+/* --- v6.9.43: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -3918,6 +3924,8 @@ window.unitToCartons_ = unitToCartons_;
     const loads = wbs.filter(function (w) { return remainOf(w) > 0.0001; });
     const today = todayStr();
     const ins = (st.incomings || []).filter(function (r) { return !r.archived && String(r.date) === today; });
+    const outs = wbs.filter(function (w) { return String(w.date) === today; });
+    const stockM2 = items.reduce(function (sum, it) { return sum + (Number(it.stockM2) || 0); }, 0);
     const ms = (st.settings && st.settings.minStock) || {};
     const lows = items.filter(function (it) {
       const bySize = Number(ms[it.size]) || 0;
@@ -3931,6 +3939,8 @@ window.unitToCartons_ = unitToCartons_;
       open: wbs.length,
       ins: ins.length,
       lows: lows.length,
+      outs: outs.length,
+      stockM2: stockM2,
       items: items.length
     };
   }
@@ -3978,6 +3988,7 @@ window.unitToCartons_ = unitToCartons_;
       b.className = 'nh-badge';
       tile.appendChild(b);
     }
+    tile.classList.toggle('is-urgent', n > 0 && !!hot);
     if (n > 0) {
       b.textContent = n > 99 ? '99+' : String(n);
       b.classList.add('on');
@@ -4014,6 +4025,52 @@ window.unitToCartons_ = unitToCartons_;
     return null;
   }
 
+  const GALAXY_KEY = 'setareh_galaxy_prefs';
+  function galaxyPrefs() {
+    try { return Object.assign({ style: 'ruby', size: 'm', spin: true }, JSON.parse(localStorage.getItem(GALAXY_KEY) || '{}')); }
+    catch (e) { return { style: 'ruby', size: 'm', spin: true }; }
+  }
+  function applyGalaxyPrefs() {
+    const pr = galaxyPrefs(), b = document.body;
+    ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
+    ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
+    b.classList.toggle('galaxy-spin', !!pr.spin);
+    return pr;
+  }
+  function ensureGalaxySettings() {
+    const tab = document.getElementById('tab-settings');
+    if (!tab || document.getElementById('galaxySettingsCard')) return;
+    const pr = galaxyPrefs();
+    const card = document.createElement('div');
+    card.className = 'card'; card.id = 'galaxySettingsCard';
+    card.innerHTML = '<h3>🪐 دایره‌های منظومه ستاره</h3>'
+      + '<label>سبک و رنگ دایره‌ها</label><select id="galaxyStyleSel">'
+      + '<option value="ruby">زرشکی و طلایی (اصلی)</option><option value="gold">طلایی گرم</option>'
+      + '<option value="cream">کرم روشن</option><option value="night">شب پرستاره</option></select>'
+      + '<label>اندازه دایره‌ها</label><select id="galaxySizeSel">'
+      + '<option value="s">کوچک</option><option value="m">متوسط</option><option value="l">بزرگ</option></select>'
+      + '<label><input type="checkbox" id="galaxySpinChk"> چرخش و حرکت آرام منظومه</label>'
+      + '<div style="font-size:11px;margin-top:4px">انتخابت روی همین دستگاه ذخیره و همان لحظه اعمال می‌شود.</div>';
+    tab.appendChild(card);
+    const st = card.querySelector('#galaxyStyleSel'), sz = card.querySelector('#galaxySizeSel'), sp = card.querySelector('#galaxySpinChk');
+    st.value = pr.style; sz.value = pr.size; sp.checked = !!pr.spin;
+    const save = () => { try { localStorage.setItem(GALAXY_KEY, JSON.stringify({ style: st.value, size: sz.value, spin: sp.checked })); } catch (e) {} applyGalaxyPrefs(); };
+    st.addEventListener('change', save); sz.addEventListener('change', save); sp.addEventListener('change', save);
+  }
+  function ensureGalaxyCenter(s) {
+    document.body.classList.add('galaxy-home');
+    applyGalaxyPrefs(); ensureGalaxySettings();
+    const nav = document.querySelector('nav.nh'); if (!nav) return;
+    let c = document.getElementById('galaxyCenter');
+    if (!c) {
+      c = document.createElement('div');
+      c.id = 'galaxyCenter'; c.className = 'galaxy-center';
+      c.setAttribute('aria-label', 'ستاره');
+      nav.appendChild(c);
+    }
+    c.innerHTML = '<span class="gc-in"><span class="gc-star">★</span><span class="gc-t">ستاره</span></span>';
+    c.classList.toggle('is-urgent', s.loads > 0 || s.lows > 0);
+  }
   function refreshHomeLuxury() {
     const s = collectStats();
     const pulse = ensurePulse();
@@ -4046,17 +4103,22 @@ window.unitToCartons_ = unitToCartons_;
     const stockTile = tileByKey('stock') || tileByLabel('موجودی');
     const listTile = tileByKey('list') || tileByLabel('حواله‌های ثبت‌شده');
 
+    const dailyTile = tileByLabel('گزارش روزانه');
+    setBadge(outTile, s.outs, false);
+    setBadge(dailyTile, s.loads, s.loads > 0);
+    setSub(dailyTile, s.loads ? (fa0(s.loads) + ' بار مانده') : 'خلاصهٔ امروز');
     setBadge(loadTile, s.loads, s.loads > 0);
     setBadge(listTile, s.open, false);
     setBadge(inTile, s.ins, false);
     setBadge(stockTile, s.lows, s.lows > 0);
 
     setSub(loadTile, s.loads ? (fa0(s.loads) + ' ماشین مانده') : 'همه بارگیری شد');
-    setSub(outTile, 'ثبت خروج کالا');
+    setSub(outTile, s.outs ? (fa0(s.outs) + ' حواله امروز') : 'ثبت خروج کالا');
     setSub(inTile, s.ins ? (fa0(s.ins) + ' رسید امروز') : 'خرید از شرکت / دستی');
     setSub(stockTile, s.lows ? (fa0(s.lows) + ' کمبود') : (fa0(s.items) + ' طرح'));
     setSub(listTile, s.open ? (fa0(s.open) + ' فعال') : 'جستجو و چاپ');
 
+    ensureGalaxyCenter(s);
     ensureFab();
   }
 
@@ -4098,7 +4160,7 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 
-/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.42) --- */
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.43) --- */
 (function () {
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -4225,4 +4287,4 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.42: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
+/* --- v6.9.43: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */

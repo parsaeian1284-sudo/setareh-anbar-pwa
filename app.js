@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.42';
+const APP_VERSION = '6.9.43';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
@@ -3255,13 +3255,26 @@ const APP_VERSION = '6.9.42';
       document.getElementById('monthlyOut').innerHTML = '';
     }
 
+    function syncThemeToggle_() {
+      const dark = document.body.classList.contains('theme-dark');
+      const b = document.getElementById('themeToggle');
+      if (b) {
+        b.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        b.setAttribute('aria-label', dark ? 'تم شب روشن است؛ برای تم روز بزن' : 'تم روز روشن است؛ برای تم شب بزن');
+        b.title = dark ? 'تم روز' : 'تم شب';
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A6410');
+    }
+    window.syncThemeToggle_ = syncThemeToggle_;
     function toggleTheme() {
       const on = !document.body.classList.contains('theme-dark');
       document.body.classList.toggle('theme-dark', on);
       localStorage.setItem('themeDark', on ? '1' : '0');
+      syncThemeToggle_();
       if (typeof loadThemePartsToForm === 'function') loadThemePartsToForm();
     }
-    function applyStoredTheme() { const v = localStorage.getItem('themeDark'); document.body.classList.toggle('theme-dark', v === null ? true : v === '1'); if (localStorage.getItem('themeAccent') === 'emerald') document.body.classList.add('emerald'); }
+    function applyStoredTheme() { const v = localStorage.getItem('themeDark'); document.body.classList.toggle('theme-dark', v === null ? true : v === '1'); if (localStorage.getItem('themeAccent') === 'emerald') document.body.classList.add('emerald'); syncThemeToggle_(); }
     function locationMapHtml() {
       const groups = {};
       (state.items || []).forEach(i => {
@@ -6277,8 +6290,9 @@ const APP_VERSION = '6.9.42';
     const h = forceHour != null ? forceHour : new Date().getHours();
     const dark = (h >= 18 || h < 6);
     document.body.classList.toggle('theme-dark', dark);
+    if (typeof window.syncThemeToggle_ === 'function') window.syncThemeToggle_();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#C42B31' : '#C62828');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A6410');
     const b = document.getElementById('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     syncAutoBtn_();
