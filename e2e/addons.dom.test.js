@@ -107,14 +107,50 @@ test('v6.9.45: منظومه نه‌ستاره با حوالهٔ ورودی فع�
   assert.ok(fs.existsSync(path.join(ROOT, 'setareh-logo-full.png')), 'فایل لوگوی کامل در بسته نیست');
   assert.ok(window.document.querySelector('#appFooter .ft-line'), 'فوتر نسخهٔ جدید ساخته نشده');
   const cards = [...window.document.querySelectorAll('nav.nh .nh-grid > *')];
-  assert.strictEqual(cards.length, 9, 'منظومه باید پنج ستاره اصلی، سه کوچک‌تر و ستاره منو داشته باشد');
-  assert.strictEqual(window.document.querySelectorAll('nav.nh .orbit-main').length, 5);
+  assert.strictEqual(cards.length, 8, 'کهکشان باید چهار دایره بزرگ و چهار کوچک داشته باشد');
+  assert.strictEqual(window.document.querySelectorAll('nav.nh .orbit-main').length, 4);
   assert.strictEqual(window.document.querySelectorAll('nav.nh .orbit-small:not(.orbit-menu)').length, 3);
   assert.ok(window.document.querySelector('nav.nh .orbit-menu .nh-t')?.textContent.includes('منو'), 'ستاره منو در مدار نیست');
   assert.ok(window.document.querySelector('nav.nh .nh-grid .nh-tile .nh-t'), 'کارت‌های داشبورد عنوان ندارند');
   assert.ok(window.document.querySelector('nav.nh .nh-grid [data-home-key="in"]'), 'کارت حوالهٔ ورودی در داشبورد نیست');
   assert.ok(window.document.querySelector('#tab-incoming'), 'تب مستقل حوالهٔ ورودی در صفحه نیست');
-  assert.ok(window.document.querySelector('[data-home-key="daily"] .nh-t')?.textContent.includes('گزارش روزانه'), 'ستاره گزارش روزانه در مدار نیست');
+  assert.ok(window.document.querySelector('[data-home-key="daily"] .nh-t')?.textContent.includes('گزارش روزانه'), 'دایره گزارش روزانه در مدار نیست');
+  assert.ok(window.document.querySelector('[data-home-key="map"]'), 'دایره کوچک نقشه در کهکشان نیست');
+  assert.ok(!window.document.querySelector('[data-home-key="cash"]'), 'دایره صندوق باید حذف شده باشد');
+  // دایره منو واقعاً منو را باز می‌کند
+  if (window.refreshHomeLuxury) window.refreshHomeLuxury();
+  window.document.querySelector('.orbit-menu').click();
+  assert.ok(window.document.getElementById('appNav').classList.contains('open'), 'دایره منو منو را باز نکرد');
+  const menuGroups = [...window.document.querySelectorAll('#appNav .galaxy-menu-group')].map(el => el.textContent.trim());
+  assert.deepStrictEqual(menuGroups, ['اصلی', 'حساب و مشتری', 'انبار', 'گزارش و کار'], 'منو گروه‌بندی خلوت ندارد');
+  const menuLabels = [...window.document.querySelectorAll('#appNav .nav-lbl')].map(el => el.textContent.trim());
+  for (const label of ['صفحه اصلی','دفتر حساب مشتریان','مغایرت با حسابداری','ساعت کار انباردارها','دفترچه تلفن','وارد کردن حواله','طرح‌های انتخابی','مشخصات سایزها','گزارش ماهانه','برگشتی مشتری','نقشه انبار','صندوق','گزارش شکستگی']) {
+    assert.ok(menuLabels.includes(label), 'بخش از منو حذف شده: ' + label);
+  }
+
+  // کشیدن دایره به وسط روی لوگو آن را باز می‌کند؛ ضربه معمولی هم کار می‌کند
+  const center = window.document.getElementById('galaxyCenter');
+  const outTile = window.document.querySelector('[data-home-key="out"]');
+  center.getBoundingClientRect = () => ({ left: 150, top: 400, width: 160, height: 80, right: 310, bottom: 480 });
+  let tileRect = { left: 40, top: 180, width: 90, height: 90, right: 130, bottom: 270 };
+  outTile.getBoundingClientRect = () => tileRect;
+  const pe = (type, x, y) => new window.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, button: 0 });
+  outTile.dispatchEvent(pe('pointerdown', 85, 225));
+  tileRect = { left: 185, top: 395, width: 90, height: 90, right: 275, bottom: 485 };
+  outTile.dispatchEvent(pe('pointermove', 230, 440));
+  assert.ok(outTile.classList.contains('is-dragging'), 'دایره هنگام کشیدن برجسته نشد');
+  assert.ok(center.classList.contains('is-drop-ready'), 'لوگو هنگام نزدیک‌شدن دایره برجسته نشد');
+  outTile.dispatchEvent(pe('pointerup', 230, 440));
+  await new Promise(r => setTimeout(r, 90));
+  assert.ok(window.document.getElementById('tab-newwaybill')?.classList.contains('active'), 'کشیدن دایره به مرکز حواله خروجی را باز نکرد');
+  window.switchTab('inventory');
+  window.document.querySelector('[data-home-key="load"]').click();
+  assert.ok(window.document.getElementById('tab-loading')?.classList.contains('active'), 'ضربه معمولی روی دایره کار نمی‌کند');
+  window.switchTab('inventory');
+  const mainKeys = [...window.document.querySelectorAll('nav.nh .orbit-main')].map(el => el.dataset.homeKey).sort();
+  const smallKeys = [...window.document.querySelectorAll('nav.nh .orbit-small')].map(el => el.dataset.homeKey).sort();
+  assert.deepStrictEqual(mainKeys, ['in', 'list', 'load', 'out'], 'چهار دایره بزرگ درست نیستند');
+  assert.deepStrictEqual(smallKeys, ['daily', 'map', 'menu', 'stock'], 'چهار دایره کوچک درست نیستند');
   const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
   // عمداً includes به‌جای assert.match روی کل فایل: اگر assert.match شکست بخورد،
   // پیام خطای Node کل متن ورودی (۲۱۱ کیلوبایت منبع) را در پیام می‌گذارد و

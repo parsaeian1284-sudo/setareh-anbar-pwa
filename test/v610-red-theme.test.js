@@ -98,7 +98,7 @@ test('هیچ پیکسل عنابی در لوگو نمانده', () => {
 test('سربرگ گزارش پیش‌فرض عنابی #70101f نیست', () => {
   assert.ok(!/letterBg\s*\|\|\s*'#70101f'/i.test(APP),
     'پیش‌فرض letterBg هنوز عنابی #70101f است');
-  assert.ok(/#8a1a1a/i.test(APP), 'قرمز جدید #8a1a1a در app.js نیست');
+  assert.ok(/var\(--accent\)/.test(APP), 'توکن یاقوتی مرکزی در app.js نیست');
 });
 
 test('هیچ عنابی‌ای در app.js نمانده (به‌جز فهرست مهاجرت)', () => {
@@ -124,8 +124,8 @@ test('هیچ سربرگ جدولی در code با طلاییِ کم‌کنترا
   // همان چیزی است که کاربر گفت «نوشته‌ها ناخوانا نباشه».
   assert.ok(!/background:#a5842f;color:#fff/i.test(APP),
     'سربرگ جدول با #a5842f و متن سفید مانده (کنتراست ۳.۵۳)');
-  assert.ok(/background:#8a1a1a;color:#fff/i.test(APP),
-    'سربرگ جدول قرمز #8a1a1a نشده');
+  assert.ok(/background:var\(--accent\);color:var\(--surface\)/i.test(APP),
+    'سربرگ جدول با توکن مرکزی نشده');
   // و همان قاعده نباید جای دیگری برگردد
   assert.ok(contrast('#ffffff', '#a5842f') < 4.5,
     'کنترل منفی: اگر این ترکیب خوانا بود، تست بی‌معنی می‌شد');
@@ -135,7 +135,7 @@ test('عنوان حواله در سربرگ چاپی سفید است (خوانا
   // نسخه‌ی قبل: color:#e9c46a روی قرمز → ۳.۵
   assert.ok(!/font-size:19px;font-weight:700;color:#e9c46a/.test(APP),
     'عنوان حواله هنوز طلایی کم‌کنتراست است');
-  assert.ok(/font-size:19px;font-weight:700;color:#ffffff/.test(APP),
+  assert.ok(/font-size:19px;font-weight:700;color:var\(--surface\)/.test(APP),
     'عنوان حواله سفید نشده');
 });
 
@@ -178,12 +178,12 @@ test('متن خطا در تم شب روی سیاه خوانا است', () => {
 // ۴) هویت بصری v6.9.5: زمینهٔ مخملی قرمز، لوح‌های سه‌بعدی، طلایی شامپاین
 // ------------------------------------------------------------
 
-test('پوستهٔ ۶.۹.۵ زمینهٔ قرمز مخملی و کارت‌های شیشه‌ای دارد', () => {
-  assert.match(DESIGN, /--lux-dark:#351016/i);
-  assert.match(DESIGN, /--lux-red:#B3123F/i);
-  assert.match(DESIGN, /linear-gradient\(180deg,#351016 0%,#14161A 38%,#B3123F 100%\)/i);
-  assert.match(DESIGN, /backdrop-filter:blur\(14px\) saturate\(1\.1\)/i);
-  assert.match(DESIGN, /#E3C88F/i);
+test('پالت ۴ مشکی براق در theme.css مرکزی است', () => {
+  const theme = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'theme.css'), 'utf8');
+  assert.match(theme, /--bg:#000000/);
+  assert.match(theme, /--bg:#FBF7EE/);
+  assert.match(theme, /--accent:#8F1232/);
+  assert.match(theme, /--gold:#E9C766/);
 });
 
 test('داشبورد لوحی: کارت جلویی فعال و لوح‌های کناری زاویه می‌گیرند', () => {

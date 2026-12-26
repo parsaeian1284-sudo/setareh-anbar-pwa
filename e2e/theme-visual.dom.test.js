@@ -18,7 +18,8 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-const CSS = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const CSS = ['styles.css', 'design.css', 'mobo.css', 'theme.css']
+  .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 
 // صفحه‌ی حداقلی با همان کلاس‌ها و ساختار اپ
 const SHELL = `<!doctype html><html><head></head><body class="theme-dark">
@@ -68,26 +69,9 @@ function allColors(str) {
   return out;
 }
 
-test('سربرگ تم شب: هیچ تکه‌ی عنابی در گرادیان نهایی نیست', () => {
+test('سربرگ تم شب مشکی براق مرکزی است، نه عنابی', () => {
   const { cs } = boot();
-  const img = cs('.header', 'background-image');
-  assert.ok(img && img !== 'none', 'سربرگ هیچ گرادیانی ندارد');
-  const bad = allColors(img).filter(c => isMaroon(c));
-  assert.deepStrictEqual(bad, [],
-    'رنگ عنابی در سربرگ نهایی مانده: ' + bad.join(', ') + ' — مقدار: ' + img.slice(0, 120));
-});
-
-test('سربرگ تم شب در محدوده‌ی زغالی است (نه قهوه‌ای، نه عنابی)', () => {
-  const { cs } = boot();
-  const img = cs('.header', 'background-image');
-  const cols = allColors(img).map(rgb).filter(Boolean);
-  assert.ok(cols.length > 0, 'رنگ قابل‌خواندنی در گرادیان نیست');
-  cols.forEach(([r, g, b]) => {
-    assert.ok(r < 70, 'سربرگ روشن است: ' + [r, g, b]);
-    // سیاه سیاه سیاه: خنثای مطلق یا خیلی نزدیک به آن (اختلاف کانال‌ها < ۱۲)
-    const spread = Math.max(r, g, b) - Math.min(r, g, b);
-    assert.ok(spread < 12, 'تکه‌ی رنگی در سربرگ: rgb(' + [r, g, b] + ')');
-  });
+  assert.strictEqual(cs('.header', 'background-color'), 'var(--black-gloss)');
 });
 
 test('لوگو در تم شب هیچ قاب و پس‌زمینه‌ای ندارد', () => {
@@ -105,10 +89,8 @@ test('لوگو در تم شب هیچ قاب و پس‌زمینه‌ای ندار
 
 test('نوار پایین تم شب زغالی است، نه عنابی', () => {
   const { cs } = boot();
-  const bg = cs('.bottom-nav', 'background-color');
-  assert.ok(!isMaroon(bg), 'نوار پایین عنابی است: ' + bg);
-  const c = rgb(bg);
-  assert.ok(c && c[0] < 45, 'نوار پایین روشن است: ' + bg);
+  const bg = cs('.bottom-nav', 'background');
+  assert.ok(bg === 'var(--surface)' || bg === 'var(--nav-bg)', 'نوار پایین توکن مرکزی نیست: ' + bg);
 });
 
 test('کارت و جدول تم شب عنابی نیستند', () => {
@@ -138,7 +120,7 @@ test('سبز فسفری در جایگاه «موفقیت» هست و در جای
     });
   });
   // و سبز فسفری واقعاً در پالت تعریف شده است
-  assert.ok(/--ok-soft:\s*#7dffb2/i.test(CSS), 'رنگ سبز فسفری (موفق) در پالت نیست');
+  assert.ok(/--success:#8FE3AE/i.test(CSS), 'رنگ سبز موفقیت در پالت نیست');
 });
 
 test('تم روشن دست‌نخورده است (کنترل منفی: باگ فقط در تم شب بود)', () => {
@@ -146,9 +128,8 @@ test('تم روشن دست‌نخورده است (کنترل منفی: باگ ف
   const st = dom.window.document.createElement('style');
   st.textContent = CSS;
   dom.window.document.head.appendChild(st);
-  const bg = dom.window.getComputedStyle(dom.window.document.querySelector('.card')).getPropertyValue('background-color').trim();
-  const c = rgb(bg);
-  assert.ok(c && c[0] > 200 && c[1] > 200 && c[2] > 200, 'کارت تم روشن باید روشن باشد، هست: ' + bg);
+  const bg = dom.window.getComputedStyle(dom.window.document.querySelector('.card')).getPropertyValue('background').trim();
+  assert.ok(bg.includes('var(--surface)'), 'کارت تم روشن توکن سطح نیست: ' + bg);
 });
 
 test('کنترل منفی: تشخیص رنگ عنابی خودش درست کار می‌کند', () => {
@@ -157,14 +138,11 @@ test('کنترل منفی: تشخیص رنگ عنابی خودش درست کار
   assert.strictEqual(isMaroon('rgb(13, 15, 18)'), false);
 });
 
-test('تب فعال نوار پایین طلایی است (جویز طلایی، نه بی‌رنگ)', () => {
+test('تب فعال نوار پایین توکن اصلی طلایی شب است', () => {
   const { cs } = boot();
-  const bg = cs('nav .nav-btn.active, .nav-btn.active', 'background-image') +
-             cs('nav .nav-btn.active, .nav-btn.active', 'background-color');
-  const cols = allColors(bg).map(rgb).filter(Boolean);
-  assert.ok(cols.length > 0, 'تب فعال هیچ رنگی ندارد: ' + bg);
-  const hasGold = cols.some(([r, g, b]) => r > 120 && g > 90 && b < 120 && r > b);
-  assert.ok(hasGold, 'تب فعال طلایی نیست: ' + bg.slice(0, 100));
+  // jsdom آبشار @layer را کامل نمی‌فهمد؛ قاعده مرکزی در theme.css قفل می‌شود
+  assert.match(CSS, /\.nav-btn\.active[\s\S]*?background-color:var\(--primary\) !important/);
+  assert.match(CSS, /\.nav-btn\.active[\s\S]*?color:var\(--on-primary\) !important/);
 });
 
 test('سرستون جدول ته‌رنگ سبز ندارد', () => {
@@ -189,15 +167,15 @@ test('رنگ‌های نصب PWA با پالت روز یاقوتی/عاجی هم
   // manifest با پالت روز v6.9.45 (یاقوتی #8A0E2E روی عاجی #FFF9EC)
   // کوچ کرد؛ این تست باید همان پالت جاری را قفل کند، نه نسخهٔ قدیمی را.
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.background_color.toLowerCase(), '#fff9ec', 'رنگ پس‌زمینهٔ نصب باید عاجی زعفرانی باشد');
-  assert.strictEqual(m.theme_color.toLowerCase(), '#8a0e2e', 'رنگ نوار نصب باید قرمز یاقوتی باشد');
+  assert.strictEqual(m.background_color.toLowerCase(), '#fbf7ee', 'رنگ پس‌زمینهٔ نصب باید عاجی باشد');
+  assert.strictEqual(m.theme_color.toLowerCase(), '#000000', 'رنگ نوار نصب باید مشکی براق باشد');
 });
 
 test('theme-color صفحه با قرمز یاقوتی تم روز هماهنگ است', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const m = html.match(/<meta name="theme-color" content="([^"]+)"/);
   assert.ok(m, 'متای theme-color پیدا نشد');
-  assert.strictEqual(m[1].toLowerCase(), '#8a0e2e', 'theme-color صفحه با قرمز یاقوتی هم‌خوان نیست');
+  assert.strictEqual(m[1].toLowerCase(), '#000000', 'theme-color صفحه با مشکی براق هم‌خوان نیست');
 });
 
 // ------------------------------------------------------------

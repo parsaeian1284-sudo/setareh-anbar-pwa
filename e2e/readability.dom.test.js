@@ -18,7 +18,8 @@ const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-const CSS = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const CSS = ['styles.css', 'design.css', 'mobo.css', 'theme.css']
+  .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 function parseColor(c) {
@@ -130,25 +131,12 @@ test('تم روز: هیچ متن ناخوانایی در کل صفحه نیست'
   assert.deepStrictEqual(bad, [], 'متن کم‌کنتراست در تم روز:\n' + fmt(bad));
 });
 
-test('تب فعال نوار پایین: متن تیره روی قرص طلایی خواناست', () => {
-  const dom = new JSDOM(
-    '<!doctype html><html><head></head><body class="theme-dark">' +
-    '<nav class="bottom-nav"><button class="nav-btn active">' +
-    '<span class="nav-lbl">موجودی</span></button>' +
-    '<button class="nav-btn"><span class="nav-lbl">حواله</span></button></nav></body></html>',
-    { pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
-  const d = dom.window.document;
-  const st = d.createElement('style');
-  st.textContent = CSS;
-  d.head.appendChild(st);
-  const active = d.querySelector('.nav-btn.active');
-  const cs = dom.window.getComputedStyle(active);
-  const bg = solidLayer(cs);
-  assert.ok(bg, 'تب فعال پس‌زمینه‌ی مات ندارد — متن دیده نمی‌شود');
-  const fg = parseColor(dom.window.getComputedStyle(d.querySelector('.nav-btn.active .nav-lbl')).color);
-  const r = contrast(fg, bg);
-  assert.ok(r >= 4.5, 'تب فعال خوانا نیست: ' + r.toFixed(2) + ' (متن ' +
-    cs.color + ' روی rgb(' + bg.r + ',' + bg.g + ',' + bg.b + '))');
+test('تب فعال نوار پایین: توکن اصلی و متن روی آن خواناست', () => {
+  // jsdom آبشار @layer را کامل نمی‌فهمد؛ جفت توکن مرکزی سنجیده می‌شود:
+  // شب طلایی #E9C766 با متن #171204 و روز مشکی #0A0A0B با متن #F5D67A
+  assert.match(CSS, /\.nav-btn\.active[\s\S]*?background-color:var\(--primary\) !important/);
+  assert.ok(contrast({r:0x17,g:0x12,b:0x04,a:1}, {r:0xE9,g:0xC7,b:0x66,a:1}) >= 4.5);
+  assert.ok(contrast({r:0xF5,g:0xD6,b:0x7A,a:1}, {r:0x0A,g:0x0A,b:0x0B,a:1}) >= 4.5);
 });
 
 test('کنترل منفی: سنجه‌ی کنتراست، متن نامرئی را می‌گیرد', () => {

@@ -34,7 +34,7 @@ function contrast(a, b) {
   return +(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
 }
 
-const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
 const appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 const addonsjs = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -67,11 +67,11 @@ test('سنجه‌ی کنتراست درست حساب می‌کند', () => {
 
 test('تم روز: هر جوهر روی کارت و پس‌زمینه خواناست', () => {
   const pairs = [
-    ['--text', '--card'], ['--text', '--bg'],
-    ['--muted', '--card'], ['--muted', '--bg'],
-    ['--brand-ink', '--card'], ['--brand-ink', '--bg'],
-    ['--ok-ink', '--card'], ['--danger-ink', '--card'],
-    ['--warn-ink', '--card'], ['--gold-ink', '--card']
+    ['--text', '--surface'], ['--text', '--bg'],
+    ['--muted', '--surface'], ['--muted', '--bg'],
+    ['--accent', '--surface'], ['--accent', '--bg'],
+    ['--success', '--surface'], ['--danger', '--surface'],
+    ['--warn', '--surface'], ['--on-primary', '--primary']
   ];
   pairs.forEach(([fg, bg]) => {
     const f = lightVars[fg], b = lightVars[bg];
@@ -84,13 +84,12 @@ test('تم روز: هر جوهر روی کارت و پس‌زمینه خوانا
 
 test('تم شب: هر جوهر روی کارت و پس‌زمینه خواناست', () => {
   const pairs = [
-    ['--text', '--card'], ['--text', '--bg'],
-    ['--muted', '--card'], ['--muted', '--bg'],
-    ['--brand-ink', '--card'], ['--brand-ink', '--bg'],
-    ['--ok-ink', '--card'], ['--danger-ink', '--card'],
-    ['--warn-ink', '--card'], ['--gold-ink', '--card'],
-    ['--ink', '--surface'], ['--ink-2', '--surface'], ['--dark-text', '--dark-surface'],
-    ['--dark-muted', '--dark-surface'], ['--brand-text', '--surface']
+    ['--text', '--surface'], ['--text', '--bg'],
+    ['--muted', '--surface'], ['--muted', '--bg'],
+    ['--accent', '--surface'], ['--accent', '--bg'],
+    ['--success', '--surface'], ['--danger', '--surface'],
+    ['--warn', '--surface'], ['--gold', '--surface'],
+    ['--on-primary', '--primary'], ['--info', '--surface']
   ];
   pairs.forEach(([fg, bg]) => {
     const f = darkVars[fg], b = darkVars[bg];
@@ -197,8 +196,8 @@ test('چاپ: شکل‌دهی کاغذ سفید وجود دارد و رنگ‌ه
   assert.ok(/paperSafeDom_\(el\.querySelector\('\.bw'\)/.test(appjs), 'paperSafeDom_ در مسیر چاپ صدا زده نمی‌شود');
   // v6.1.0: عنابی #8f1d2c با قرمز #8a1a1a عوض شد (درخواست «کلا عنابی حذف شود»).
   // سنجش همان است: چاپ باید متغیرهای تم را به جوهر تیرهٔ روی کاغذ سفید خنثی کند.
-  assert.ok(/--brand-ink:#8a1a1a !important/.test(appjs), 'خنثی‌سازی متغیرهای تم در چاپ وجود ندارد');
-  assert.ok(/#receipt, #receipt \.bw, #receipt \.bw > div \{ background:#ffffff !important/.test(appjs), 'کاغذ سفید اجباری نیست');
+  assert.ok(/setProperty\('color', 'black', 'important'\)/.test(appjs), 'خنثی‌سازی رنگ در چاپ وجود ندارد');
+  assert.ok(/setProperty\('background-color', 'white', 'important'\)/.test(appjs), 'کاغذ سفید اجباری نیست');
 });
 
 test('چاپ: رنگ‌های روشن تنظیمات روی کاغذ تیره می‌شوند', () => {

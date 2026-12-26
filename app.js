@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.49';
+const APP_VERSION = '6.9.50';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
@@ -122,12 +122,12 @@ const APP_VERSION = '6.9.49';
             state = parsed;
             if (!state.settings) state.settings = { ...DEFAULT_SETTINGS };
     if (!state.settings.minStock) state.settings.minStock = {};
-    if (state.settings.letterBg === '#1b2a4a' || state.settings.letterBg === '#1b2a4b') state.settings.letterBg = '#8a1a1a';
-    if (state.settings.sizeRowBg === '#dbeafe') delete state.settings.sizeRowBg;
+    if (state.settings.letterBg === 'var(--info)' || state.settings.letterBg === 'var(--info)') state.settings.letterBg = 'var(--accent)';
+    if (state.settings.sizeRowBg === 'var(--info-bg)') delete state.settings.sizeRowBg;
     // v6.1.0: عنابیِ ذخیره‌شده در تنظیمات گوشی → قرمز جیغ (درخواست: «کلا عنابی حذف شود»)
-    ['#70101f', '#7d2519', '#8f1d2c', '#5c1210', '#7c2d12', '#a83048'].forEach(function (old) {
-      if (String(state.settings.letterBg || '').toLowerCase() === old) state.settings.letterBg = '#8a1a1a';
-      if (String(state.settings.sizeRowTx || '').toLowerCase() === old) state.settings.sizeRowTx = '#8a1a1a';
+    ['var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)'].forEach(function (old) {
+      if (String(state.settings.letterBg || '').toLowerCase() === old) state.settings.letterBg = 'var(--accent)';
+      if (String(state.settings.sizeRowTx || '').toLowerCase() === old) state.settings.sizeRowTx = 'var(--accent)';
     });
             // v5.9.1: اعداد پیش‌فرض انگلیسی شد. یک‌بار برای داده‌های قبلی هم اعمال می‌شود؛
             // بعد از آن، انتخاب خود کاربر در تنظیمات دست‌نخورده می‌ماند.
@@ -138,7 +138,7 @@ const APP_VERSION = '6.9.49';
               state.settings.digitsDefaultV591 = true;
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             }
-    if (state.settings.sizeRowTx === '#8A0E2E') state.settings.sizeRowTx = '#8a1a1a';
+    if (state.settings.sizeRowTx === 'var(--accent)') state.settings.sizeRowTx = 'var(--accent)';
             if (!Array.isArray(state.incomings)) state.incomings = [];
             if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
             reconcileZeroStockArchive_(true);
@@ -175,7 +175,7 @@ const APP_VERSION = '6.9.49';
           else {
             const b = document.createElement('div');
             b.id = 'unsavedBanner';
-            b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100050;background:#b42318;color:#fff;padding:10px;text-align:center;font-size:13px;direction:rtl';
+            b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100050;background:var(--accent);color:var(--surface);padding:10px;text-align:center;font-size:13px;direction:rtl';
             b.textContent = 'تغییرات ذخیره نشد (حافظه پر است). همین حالا از «پشتیبان» خروجی بگیرید.';
             document.body.appendChild(b);
           }
@@ -297,8 +297,8 @@ const APP_VERSION = '6.9.49';
     function openStockMovementHistory() {
       const all = (state.stockMovements || []).slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 500);
       const overlay = document.createElement('div');
-      overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100020;display:flex;align-items:flex-end;justify-content:center';
-      overlay.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
+      overlay.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 48%, transparent);z-index:100020;display:flex;align-items:flex-end;justify-content:center';
+      overlay.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:980px;max-height:92vh;overflow:auto;direction:rtl">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="color:var(--brand-ink);font-size:16px">گردش موجودی کالا</strong><button id="smClose" class="btn btn-outline btn-sm">بستن</button></div>' +
         '<div style="font-size:12px;color:var(--muted);margin:6px 0">آخرین ۵۰۰ تغییر؛ گردش خودکار از نصب این نسخه به بعد ثبت می‌شود. برای حواله‌های قدیمی، کارتکس هر کالا را ببینید.</div>' +
         '<input id="smSearch" placeholder="جستجوی کد، نام کالا، دلیل، شماره حواله یا ثبت‌کننده" style="width:100%;margin:6px 0 10px">' +
@@ -315,11 +315,11 @@ const APP_VERSION = '6.9.49';
           const deltaText = (delta > 0 ? '+' : '') + faNum(delta);
           let when = '—'; try { when = new Date(m.at).toLocaleString(calLocale()); } catch (_) {}
           return '<tr><td>' + esc(when) + '</td><td>' + esc(m.code || '') + '<br>' + esc(m.name || '') + '</td>' +
-            '<td>' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="font-weight:700;color:' + (delta >= 0 ? '#15803d' : '#b91c1c') + '">' + deltaText + '</td>' +
+            '<td>' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="font-weight:700;color:' + (delta >= 0 ? 'var(--success)' : 'var(--accent)') + '">' + deltaText + '</td>' +
             '<td>' + faNum(m.beforeM2 || 0) + ' ← ' + faNum(m.afterM2 || 0) + '</td><td>' + esc(m.reason || '') + '</td>' +
             '<td>' + esc(m.reference || '') + '</td><td>' + esc(m.actor || '') + '</td></tr>';
         }).join('');
-        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:#8a1a1a;color:#fff"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
+        overlay.querySelector('#smRows').innerHTML = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:850px"><thead><tr style="background:var(--accent);color:var(--surface)"><th>زمان</th><th>کالا</th><th>نوع</th><th>تغییر (مترمربع)</th><th>قبل ← بعد</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">گردشی برای این جستجو پیدا نشد.</div>';
       };
       overlay.querySelector('#smSearch').addEventListener('input', render);
       render();
@@ -521,7 +521,7 @@ const APP_VERSION = '6.9.49';
       return !(Number(line && line.m2PerCarton) > 0) && !(Number(line && line.m2) > 0);
     }
     function historicalM2Notice_(lines) {
-      return (lines || []).some(historicalM2Missing_) ? '<div style="color:#9a3412;background:#fff7ed;padding:7px;margin:6px 0">هشدار: نرخ تاریخی برخی ردیف‌ها موجود نیست؛ متراژ آنها با نرخ فعلی محاسبه شده و باید با سند اصلی تطبیق داده شود.</div>' : '';
+      return (lines || []).some(historicalM2Missing_) ? '<div style="color:var(--accent);background:var(--warn-bg);padding:7px;margin:6px 0">هشدار: نرخ تاریخی برخی ردیف‌ها موجود نیست؛ متراژ آنها با نرخ فعلی محاسبه شده و باید با سند اصلی تطبیق داده شود.</div>' : '';
     }
     function fmtC(n) {
       const x = Number(n) || 0;
@@ -645,23 +645,23 @@ const APP_VERSION = '6.9.49';
         rows.push({ date: w.date, no: w.no, customer: w.customer, colleague: w.colleague, cartons: l.cartons, m2, kg });
       }));
       rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      const td = 'border-bottom:1px solid #e5e7eb;padding:6px;text-align:center';
+      const td = 'border-bottom:1px solid var(--surface);padding:6px;text-align:center';
       const audit = (state.stockMovements || []).filter(m => String(m.itemId) === String(id) || (m.code && String(m.code) === String(it.code))).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
       const auditBody = audit.map(m => {
         let when = '—'; try { when = new Date(m.at).toLocaleString(calLocale()); } catch (_) {}
         const delta = Number(m.deltaM2) || 0;
         return '<tr><td style="' + td + '">' + esc(when) + '</td><td style="' + td + '">' + esc(stockMovementTypeLabel_(m.type)) + '</td><td style="' + td + '">' + (delta > 0 ? '+' : '') + faNum(delta) + '</td><td style="' + td + '">' + esc(m.reason || '') + '</td><td style="' + td + '">' + esc(m.reference || '') + '</td><td style="' + td + '">' + esc(m.actor || '') + '</td></tr>';
       }).join('');
-      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:#8a1a1a;color:#fff"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
+      const auditTable = '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center"><thead><tr style="background:var(--accent);color:var(--surface)"><th>زمان</th><th>نوع</th><th>تغییر م²</th><th>دلیل</th><th>مرجع</th><th>ثبت‌کننده</th></tr></thead><tbody>' + (auditBody || '<tr><td colspan="6" style="padding:8px">از زمان نصب این نسخه، تغییری برای این کالا ثبت نشده است.</td></tr>') + '</tbody></table></div>';
       const body = rows.map(r => '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '"><b>' + esc(r.no) + '</b></td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td><td style="' + td + '">' + esc(r.colleague || '-') + '</td><td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>').join('');
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
-        '<div style="font-weight:700;color:#8a6410;font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
-        '<div style="font-size:12px;color:#555;margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
+      ov.style.cssText = 'position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 72%, transparent);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:600px;max-height:90vh;overflow:auto;direction:rtl">' +
+        '<div style="font-weight:700;color:var(--accent-bright);font-size:16px">کارتکس کالا: ' + esc(it.name) + '</div>' +
+        '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">' + esc(it.code) + ' · ' + esc(it.size) + ' · ' + esc(gradeShow(it.grade)) + '</div>' +
         '<div style="font-weight:700;margin:8px 0 4px">گردش ثبت‌شده از نسخهٔ جدید</div>' + auditTable +
         '<div style="font-weight:700;margin:10px 0 4px">حواله‌های موجود (سابقهٔ پیشین)</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:#8a1a1a;color:#fff"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center"><thead><tr style="background:var(--accent);color:var(--surface)"><th style="padding:6px">تاریخ</th><th>حواله</th><th>مشتری</th><th>همکار</th><th>کارتن</th><th>متراژ</th><th>وزن</th></tr></thead>' +
         '<tbody>' + (body || '<tr><td colspan="7" style="padding:10px">این کالا در هیچ حواله‌ای نیست</td></tr>') + '</tbody>' +
         '<tfoot><tr style="font-weight:700"><td colspan="4" style="padding:6px">جمع</td><td>' + fmtC(tc) + '</td><td>' + faNum(tm) + '</td><td>' + faNum(tk) + '</td></tr></tfoot></table>' +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="ikPrint" class="btn btn-primary" style="flex:1">چاپ / PDF</button><button id="ikClose" class="btn btn-outline" style="flex:1">بستن</button></div></div>';
@@ -678,8 +678,8 @@ const APP_VERSION = '6.9.49';
         (step ? ' step="' + step + '"' : '') + ' value="' + esc(it[key] == null ? '' : it[key]) + '" /></div>';
       const sp0 = Calc.splitStock(Number(it.stockM2) || 0, Number(it.m2PerCarton) || 0, sheetM2(it.size));
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100002;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
+      ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 72%, transparent);z-index:100002;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:var(--brand-ink);font-size:16px;margin-bottom:10px">ویرایش کالا</div>' +
         '<div class="row">' + f('کد طرح', 'code') + f('نام طرح', 'name') + '</div>' +
         '<div class="row">' + f('سایز', 'size') + f('گرید / درجه', 'grade') + '</div>' +
@@ -1191,7 +1191,7 @@ const APP_VERSION = '6.9.49';
         list.slice(0, 20).map(r => {
           const totalM = (r.items || []).reduce((s, i) => s + (i.m2 || 0), 0);
           const totalC = (r.items || []).reduce((s, i) => s + (i.cartons || 0), 0);
-          return '<div style="padding:10px;background:#f0fdf4;border-radius:8px;margin-bottom:8px;border:1px solid #bbf7d0;font-size:12px;color: var(--text)">' +
+          return '<div style="padding:10px;background:var(--success-bg);border-radius:8px;margin-bottom:8px;border:1px solid var(--success);font-size:12px;color: var(--text)">' +
             '<strong>#' + esc(r.no) + '</strong> — ' + faDate(r.date) +
             (r.supplier ? ' | ' + esc(r.supplier) : '') +
             '<br>کارتن: ' + faNum(totalC, 0) + ' | متراژ: ' + faNum(totalM) +
@@ -1788,7 +1788,7 @@ const APP_VERSION = '6.9.49';
       if (!wb || wb.kind === 'return') return;
       if (waybillHasReturns_(wb) || (wb.trips || []).length || (wb.items || []).some(l => (Number(l.loaded) || 0) > ITEM_STOCK_ZERO_EPSILON)) { toast('ویرایش اقلام رد شد؛ حواله برگشتی یا بارگیری وابسته دارد'); return; }
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
+      ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 45%, transparent);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
       const rowsHtml = (wb.items || []).map((l, idx) => {
         const it = state.items.find(i => i.id === l.itemId) || {};
         const locOpts = wbLocationOptions_(it);
@@ -1800,7 +1800,7 @@ const APP_VERSION = '6.9.49';
         return '<div class="wl" data-idx="' + idx + '" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><input class="wl-item" list="wlItems" value="' + esc(it.code ? itemLabel(it) : '') + '" style="flex:2;min-width:150px" /><input class="wl-c" type="number" min="0" step="0.01" value="' + l.cartons + '" style="width:90px" />' + locHtml + '</div>';
       }).join('');
       const opts = state.items.map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">ویرایش کالاهای حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">کالا یا تعداد را تغییر دهید. موجودی به‌صورت خودکار اصلاح می‌شود.</div>' + rowsHtml + '<button id="wlAdd" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف کالا</button><datalist id="wlItems">' + opts + '</datalist><div style="display:flex;gap:8px;margin-top:10px"><button id="wlSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="wlCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">ویرایش کالاهای حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">کالا یا تعداد را تغییر دهید. موجودی به‌صورت خودکار اصلاح می‌شود.</div>' + rowsHtml + '<button id="wlAdd" class="btn btn-outline" style="width:100%;margin-bottom:8px">+ افزودن ردیف کالا</button><datalist id="wlItems">' + opts + '</datalist><div style="display:flex;gap:8px;margin-top:10px"><button id="wlSave" class="btn btn-primary" style="flex:1">ذخیره</button><button id="wlCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
       ov.querySelector('#wlCancel').onclick = () => ov.remove();
       ov.querySelector('#wlAdd').onclick = () => {
@@ -1958,9 +1958,9 @@ const APP_VERSION = '6.9.49';
       const wb = state.waybills.find(w => w.id === id);
       if (!wb) return;
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
-      const lines = (wb.items || []).map(l => { const it = state.items.find(i => i.id === l.itemId) || {}; const rate = Number(l.m2PerCarton) || Number(it.m2PerCarton) || 0; const cpp = Number(it.cartonsPerPallet) || 0; return '<div style="padding:6px 0;border-bottom:1px solid #eee">' + esc(it.code || '') + ' · ' + esc(it.name || '') + ' · ' + esc(it.size || '') + ' — ' + fmtC(l.cartons) + ' کارتن' + (rate > 0 ? ' · هر کارتن ' + faNum(rate) + ' متر · جمع ' + faNum(l.cartons * rate) + ' متر' : '') + (cpp > 0 ? ' · هر پالت ' + faNum(cpp, 0) + ' کارتن' : '') + (l.location ? ' · جایگاه ' + esc(l.location) : '') + '</div>'; }).join('');
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
+      ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 45%, transparent);z-index:100003;display:flex;align-items:flex-end;justify-content:center';
+      const lines = (wb.items || []).map(l => { const it = state.items.find(i => i.id === l.itemId) || {}; const rate = Number(l.m2PerCarton) || Number(it.m2PerCarton) || 0; const cpp = Number(it.cartonsPerPallet) || 0; return '<div style="padding:6px 0;border-bottom:1px solid var(--surface)">' + esc(it.code || '') + ' · ' + esc(it.name || '') + ' · ' + esc(it.size || '') + ' — ' + fmtC(l.cartons) + ' کارتن' + (rate > 0 ? ' · هر کارتن ' + faNum(rate) + ' متر · جمع ' + faNum(l.cartons * rate) + ' متر' : '') + (cpp > 0 ? ' · هر پالت ' + faNum(cpp, 0) + ' کارتن' : '') + (l.location ? ' · جایگاه ' + esc(l.location) : '') + '</div>'; }).join('');
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl">' +
         '<div style="font-weight:700;color:var(--brand-ink);font-size:16px;margin-bottom:8px">حواله ' + esc(wb.no) + '</div>' +
         '<div style="font-size:13px;line-height:1.9">تاریخ: ' + dateTextOf(wb.date) + (wb.time ? ' · ساعت ' + esc(wb.time) : '') + '<br>مشتری: <b>' + esc(wb.customer || '') + '</b> · ' + esc(wb.phone || '') + '<br>شهر: ' + esc(wb.city || '-') + ' · همکار: ' + esc(wb.colleague || '-') + '<br>راننده: ' + esc(wb.driverInfo || '-') + '</div>' +
         '<div style="margin-top:10px">' + lines + '</div>' +
@@ -1998,9 +1998,9 @@ const APP_VERSION = '6.9.49';
         const item = state.items.find(i => i.id === itemId) || {};
         return { itemId, soldCartons, available: Math.max(0, soldCartons - (returnedByItem.get(itemId) || 0)), item };
       });
-      const lines = returnRows.map(row => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1">' + esc(row.item.code || '') + ' · ' + esc(row.item.name || '') + ' · ' + esc(row.item.size || '') + ' (فروش: ' + faNum(row.soldCartons, 2) + '، ماندهٔ قابل برگشت: ' + faNum(row.available, 2) + ' کارتن)</div><input type="number" min="0" max="' + row.available + '" step="0.01" data-item-id="' + esc(row.itemId) + '" value="0" style="width:90px" /></div>').join('');
-      const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100004;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);color:var(--text);border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">برگشتی از حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">مجموع برگشتی قبلی در هر دو مسیر ثبت، از سقف مقدار فروخته‌شده کسر می‌شود.</div>' + lines + '<label style="margin-top:8px">دلیل برگشت</label><input id="rtReason" placeholder="مثلاً ترک، رنگ متفاوت" /><div style="display:flex;gap:8px;margin-top:12px"><button id="rtSave" class="btn btn-primary" style="flex:1">ثبت برگشتی</button><button id="rtCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
+      const lines = returnRows.map(row => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--surface)"><div style="flex:1">' + esc(row.item.code || '') + ' · ' + esc(row.item.name || '') + ' · ' + esc(row.item.size || '') + ' (فروش: ' + faNum(row.soldCartons, 2) + '، ماندهٔ قابل برگشت: ' + faNum(row.available, 2) + ' کارتن)</div><input type="number" min="0" max="' + row.available + '" step="0.01" data-item-id="' + esc(row.itemId) + '" value="0" style="width:90px" /></div>').join('');
+      const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 45%, transparent);z-index:100004;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));color:var(--text);border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:90vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">برگشتی از حواله ' + esc(wb.no) + '</div><div style="font-size:12px;color:var(--muted);margin:4px 0 8px">مجموع برگشتی قبلی در هر دو مسیر ثبت، از سقف مقدار فروخته‌شده کسر می‌شود.</div>' + lines + '<label style="margin-top:8px">دلیل برگشت</label><input id="rtReason" placeholder="مثلاً ترک، رنگ متفاوت" /><div style="display:flex;gap:8px;margin-top:12px"><button id="rtSave" class="btn btn-primary" style="flex:1">ثبت برگشتی</button><button id="rtCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov); ov.querySelector('#rtCancel').onclick = () => ov.remove();
       ov.querySelector('#rtSave').onclick = () => {
         const reason = (ov.querySelector('#rtReason').value || '').trim(), requested = new Map(); let invalid = false;
@@ -2089,7 +2089,7 @@ const APP_VERSION = '6.9.49';
         const status = t.remain <= 0 ? '<span class="badge badge-done">تکمیل</span>' :
           t.totalLoaded > 0 ? '<span class="badge badge-pending">ناقص</span>' :
           '<span class="badge badge-ok">ثبت‌شده</span>';
-        const typeBadge = wb.kind === 'return' ? '<span class="badge" style="background:#f97316;color:#fff">برگشتی</span>' : wb.kind === 'breakage' ? '<span class="badge" style="background:#dc2626;color:#fff">شکستگی</span>' : '<span class="badge" style="background:#16a34a;color:#fff">خروجی</span>';
+        const typeBadge = wb.kind === 'return' ? '<span class="badge" style="background:var(--accent-bright);color:var(--surface)">برگشتی</span>' : wb.kind === 'breakage' ? '<span class="badge" style="background:var(--accent);color:var(--surface)">شکستگی</span>' : '<span class="badge" style="background:var(--success);color:var(--surface)">خروجی</span>';
         const signed = (wb.signatures?.customer || wb.signatures?.warehouse) ?
           '<span class="badge badge-done">امضا دارد</span>' : '<span class="badge badge-pending">بدون امضا</span>';
         return '<div class="card" style="padding:12px;margin-bottom:10px">' +
@@ -2151,7 +2151,7 @@ const APP_VERSION = '6.9.49';
         const item = state.items.find(i => i.id === l.itemId) || {};
         const remain = l.cartons - (l.loaded || 0);
         if (remain <= 0) return;
-        html += '<div style="margin-bottom:10px;padding:8px;background:#f9fafb;border-radius:8px;color: var(--text)">' +
+        html += '<div style="margin-bottom:10px;padding:8px;background:var(--surface);border-radius:8px;color: var(--text)">' +
           '<div style="font-size:13px">' + esc(item.code) + ' | ' + esc(item.name) + ' | ' + esc(item.size) + '</div>' +
           '<div style="font-size:12px;color:var(--muted)">مانده: ' + faNum(remain, 0) + ' کارتن</div>' +
           '<label>بارگیری امروز</label>' +
@@ -2305,7 +2305,7 @@ const APP_VERSION = '6.9.49';
       if (warnings.length) html += '<div style="color:var(--warn-ink);font-size:12px;margin-bottom:6px">' + warnings.map(esc).join('<br>') + '</div>';
       plan.forEach(p => {
         const tot = p.lines.reduce((s, l) => s + l.cartons, 0);
-        html += '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-bottom:6px"><b>حواله ' + esc(p.no) + '</b> · ' + esc(p.customer) + ' · ' + esc(p.city) + '<br>' + p.lines.length + ' ردیف · ' + faNum(tot, 0) + ' کارتن · ' + dateTextOf(p.date) + '</div>';
+        html += '<div style="border:1px solid var(--surface);border-radius:8px;padding:8px;margin-bottom:6px"><b>حواله ' + esc(p.no) + '</b> · ' + esc(p.customer) + ' · ' + esc(p.city) + '<br>' + p.lines.length + ' ردیف · ' + faNum(tot, 0) + ' کارتن · ' + dateTextOf(p.date) + '</div>';
       });
       out.innerHTML = html || '<div class="muted">حواله‌ای برای ثبت پیدا نشد.</div>';
       document.getElementById('impGo').style.display = (!errors.length && plan.length) ? 'block' : 'none';
@@ -2345,7 +2345,7 @@ const APP_VERSION = '6.9.49';
       const q = (document.getElementById('pickSearch')?.value || '').trim().toLowerCase();
       const prev = new Set(window._pickSel || []);
       const rows = state.items.filter(i => !q || (String(i.code) + ' ' + i.name + ' ' + i.size).toLowerCase().includes(q)).map(i =>
-        '<label style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><input type="checkbox" class="pk" value="' + esc(i.id) + '" ' + (prev.has(i.id) ? 'checked' : '') + ' onchange="pickSync()" /> ' + esc(String(i.code)) + ' · ' + esc(i.name) + ' · ' + esc(i.size) + '</label>').join('');
+        '<label style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--surface)"><input type="checkbox" class="pk" value="' + esc(i.id) + '" ' + (prev.has(i.id) ? 'checked' : '') + ' onchange="pickSync()" /> ' + esc(String(i.code)) + ' · ' + esc(i.name) + ' · ' + esc(i.size) + '</label>').join('');
       document.getElementById('pickList').innerHTML = rows || '<div class="muted">کالایی نیست</div>';
       pickSync();
     }
@@ -2356,13 +2356,13 @@ const APP_VERSION = '6.9.49';
       const ids = window._pickSel || [];
       if (!ids.length) { toast('حداقل یک کالا را علامت بزنید'); return; }
       const items = state.items.filter(i => ids.includes(i.id));
-      const td = 'border:1px solid #d6cbc2;padding:6px;text-align:center';
+      const td = 'border:1px solid var(--surface-2);padding:6px;text-align:center';
       let tm = 0, tc = 0;
       const rows = items.map(i => { tm += i.stockM2 || 0; const c = i.m2PerCarton > 0 ? (i.stockM2 || 0) / i.m2PerCarton : 0; tc += c;
         return '<tr><td style="' + td + '">' + esc(String(i.code)) + '</td><td style="' + td + ';text-align:right">' + esc(i.name) + '</td><td style="' + td + '">' + esc(i.size) + '</td><td style="' + td + '">' + esc(gradeShow(i.grade)) + '</td>' +
           '<td style="' + td + ';font-weight:700">' + faNum(i.stockM2 || 0) + '</td><td style="' + td + '">' + fmtC(c) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--black-gloss);color:var(--warn-bg);padding:12px">' +
         receiptHeaderHtml('موجودی طرح‌های انتخابی', todayISO(), 'تاریخ', null, true) +
         '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">موجودی (متر)</th><th style="' + th + '">کارتن (تقریبی)</th></tr></thead>' +
         '<tbody>' + rows + '</tbody><tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع</td><td style="' + td + '">' + faNum(tm) + '</td><td style="' + td + '">' + fmtC(tc) + '</td></tr></tfoot></table>' + footLogoHtml() + '</div>';
@@ -2469,10 +2469,10 @@ const APP_VERSION = '6.9.49';
       const fam = safeFontFamily_(t.family) || 'Vazirmatn, Tahoma, sans-serif';
       const size = safeNumClamp_(t.size, 11.5, 8, 24);
       const w = /^(300|400|500|600|700|800|900|normal|bold)$/.test(String(t.weight || '')) ? t.weight : '400';
-      const col = safeHexColor_(t.color, '#111111');
+      const col = safeHexColor_(t.color, 'var(--black-gloss)');
       const hw = /^(300|400|500|600|700|800|900|normal|bold)$/.test(String(t.headWeight || '')) ? t.headWeight : '700';
-      const hc = safeHexColor_(t.headColor, '#ffffff');
-      const hb = safeHexColor_(t.headBg, '#8a6410');
+      const hc = safeHexColor_(t.headColor, 'var(--surface)');
+      const hb = safeHexColor_(t.headBg, 'var(--accent-bright)');
       return '#receipt table td, #dailyTableWrap table td, #receipt table th, #dailyTableWrap table th { font-family: ' + fam + ' !important; font-size: ' + size + 'px !important; font-weight: ' + w + ' !important; color: ' + col + ' !important; }' +
         '#receipt table th, #dailyTableWrap table th, #receipt thead th, #dailyTableWrap thead th { font-weight: ' + hw + ' !important; color: ' + hc + ' !important; background-color: ' + hb + ' !important; }';
     }
@@ -2485,16 +2485,16 @@ const APP_VERSION = '6.9.49';
       const col = safeHexColor_(f.color); // فقط وقتی کاربر رنگ را ذخیره کرده اعمال شود؛ وگرنه تم شب/روز رنگ متن را دارد
       st.textContent = 'body, input, select, textarea, button, label, td, th, div, span { font-family: ' + fam + ' !important;' + (col ? ' color: ' + col + ';' : '') + ' } body { font-size: ' + size + 'px; }';
       st.textContent += tblCss();
-      st.textContent += '.lh, .lh > * { color: ' + safeHexColor_(state.settings.letterColor, '#e9c46a') + ' !important; }';
-      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8a1a1a !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
-        ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
+      st.textContent += '.lh, .lh > * { color: ' + safeHexColor_(state.settings.letterColor, 'var(--accent-bright)') + ' !important; }';
+      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:var(--accent) !important; --ok-ink:var(--success) !important; --danger-ink:var(--accent) !important; --warn-ink:var(--accent-bright) !important; --gold-ink:var(--accent-bright) !important; --muted:var(--muted) !important; --text:var(--muted) !important; --ink:var(--muted) !important; --ink-2:var(--muted) !important; --ink-3:var(--muted) !important; --paper:var(--surface) !important; --surface:var(--surface) !important; --text-2:var(--muted) !important; --card:var(--surface) !important; --bg:var(--surface) !important; --line:var(--surface-2) !important; }' +
+        ' #receipt, #receipt .bw, #receipt .bw > div { background:var(--surface) !important; color:var(--muted) !important; }' +
         ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
         ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
         ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
-      st.textContent += '#sigModal { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; overflow: auto !important; background: #fff !important; padding: 12px !important; z-index: 100000 !important; } #sigModal .sig-box { height: 48vh !important; }';
-      st.textContent += '.header-title, .header-title * { color: ' + safeHexColor_(state.settings.appHeaderColor, '#ffffff') + ' !important; }';
-      st.textContent += '.dband, .dband * { color: ' + safeHexColor_((state.settings.dStyle||{}).bandText, '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + safeHexColor_((state.settings.dStyle||{}).sizeBg, '#fbf1ef') + ' !important; color: ' + safeHexColor_((state.settings.dStyle||{}).sizeText, '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + safeHexColor_((state.settings.dStyle||{}).headText, '#ffffff') + ' !important; }';
+      st.textContent += '#sigModal { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; overflow: auto !important; background: var(--surface) !important; padding: 12px !important; z-index: 100000 !important; } #sigModal .sig-box { height: 48vh !important; }';
+      st.textContent += '.header-title, .header-title * { color: ' + safeHexColor_(state.settings.appHeaderColor, 'var(--surface)') + ' !important; }';
+      st.textContent += '.dband, .dband * { color: ' + safeHexColor_((state.settings.dStyle||{}).bandText, 'var(--surface)') + ' !important; } .dsize, .dsize td { background-color: ' + safeHexColor_((state.settings.dStyle||{}).sizeBg, 'var(--danger-bg)') + ' !important; color: ' + safeHexColor_((state.settings.dStyle||{}).sizeText, 'var(--accent)') + ' !important; } .dhead th, .dhead td { color: ' + safeHexColor_((state.settings.dStyle||{}).headText, 'var(--surface)') + ' !important; }';
     }
     function saveFontSettings() {
       state.settings.font = {
@@ -2502,10 +2502,10 @@ const APP_VERSION = '6.9.49';
         size: Number(document.getElementById('setFontSize')?.value) || 14,
         color: document.getElementById('setFontColorAuto')?.checked ? '' : (document.getElementById('setFontColor')?.value || '')
       };
-      state.settings.tbl = { family: document.getElementById('setTblFam')?.value || 'Vazirmatn, Tahoma, sans-serif', size: Number(document.getElementById('setTblSize')?.value) || 11.5, weight: document.getElementById('setTblWeight')?.value || '400', color: document.getElementById('setTblColor')?.value || '#111111', headWeight: document.getElementById('setTblHeadWeight')?.value || '700', headColor: document.getElementById('setTblHeadColor')?.value || '#ffffff', headBg: document.getElementById('setTblHeadBg')?.value || '#8a6410' };
-      state.settings.appHeaderColor = document.getElementById('setAppHeaderColor')?.value || '#ffffff';
-      state.settings.dStyle = { bandText: document.getElementById('setDBandText')?.value || '#ffffff', sizeBg: document.getElementById('setDSizeBg')?.value || '#fbf1ef', sizeText: document.getElementById('setDSizeText')?.value || '#8a1a1a', headText: document.getElementById('setDHeadText')?.value || '#ffffff' };
-      state.settings.letterColor = document.getElementById('setLetterColor')?.value || '#e9c46a';
+      state.settings.tbl = { family: document.getElementById('setTblFam')?.value || 'Vazirmatn, Tahoma, sans-serif', size: Number(document.getElementById('setTblSize')?.value) || 11.5, weight: document.getElementById('setTblWeight')?.value || '400', color: document.getElementById('setTblColor')?.value || 'var(--black-gloss)', headWeight: document.getElementById('setTblHeadWeight')?.value || '700', headColor: document.getElementById('setTblHeadColor')?.value || 'var(--surface)', headBg: document.getElementById('setTblHeadBg')?.value || 'var(--accent-bright)' };
+      state.settings.appHeaderColor = document.getElementById('setAppHeaderColor')?.value || 'var(--surface)';
+      state.settings.dStyle = { bandText: document.getElementById('setDBandText')?.value || 'var(--surface)', sizeBg: document.getElementById('setDSizeBg')?.value || 'var(--danger-bg)', sizeText: document.getElementById('setDSizeText')?.value || 'var(--accent)', headText: document.getElementById('setDHeadText')?.value || 'var(--surface)' };
+      state.settings.letterColor = document.getElementById('setLetterColor')?.value || 'var(--accent-bright)';
       state.settings.sizeRowBg = document.getElementById('setSizeRowBg')?.value || ''; state.settings.sizeRowTx = document.getElementById('setSizeRowTx')?.value || ''; state.settings.letterBg = document.getElementById('setLetterBg')?.value || '';
       saveState(); applyFont(); applyThemeParts(); toast('تنظیمات فونت ذخیره شد');
     }
@@ -2545,12 +2545,14 @@ const APP_VERSION = '6.9.49';
       saveState(); applyThemeParts(); loadThemePartsToForm();
       toast('رنگ‌ها به حالت پیش‌فرض برگشت');
     }
-    const TP_DEFS_LIGHT = { secHeadBg:'#8a1a1a', secHeadTx:'#fff7e6', cardBg:'#fffdf8', cardTx:'#33201a', navBg:'#fffbf2', navTx:'#6E0A24', navOn:'#8a1a1a', barBg:'#fffdf8', barTx:'#6E0A24', barOn:'#8a1a1a', loadBg:'#8a1a1a', loadTx:'#fff7e6', footTx:'#7a5f4d', footBg:'#f6ebd8', footSz:'12' };
-    const TP_DEFS_DARK = { secHeadBg:'#050607', secHeadTx:'#e8c87a', cardBg:'#14161a', cardTx:'#f4f6f8', navBg:'#0b0d10', navTx:'#f4f6f8', navOn:'#e8c87a', barBg:'#14161a', barTx:'#f4f6f8', barOn:'#e8c87a', loadBg:'#e8c87a', loadTx:'#111318', footTx:'#c9d1d9', footBg:'#000000', footSz:'12' };
+    const TP_DEFS_LIGHT = { secHeadBg:'var(--accent)', secHeadTx:'var(--warn-bg)', cardBg:'var(--warn-bg)', cardTx:'var(--accent)', navBg:'var(--warn-bg)', navTx:'var(--accent)', navOn:'var(--accent)', barBg:'var(--warn-bg)', barTx:'var(--accent)', barOn:'var(--accent)', loadBg:'var(--accent)', loadTx:'var(--warn-bg)', footTx:'var(--muted)', footBg:'var(--warn-bg)', footSz:'12' };
+    const TP_DEFS_DARK = { secHeadBg:'var(--black-gloss)', secHeadTx:'var(--accent-bright)', cardBg:'var(--surface-2)', cardTx:'var(--surface)', navBg:'var(--black-gloss)', navTx:'var(--surface)', navOn:'var(--accent-bright)', barBg:'var(--surface-2)', barTx:'var(--surface)', barOn:'var(--accent-bright)', loadBg:'var(--accent-bright)', loadTx:'var(--surface-2)', footTx:'var(--surface-2)', footBg:'var(--black-gloss)', footSz:'12' };
     function loadThemePartsToForm() {
       const tp = state.settings.themeParts || {};
       const defs = document.body.classList.contains('theme-dark') ? TP_DEFS_DARK : TP_DEFS_LIGHT;
-      Object.keys(defs).forEach(k => { const el = document.getElementById(k); if (el) el.value = tp[k] || defs[k]; });
+      Object.keys(defs).forEach(k => { const el = document.getElementById(k); if (!el) return; let v = tp[k] || defs[k];
+        const m = /^var\((--[a-z-]+)\)$/.exec(String(v)); if (m) v = getComputedStyle(document.body).getPropertyValue(m[1]).trim() || v;
+        el.value = v; });
     }
     function addReturn() {
       const ref = (document.getElementById('retRef')?.value || '').trim();
@@ -2596,7 +2598,7 @@ const APP_VERSION = '6.9.49';
     function renderReturns() {
       const box = document.getElementById('retList'); if (!box) return;
       const list = state.returns || [];
-      box.innerHTML = list.length ? list.map(r => '<div style="border-bottom:1px solid #eee;padding:6px 0;font-size:12px">' +
+      box.innerHTML = list.length ? list.map(r => '<div style="border-bottom:1px solid var(--surface);padding:6px 0;font-size:12px">' +
         '<b>برگشتی از حواله ' + esc(r.refNo) + '</b> · ' + esc(r.customer) + ' · ' + esc(r.code) + ' ' + esc(r.name) + ' · ' + fmtC(r.cartons) + ' کارتن (' + faNum(r.m2) + ' متر)' + (r.reason ? ' · ' + esc(r.reason) : '') +
         ' <button class="btn btn-outline btn-sm" onclick="deleteReturn(\'' + escJsAttr(r.id) + '\')">حذف</button></div>').join('') : '<div class="muted">برگشتی ثبت نشده</div>';
     }
@@ -2614,13 +2616,13 @@ const APP_VERSION = '6.9.49';
         });
       });
       rowsData.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
+      const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
       let tc = 0, tm = 0, tv = 0;
       const rows = rowsData.map(r => { tc += r.cartons; tm += r.m2; tv += r.value;
         return '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '">' + esc(r.no) + '</td><td style="' + td + '">' + esc(r.code) + '</td><td style="' + td + ';text-align:right">' + esc(r.name) + '</td><td style="' + td + '">' + esc(r.size) + '</td>' +
           '<td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.value) + '</td><td style="' + td + ';text-align:right">' + esc(r.reason) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--black-gloss);color:var(--warn-bg);padding:12px">' +
         receiptHeaderHtml('گزارش شکستگی ماه', null, 'ماه', '', false) +
         '<div style="margin:10px 2px;font-size:13px">ماه: <b>' + esc(month) + '</b></div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">حواله</th><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th><th style="' + th + '">ارزش</th><th style="' + th + '">دلیل</th></tr></thead>' +
@@ -2658,14 +2660,14 @@ const APP_VERSION = '6.9.49';
       const month = document.getElementById('kardexMonth')?.value || '';
       const rowsData = buildKardexRows_(col, month);
       rowsData.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
+      const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
       let tc = 0, tm = 0, tk = 0;
       const rows = rowsData.map(r => { tc += r.cartons; tm += r.m2; tk += r.kg;
         return '<tr><td style="' + td + '">' + dateTextOf(r.date) + '</td><td style="' + td + '">' + esc(r.no) + '</td><td style="' + td + ';text-align:right">' + esc(r.customer) + '</td>' +
           '<td style="' + td + '">' + esc(r.code) + '</td><td style="' + td + ';text-align:right">' + esc(r.name) + '</td><td style="' + td + '">' + esc(r.size) + '</td><td style="' + td + '">' + esc(r.grade) + '</td>' +
           '<td style="' + td + '">' + fmtC(r.cartons) + '</td><td style="' + td + '">' + faNum(r.m2) + '</td><td style="' + td + '">' + faNum(r.kg) + '</td></tr>'; }).join('');
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--black-gloss);color:var(--warn-bg);padding:12px">' +
         receiptHeaderHtml('کارتکس همکار: ' + esc(col), month ? month + '-01' : null, month ? 'ماه گزارش' : 'بازه', '') +
         '<div style="margin:10px 2px;font-size:13px">همکار: <b>' + esc(col) + '</b> · ' + (month ? 'ماه: <b>' + esc(month) + '</b>' : 'همه تاریخ‌ها') + '</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">حواله</th><th style="' + th + '">مشتری</th><th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th><th style="' + th + '">گرید</th><th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th><th style="' + th + '">وزن (کیلو)</th></tr></thead>' +
@@ -2708,7 +2710,7 @@ const APP_VERSION = '6.9.49';
           '</td><td>' + faNum(r.total, 0) + '</td><td>' + faNum(r.loaded, 0) + '</td><td>' + faNum(m2) +
           '</td><td>' + faNum(wgt) + '</td></tr>';
       });
-      html += '<tr style="font-weight:700;background:#f3ece5"><td colspan="3">جمع</td><td>' + faNum(totalC, 0) +
+      html += '<tr style="font-weight:700;background:var(--warn-bg)"><td colspan="3">جمع</td><td>' + faNum(totalC, 0) +
         '</td><td>' + faNum(totalL, 0) + '</td><td>' + faNum(totalM) + '</td><td>' + faNum(totalW) + '</td></tr>';
       html += '</tbody></table></div>';
       container.innerHTML = newBtn + historicalM2Notice_((state.waybills || []).filter(w => w.colleague === col).flatMap(w => w.items || [])) + html;
@@ -2874,12 +2876,12 @@ const APP_VERSION = '6.9.49';
     function sizeRefHtml() {
       const sel = document.getElementById('sizeRefSel')?.value || '';
       const sizes = sortSizes([...new Set(state.items.map(i => i.size || 'نامشخص'))]).filter(s => !sel || s === sel);
-      const td = 'border-bottom:1px solid #e5e7eb;padding:5px;text-align:center';
+      const td = 'border-bottom:1px solid var(--surface);padding:5px;text-align:center';
       let html = '';
       sizes.forEach(s => {
         const items = state.items.filter(i => (i.size || 'نامشخص') === s);
-        html += '<div style="background:#f3dcd6;color:#8a1a1a;font-weight:700;padding:6px 10px;margin-top:10px;border-radius:6px">سایز ' + esc(s) + ' — ' + faNum(items.length, 0) + ' طرح</div>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#8a1a1a;color:#fff"><th style="padding:5px">کد</th><th>نام طرح</th><th>گرید</th><th>کارتن در پالت</th><th>متراژ هر کارتن</th><th>وزن هر کارتن</th></tr></thead><tbody>' +
+        html += '<div style="background:var(--danger-bg);color:var(--accent);font-weight:700;padding:6px 10px;margin-top:10px;border-radius:6px">سایز ' + esc(s) + ' — ' + faNum(items.length, 0) + ' طرح</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:var(--accent);color:var(--surface)"><th style="padding:5px">کد</th><th>نام طرح</th><th>گرید</th><th>کارتن در پالت</th><th>متراژ هر کارتن</th><th>وزن هر کارتن</th></tr></thead><tbody>' +
           items.map(i => '<tr><td style="' + td + '">' + esc(i.code) + '</td><td style="' + td + ';text-align:right">' + esc(i.name) + '</td><td style="' + td + '">' + esc(gradeShow(i.grade)) + '</td><td style="' + td + '">' + faNum(i.cartonsPerPallet || 0, 0) + '</td><td style="' + td + '">' + faNum(i.m2PerCarton || 0) + '</td><td style="' + td + '">' + faNum(i.weightPerCarton || 0) + '</td></tr>').join('') +
           '</tbody></table>';
       });
@@ -2894,7 +2896,7 @@ const APP_VERSION = '6.9.49';
       document.getElementById('sizeRefOut').innerHTML = sizeRefHtml();
     }
     function sizeRefPrint() {
-      printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' + receiptHeaderHtml('مشخصات سایزها', null, '', null, false) + sizeRefHtml() + footLogoHtml() + '</div>');
+      printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--black-gloss);color:var(--warn-bg);padding:12px">' + receiptHeaderHtml('مشخصات سایزها', null, '', null, false) + sizeRefHtml() + footLogoHtml() + '</div>');
     }
 
     function saveDayNote() {
@@ -2904,7 +2906,7 @@ const APP_VERSION = '6.9.49';
     }
     function dayNoteHtml() {
       const t = (state.dayNotes || {})[todayISO()] || '';
-      return t ? '<div style="margin-top:12px;padding:8px 10px;border:1px solid #d6cbc2;border-radius:8px;font-size:12px;white-space:pre-line"><b>توضیحات این روز:</b><br>' + esc(t) + '</div>' : '';
+      return t ? '<div style="margin-top:12px;padding:8px 10px;border:1px solid var(--surface-2);border-radius:8px;font-size:12px;white-space:pre-line"><b>توضیحات این روز:</b><br>' + esc(t) + '</div>' : '';
     }
     // FA-SORT-BEGIN
     const FA_COLLATOR_ = (() => { try { return new Intl.Collator('fa', { numeric: true, sensitivity: 'base' }); } catch (e) { return null; } })();
@@ -2943,9 +2945,9 @@ const APP_VERSION = '6.9.49';
       const alpha = (state.settings || {}).dailyAlpha !== false;
       { const cbA = document.getElementById('dailyAlpha'); if (cbA) cbA.checked = alpha; }
       const BC = {
-        'ستاره': { bg: '#8a6410', fg: '#ffffff', head: '#8a6410', z: '#f3dcd6', tx: '#5c1a10', title: 'کاشی ستاره' },
-        'حافظ':  { bg: '#93c572', fg: '#1f2d1a', head: '#6e9e4a', z: '#e2f0d4', tx: '#1f2d1a', title: 'کاشی حافظ' },
-        'سایر':  { bg: '#f7c948', fg: '#3d2e00', head: '#c9a000', z: '#fff1b8', tx: '#3d2e00', title: 'سایر شرکت‌ها' }
+        'ستاره': { bg: 'var(--accent-bright)', fg: 'var(--surface)', head: 'var(--accent-bright)', z: 'var(--danger-bg)', tx: 'var(--accent)', title: 'کاشی ستاره' },
+        'حافظ':  { bg: 'var(--success)', fg: 'var(--surface-2)', head: 'var(--success)', z: 'var(--success-bg)', tx: 'var(--surface-2)', title: 'کاشی حافظ' },
+        'سایر':  { bg: 'var(--accent-bright)', fg: 'var(--muted)', head: 'var(--accent-bright)', z: 'var(--gold-soft)', tx: 'var(--muted)', title: 'سایر شرکت‌ها' }
       };
       const keyOf = i => (i.brand === 'ستاره' || i.brand === 'حافظ') ? i.brand : 'سایر';
       const list = state.items.filter(i => {
@@ -2969,7 +2971,7 @@ const APP_VERSION = '6.9.49';
       const logos = '<div style="width:64px;flex-shrink:0;text-align:center"><img src="' + safeImageSrc_(LOGO_DATA) + '" style="width:64px;height:auto;display:block" alt="ستاره" /></div>';
       const logos2 = '';
       const reportHeader =
-        '<div style="background:#8a1a1a;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '<div style="background:var(--accent);color:var(--surface);padding:12px 14px;border-radius:10px;margin-bottom:12px;border-bottom:3px solid var(--accent-bright);display:flex;align-items:center;justify-content:space-between;gap:8px">' +
           logos +
           '<div style="text-align:center;flex:1">' +
             '<div style="font-size:12px;color:var(--gold-ink)">نماینده انحصاری استان یزد</div>' +
@@ -2992,7 +2994,7 @@ const APP_VERSION = '6.9.49';
         const cols = DCOLS.filter(c => isOn('dCols', c));
         html += '<div style="' + brk + '">' +
           '<div class="dband" style="background:' + BC[b].bg + ';color:' + BC[b].fg + ';border-radius:8px 8px 0 0;padding:8px 12px;margin-top:10px;display:flex;justify-content:space-between;font-weight:700;' + PC + '"><span>' + BC[b].title + '</span><span>' + faNum(blist.length, 0) + ' قلم · ' + faNum(bTotal) + ' متر</span></div>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:center"><thead><tr class="dhead" style="background:' + BC[b].head + ';color:#fff;' + PC + '">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:center"><thead><tr class="dhead" style="background:' + BC[b].head + ';color:var(--surface);' + PC + '">' +
           '<th style="padding:6px">ردیف</th>' + cols.map(c => '<th>' + c.t + '</th>').join('') + '</tr></thead><tbody>';
         let n = 0;
         sizes.forEach((size) => {
@@ -3007,8 +3009,8 @@ const APP_VERSION = '6.9.49';
             const { pallets, remain } = calcPallets(cartons, i.cartonsPerPallet);
             let packStr = faNum(cartons, 0) + 'K';
             if (i.cartonsPerPallet > 0 && pallets > 0) packStr = faNum(pallets, 0) + 'P' + (remain ? ' ' + faNum(remain, 0) + 'K' : '');
-            const bd = 'border-bottom:1px solid #e5e7eb;padding:5px;';
-            html += '<tr style="' + (isLow ? 'background:#fde2e2;color: var(--danger-ink);font-weight:700;' : '') + PC + '">' +
+            const bd = 'border-bottom:1px solid var(--surface);padding:5px;';
+            html += '<tr style="' + (isLow ? 'background:var(--danger-bg);color: var(--danger-ink);font-weight:700;' : '') + PC + '">' +
               '<td style="' + bd + '">' + n + '</td>' +
               cols.map(c => '<td style="' + bd + (c.right ? 'text-align:right;' : '') + (c.bold ? 'font-weight:700' : '') + '">' + c.cell(i, { pack: packStr }) + '</td>').join('') + '</tr>';
           });
@@ -3036,7 +3038,7 @@ const APP_VERSION = '6.9.49';
         canvas.width = rect.width * 2;
         canvas.height = rect.height * 2;
         ctx.scale(2, 2);
-        ctx.strokeStyle = '#8a6410';
+        ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--gold').trim() || 'black';
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -3116,7 +3118,7 @@ const APP_VERSION = '6.9.49';
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100000;display:flex;flex-direction:column;padding:12px;direction:rtl';
       ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">' + (which === 'customer' ? 'امضای تحویل‌گیرنده (مشتری)' : 'امضای مسئول انبار') + '</div>' +
-        '<canvas id="sfCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas>' +
+        '<canvas id="sfCanvas" style="flex:1;width:100%;border:1px dashed var(--border);border-radius:10px;touch-action:none"></canvas>' +
         '<div style="display:flex;gap:8px;margin-top:10px"><button id="sfClear" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="sfOk" class="btn btn-primary" style="flex:1">تأیید امضا</button></div>';
       document.body.appendChild(ov);
       const c = document.getElementById('sfCanvas');
@@ -3125,7 +3127,7 @@ const APP_VERSION = '6.9.49';
       c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
       const ctx = c.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.strokeStyle = 'black';
       if (src && src.width > 1) {
         const img = new Image();
         img.onload = () => ctx.drawImage(img, 0, 0, r.width, r.height);
@@ -3189,7 +3191,7 @@ const APP_VERSION = '6.9.49';
     // رنگ‌های روشن را برای چاپ روی کاغذ سفید تیره می‌کند تا خوانا بماند
     function printInk_(hex) {
       const h = String(hex || '').trim();
-      if (!/^#[0-9a-fA-F]{6}$/.test(h)) return '#1f2937';
+      if (!/^#[0-9a-fA-F]{6}$/.test(h)) return 'var(--muted)';
       let c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
       const L = x => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
         return 0.2126 * f(x[0]) + 0.7152 * f(x[1]) + 0.0722 * f(x[2]); };
@@ -3201,56 +3203,36 @@ const APP_VERSION = '6.9.49';
     // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
     // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
     function paperSafeDom_(root) {
-      const hex6 = h => /^#[0-9a-fA-F]{6}$/.test(h);
-      const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-      const lum = h => { const c = rgb(h).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-      const best = bg => ratio('#1f2937', bg) >= ratio('#ffffff', bg) ? '#1f2937' : '#ffffff';
-
-      (function walk(el, bg) {
-        const style = el.getAttribute('style') || '';
-        // رنگ‌های وابسته به تم بیرون می‌روند؛ جایشان را رنگ‌های ثابت می‌گیرد
-        const cleaned = style.replace(/(^|;)\s*color\s*:\s*var\([^)]*\)/gi, '');
-        if (cleaned !== style) el.setAttribute('style', cleaned);
-        const bgm = /(?:background|background-color)\s*:\s*(#[0-9a-fA-F]{6})/.exec(cleaned);
-        if (bgm && hex6(bgm[1])) bg = bgm[1].toLowerCase();
-        if (/gradient/i.test(cleaned)) {
-          // گرادیان: تیره‌ترین و روشن‌ترین توقف‌ها را در نظر بگیریم
-          const cols = (cleaned.match(/#[0-9a-fA-F]{6}/g) || []).filter(hex6);
-          if (cols.length) bg = cols.reduce((a, c) => lum(c.toLowerCase()) < lum(a) ? c.toLowerCase() : a, cols[0].toLowerCase());
-        }
-        const hasText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim().length > 1);
-        if (hasText) {
-          const fgm = /(^|;)\s*color\s*:\s*(#[0-9a-fA-F]{6})/.exec(cleaned);
-          const fg = (fgm && hex6(fgm[2])) ? fgm[2].toLowerCase() : null;
-          let use = fg;
-          if (!use) use = (bg === '#ffffff' || lum(bg) > 0.55) ? '#1f2937' : '#ffffff';
-          if (ratio(use, bg) < 4.5) use = best(bg);
-          el.style.setProperty('color', use, 'important');
-        }
-        Array.from(el.children).forEach(c => walk(c, bg));
-      })(root, '#ffffff');
+      // v6.9.50: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
+      (function walk(el) {
+        el.style.setProperty('color', 'black', 'important');
+        el.style.setProperty('-webkit-text-fill-color', 'black', 'important');
+        el.style.setProperty('background-color', 'transparent', 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('box-shadow', 'none', 'important');
+        Array.from(el.children).forEach(walk);
+      })(root);
+      root.style.setProperty('background-color', 'white', 'important');
     }
 
     function reportHeaderHtml() {
-      return '<div class="lh" style="background:' + safeHexColor_(state.settings.letterBg, '#8a1a1a') + ';color:#fff;border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+      return '<div class="lh" style="background:' + safeHexColor_(state.settings.letterBg, 'var(--accent)') + ';color:var(--surface);border-radius:10px;padding:12px 14px;border-bottom:3px solid var(--accent-bright);display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
         '<div style="width:24%;text-align:center"><img src="' + safeImageSrc_(LOGO_DATA) + '" style="height:60px;width:auto;display:block;margin:0 auto" />' +
           '<div style="color:var(--gold-ink);font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
         '<div style="flex:1;text-align:center"><div style="font-size:17px;font-weight:700;color:var(--gold-ink)">' + esc((state.settings.headerMain || 'نماینده انحصاری استان یزد')) + '</div>' +
           '<div style="font-size:11px;color:var(--gold-ink);margin-top:4px">' + esc((state.settings.headerSub || 'استان یزد (خالقیه)')) + '</div></div>' +
-        '<div style="width:24%;text-align:center;font-size:11px;line-height:1.8;color:' + printInk_(state.settings.dailyColor || '#e9c46a') + '"><div>تاریخ: ' + esc(state.settings.dailyDate || dateTextOf(null)) + '</div><div>ساعت: ' + esc(state.settings.dailyTime || nowTime()) + '</div></div>' +
+        '<div style="width:24%;text-align:center;font-size:11px;line-height:1.8;color:' + printInk_(state.settings.dailyColor || 'var(--accent-bright)') + '"><div>تاریخ: ' + esc(state.settings.dailyDate || dateTextOf(null)) + '</div><div>ساعت: ' + esc(state.settings.dailyTime || nowTime()) + '</div></div>' +
       '</div>';
     }
     function receiptHeaderHtml(title, dateIso, dateLabel, timeStr, showDT) {
       const t = timeStr || nowTime();
       const right = showDT === false ? '<div style="width:26%"></div>' :
-        '<div style="width:26%;text-align:center;font-size:11px;line-height:1.8;color:#f3dfa6"><div>' + dateLabel + ': ' + dateTextOf(dateIso) + '</div><div>ساعت: ' + t + '</div></div>';
-      return '<div class="lh" style="background:' + safeHexColor_(state.settings.letterBg, '#8a1a1a') + ';border-radius:10px;padding:12px 14px;border-bottom:3px solid #c9a227;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+        '<div style="width:26%;text-align:center;font-size:11px;line-height:1.8;color:var(--gold-soft)"><div>' + dateLabel + ': ' + dateTextOf(dateIso) + '</div><div>ساعت: ' + t + '</div></div>';
+      return '<div class="lh" style="background:' + safeHexColor_(state.settings.letterBg, 'var(--accent)') + ';border-radius:10px;padding:12px 14px;border-bottom:3px solid var(--accent-bright);display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
         '<div style="width:26%;text-align:center"><img src="' + safeImageSrc_(LOGO_DATA) + '" style="height:54px;width:auto;display:block;margin:0 auto" />' +
-          '<div style="color:#f3dfa6;font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
-        '<div style="flex:1;text-align:center"><div style="font-size:19px;font-weight:700;color:#ffffff">' + title + '</div>' +
-          '<div style="font-size:11px;color:#f3dfa6;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterSub || 'Yazd Warehouse') + '</div></div>' +
+          '<div style="color:var(--gold-soft);font-weight:700;font-size:11px;letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterLatin || 'SETAREH TILE') + '</div></div>' +
+        '<div style="flex:1;text-align:center"><div style="font-size:19px;font-weight:700;color:var(--surface)">' + title + '</div>' +
+          '<div style="font-size:11px;color:var(--gold-soft);letter-spacing:1px;margin-top:3px">' + esc(state.settings.letterSub || 'Yazd Warehouse') + '</div></div>' +
         right +
       '</div>';
     }
@@ -3258,13 +3240,13 @@ const APP_VERSION = '6.9.49';
       return '<div style="flex:1;text-align:center"><div style="font-weight:700;font-size:12px">' + label + '</div>' +
         (name ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">' + esc(name) + '</div>' : '') +
         '<div style="height:60px;display:flex;align-items:center;justify-content:center">' + (src ? '<img src="' + src + '" style="max-height:60px;max-width:100%' + (window.sigJitterStyle_ ? window.sigJitterStyle_() : '') + '" />' : '') + '</div>' +
-        '<div style="border-top:1px solid #6b7280;margin-top:4px;padding-top:3px;font-size:10px;color:var(--muted)">امضا و تاریخ</div></div>';
+        '<div style="border-top:1px solid var(--muted);margin-top:4px;padding-top:3px;font-size:10px;color:var(--muted)">امضا و تاریخ</div></div>';
     }
     // ===== v2.6: بارگیری‌ها (هر ماشین با راننده، پلاک، اقلام و امضای خودش) در برگه‌ی چاپی و PDF =====
     function tripsPrintHtml_(wb) {
       const trips = wb.trips || [];
       if (!trips.length) return '';
-      const td = 'border:1px solid #d6cbc2;padding:4px;text-align:center;font-size:11px';
+      const td = 'border:1px solid var(--surface-2);padding:4px;text-align:center;font-size:11px';
       const rows = trips.map((t, i) => {
         const items = (t.lines || []).map(l => {
           const it = (state.items || []).find(x => x.id === l.itemId) || {};
@@ -3277,11 +3259,11 @@ const APP_VERSION = '6.9.49';
           '<td style="' + td + '">' + esc(t.vehicle || '—') + '</td>' +
           '<td style="' + td + ';text-align:right">' + items + '</td>' +
           '<td style="' + td + '">' + faNum(total, 0) + '</td>' +
-          '<td style="' + td + '">' + (t.sig ? '<img src="' + t.sig + '" style="height:44px;max-width:120px">' + (t.driver ? '<div style="font-size:9px;color:#444;margin-top:1px">' + esc(t.driver) + '</div>' : '') : '—') + '</td></tr>';
+          '<td style="' + td + '">' + (t.sig ? '<img src="' + t.sig + '" style="height:44px;max-width:120px">' + (t.driver ? '<div style="font-size:9px;color:var(--muted);margin-top:1px">' + esc(t.driver) + '</div>' : '') : '—') + '</td></tr>';
       }).join('');
       const totalCartons = (wb.items || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
       const loaded = (wb.items || []).reduce((s, l) => s + (Number(l.loaded) || 0), 0);
-      const th = 'border:1px solid #a5842f;padding:5px;background:#8a1a1a;color:#fff;font-size:11px';
+      const th = 'border:1px solid var(--accent-bright);padding:5px;background:var(--accent);color:var(--surface);font-size:11px';
       return '<div style="margin-top:12px"><div style="font-weight:700;font-size:12px;margin-bottom:4px">بارگیری‌ها: ' + faNum(trips.length, 0) + ' ماشین · بارگیری‌شده ' + faNum(loaded, 0) + ' از ' + faNum(totalCartons, 0) + ' کارتن</div>' +
         '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">ردیف</th><th style="' + th + '">تاریخ و ساعت</th><th style="' + th + '">راننده</th><th style="' + th + '">ماشین / پلاک</th><th style="' + th + '">اقلام بارگیری‌شده</th><th style="' + th + '">کارتن</th><th style="' + th + '">امضا</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
@@ -3289,7 +3271,7 @@ const APP_VERSION = '6.9.49';
     function buildReceiptHtml(wb, isLoading = false) {
       let c = 0, m = 0, kg = 0, vsum = 0;
       const cols = RCOLS.filter(col => isOn('rCols', col));
-      const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
+      const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
       const rows = (wb.items || []).map((l, ri) => {
         const it = state.items.find(i => i.id === l.itemId) || {};
         const m2 = lineM2_(l, it);
@@ -3299,10 +3281,10 @@ const APP_VERSION = '6.9.49';
         const remain = l.cartons - (l.loaded || 0);
         c += l.cartons; m += m2; kg += w; vsum += lv;
         const ctx = { cartons: l.cartons, m2, w, lv };
-        return '<tr' + (ri % 2 ? ' style="background:#faf6f1"' : '') + '>' + cols.map(col => '<td style="' + td + (col.right ? ';text-align:right' : '') + '">' + col.cell(it, ctx) + '</td>').join('') +
+        return '<tr' + (ri % 2 ? ' style="background:var(--warn-bg)"' : '') + '>' + cols.map(col => '<td style="' + td + (col.right ? ';text-align:right' : '') + '">' + col.cell(it, ctx) + '</td>').join('') +
           (isLoading ? '<td style="' + td + '">' + faNum(remain, 0) + '</td><td style="' + td + '">' + faNum(l.loaded || 0, 0) + '</td>' : '') + '</tr>';
       }).join('');
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
       const foot = cols.map(col => {
         if (col.k === 'cartons') return fmtC(c);
         if (col.k === 'm2') return faNum(m);
@@ -3313,23 +3295,23 @@ const APP_VERSION = '6.9.49';
       const title = isLoading ? 'رسید بارگیری مانده' : 'حواله خروجی';
       const firstCol = cols.findIndex(col => ['cartons','m2','wt','val'].includes(col.k));
       const labelSpan = Math.max(1, firstCol === -1 ? cols.length : firstCol);
-      return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#ffffff;color:#1f2937;padding:12px;position:relative">' +
+      return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--surface);color:var(--muted);padding:12px;position:relative">' +
         watermarkHtml() +
         '<div style="position:relative;z-index:1">' +
         receiptHeaderHtml(title, wb.date, 'تاریخ حواله', wb.time, false) +
         historicalM2Notice_(wb.items) +
         '<div style="display:flex;justify-content:space-between;margin:10px 2px;font-size:13px"><span>شماره حواله: <b>' + esc(wb.no) + '</b></span><span>تاریخ حواله: <b>' + dateTextOf(wb.date) + '</b>' + (wb.time ? ' · ساعت: <b>' + esc(wb.time) + '</b>' : '') + '</span></div>' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:0 2px 8px;border:1px solid #e9e0d8;border-radius:8px;padding:7px 9px;background:#fafafa"><span>مشتری: <b>' + esc(wb.customer || '') + '</b> · تماس: ' + esc(wb.phone || wb.customerTel || '-') + ' · شهر مقصد: ' + esc(wb.city || '-') + (wb.colleague ? ' · همکار: ' + esc(wb.colleague) : '') + '</span><span>تاریخ ثبت: <b>' + dateTextOf(todayISO()) + '</b> · ساعت: <b>' + nowTime() + '</b></span></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:0 2px 8px;border:1px solid var(--surface-2);border-radius:8px;padding:7px 9px;background:var(--surface)"><span>مشتری: <b>' + esc(wb.customer || '') + '</b> · تماس: ' + esc(wb.phone || wb.customerTel || '-') + ' · شهر مقصد: ' + esc(wb.city || '-') + (wb.colleague ? ' · همکار: ' + esc(wb.colleague) : '') + '</span><span>تاریخ ثبت: <b>' + dateTextOf(todayISO()) + '</b> · ساعت: <b>' + nowTime() + '</b></span></div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr>' +
           cols.map(col => '<th style="' + th + '">' + col.t + '</th>').join('') +
           (isLoading ? '<th style="' + th + '">مانده</th><th style="' + th + '">بارگیری</th>' : '') +
           '</tr></thead><tbody>' + rows + '</tbody>' +
-          '<tfoot><tr style="font-weight:700;background:#f0e9e2"><td colspan="' + labelSpan + '" style="border:1px solid #d6cbc2;padding:5px;text-align:center">جمع</td>' +
-          cols.slice(labelSpan).map((col, idx) => '<td style="border:1px solid #d6cbc2;padding:5px;text-align:center">' + foot[labelSpan + idx] + '</td>').join('') +
+          '<tfoot><tr style="font-weight:700;background:var(--warn-bg)"><td colspan="' + labelSpan + '" style="border:1px solid var(--surface-2);padding:5px;text-align:center">جمع</td>' +
+          cols.slice(labelSpan).map((col, idx) => '<td style="border:1px solid var(--surface-2);padding:5px;text-align:center">' + foot[labelSpan + idx] + '</td>').join('') +
           (isLoading ? '<td colspan="2"></td>' : '') + '</tr></tfoot></table>' +
         // خلاصه‌ی بار برای بیمه‌ی محموله: ارزش تقریبی کل در یک کادر مشخص
-        '<div style="margin-top:10px;border:1.5px solid #8a6410;border-radius:10px;padding:8px 10px;background:#fffdf9">' +
-          '<div style="font-weight:700;color:#8a6410;font-size:12.5px;margin-bottom:5px">خلاصه‌ی بار — برآورد ارزش (برای بیمه)</div>' +
+        '<div style="margin-top:10px;border:1.5px solid var(--accent-bright);border-radius:10px;padding:8px 10px;background:var(--warn-bg)">' +
+          '<div style="font-weight:700;color:var(--accent-bright);font-size:12.5px;margin-bottom:5px">خلاصه‌ی بار — برآورد ارزش (برای بیمه)</div>' +
           '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px">' +
             '<span>کارتن: <b>' + fmtC(c) + '</b></span>' +
             '<span>متراژ: <b>' + faNum(m) + '</b></span>' +
@@ -3343,8 +3325,8 @@ const APP_VERSION = '6.9.49';
           sigBlock('مسئول انبار', state.settings.stockSig || '', state.settings.manager || '') +
           sigBlock('تحویل‌گیرنده (مشتری)', (wb.signatures && wb.signatures.customer) || wb.signCustomer || state.settings.custSig || '') +
         '</div>' +
-        (state.settings.receiptFooter ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #a5842f;border-radius:8px;background:' + esc(state.settings.noteBg || '#ffffff') + ';color:' + esc(state.settings.noteColor || '#111111') + ';font-size:12px;white-space:pre-line">' + esc(state.settings.receiptFooter) + '</div>' : '') +
-        '<div style="margin-top:14px;font-size:12px;color:#222;text-align:center;font-weight:600">آدرس انبار: ' + esc(state.settings.address || '-') + (state.settings.phone ? ' · تلفن مسئول انبار: ' + esc(state.settings.phone) : '') + '</div>' +
+        (state.settings.receiptFooter ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid var(--accent-bright);border-radius:8px;background:' + esc(state.settings.noteBg || 'var(--surface)') + ';color:' + esc(state.settings.noteColor || 'var(--black-gloss)') + ';font-size:12px;white-space:pre-line">' + esc(state.settings.receiptFooter) + '</div>' : '') +
+        '<div style="margin-top:14px;font-size:12px;color:var(--surface-2);text-align:center;font-weight:600">آدرس انبار: ' + esc(state.settings.address || '-') + (state.settings.phone ? ' · تلفن مسئول انبار: ' + esc(state.settings.phone) : '') + '</div>' +
         footLogoHtml() + '</div></div>';
     }
     function buildIncomingHtml(rec) {
@@ -3353,13 +3335,13 @@ const APP_VERSION = '6.9.49';
         const it = state.items.find(i => i.id === l.itemId) || {};
         const m2 = (Number(l.m2) > 0) ? Number(l.m2) : lineM2_(l, it);
         c += l.cartons; m += m2;
-        const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
+        const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
         return '<tr><td style="' + td + '">' + esc(l.code || it.code || '') + '</td><td style="' + td + ';text-align:right">' + esc(l.name || it.name || '') + '</td>' +
           '<td style="' + td + '">' + esc(l.size || it.size || '') + '</td>' + (showOpt('rGrade') ? '<td style="' + td + '">' + esc(gradeShow(it.grade)) + '</td>' : '') + '' +
           '<td style="' + td + '">' + fmtC(l.cartons) + '</td><td style="' + td + '">' + faNum(m2) + '</td></tr>';
       }).join('');
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
-      return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#ffffff;color:#1f2937;padding:12px;position:relative">' +
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
+      return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--surface);color:var(--muted);padding:12px;position:relative">' +
         watermarkHtml() +
         '<div style="position:relative;z-index:1">' +
         receiptHeaderHtml('حواله ورودی', rec.date, 'تاریخ حواله', rec.time, false) +
@@ -3368,7 +3350,7 @@ const APP_VERSION = '6.9.49';
         '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr>' +
           '<th style="' + th + '">کد</th><th style="' + th + '">نام طرح</th><th style="' + th + '">سایز</th>' + (showOpt('rGrade') ? '<th style="' + th + '">گرید</th>' : '') + '<th style="' + th + '">کارتن</th><th style="' + th + '">متراژ</th>' +
           '</tr></thead><tbody>' + rows + '</tbody>' +
-          '<tfoot><tr style="font-weight:700"><td colspan="4" style="border:1px solid #d6cbc2;padding:5px;text-align:center">جمع</td><td style="border:1px solid #d6cbc2;padding:5px;text-align:center">' + fmtC(c) + '</td><td style="border:1px solid #d6cbc2;padding:5px;text-align:center">' + faNum(m) + '</td></tr></tfoot></table>' +
+          '<tfoot><tr style="font-weight:700"><td colspan="4" style="border:1px solid var(--surface-2);padding:5px;text-align:center">جمع</td><td style="border:1px solid var(--surface-2);padding:5px;text-align:center">' + fmtC(c) + '</td><td style="border:1px solid var(--surface-2);padding:5px;text-align:center">' + faNum(m) + '</td></tr></tfoot></table>' +
         '<div style="margin-top:10px;font-size:12px">راننده و ماشین: ' + esc(rec.driver || '-') + '</div>' +
         (rec.notes ? '<div style="margin-top:4px;font-size:12px">توضیح: ' + esc(rec.notes) + '</div>' : '') +
         '<div style="display:flex;gap:20px;margin-top:22px">' +
@@ -3461,12 +3443,12 @@ const APP_VERSION = '6.9.49';
     function monthlyHtml_(kind) {
       const p = monthlyPick_(); if (!p.y || !p.m) return '<div class="muted">ماه را انتخاب کنید</div>';
       const title = (kind === 'out' ? 'گزارش خروجی (فروش)' : 'گزارش ورودی (خرید از شرکت)') + ' — ' + PERSIAN_MONTHS[p.m - 1] + ' ' + faNum(p.y, 0);
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
-      const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
+      const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
       let body, summary, extra = '';
       if (kind === 'out') {
         const o = monthlyOutgoing_(p.y, p.m);
-        if (o.missingHistorical) extra += '<div style="color:#9a3412;background:#fff7ed;padding:7px">هشدار: متراژ برخی اسناد قدیمی با نرخ فعلی محاسبه شده؛ با سند اصلی تطبیق دهید.</div>';
+        if (o.missingHistorical) extra += '<div style="color:var(--accent);background:var(--warn-bg);padding:7px">هشدار: متراژ برخی اسناد قدیمی با نرخ فعلی محاسبه شده؛ با سند اصلی تطبیق دهید.</div>';
         body = o.list.map(r => '<tr><td style="' + td + ';text-align:right">' + esc(r.name) + ' <span style="color:var(--muted);font-size:10px">' + esc(r.size) + (r.grade ? ' · ' + esc(gradeShow(r.grade)) : '') + '</span></td><td style="' + td + '">' + fmtC(Math.round(r.c)) + '</td><td style="' + td + '">' + faNum(r.m2, 2) + '</td></tr>').join('');
         summary = 'حواله‌ها: ' + faNum(o.bills, 0) + ' · جمع کارتن: ' + fmtC(Math.round(o.cartons)) + ' · جمع متراژ: ' + faNum(o.m2, 2) + ' · ارزش: ' + faNum(Math.round(o.value)) + ' · مشتری: ' + faNum(o.customers, 0);
         if (o.list.length) extra += '<div style="margin-top:8px"><b>پرفروش‌ترین طرح‌ها:</b> ' + o.list.slice(0, 3).map(r => esc(r.name) + ' (' + faNum(r.m2, 2) + ' متر)').join('، ') + '</div>';
@@ -3489,7 +3471,7 @@ const APP_VERSION = '6.9.49';
     function showMonthly(kind) { document.getElementById('monthlyOut').innerHTML = monthlyHtml_(kind); }
     function shareMonthlyPdf(kind) {
       const p = monthlyPick_(); if (!p.y || !p.m) { toast('ماه را انتخاب کنید'); return; }
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' + reportHeaderHtml() + monthlyHtml_(kind) + '</div>';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--black-gloss);color:var(--warn-bg);padding:12px">' + reportHeaderHtml() + monthlyHtml_(kind) + '</div>';
       sharePdfFromHtml_(html, (kind === 'out' ? 'گزارش-خروجی-' : 'گزارش-ورودی-') + p.y + '-' + p.m + '.pdf', 'گزارش ماهانه');
     }
     function renderMonthly() {
@@ -3506,7 +3488,7 @@ const APP_VERSION = '6.9.49';
         b.title = dark ? 'تم روز' : 'تم شب';
       }
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A0E2E');
+      if (meta) meta.setAttribute('content', dark ? 'var(--black-gloss)' : 'var(--accent)');
     }
     window.syncThemeToggle_ = syncThemeToggle_;
     function toggleTheme() {
@@ -3527,7 +3509,7 @@ const APP_VERSION = '6.9.49';
       if (!keys.length) return '<div class="empty">جایگاهی ثبت نشده است</div>';
       return '<div style="display:flex;flex-wrap:wrap;gap:8px">' + keys.map(k => {
         const g = groups[k]; const hot = g.m2 > 200;
-        return '<div style="min-width:92px;padding:10px;border-radius:12px;text-align:center;background:' + (hot ? '#8a6410' : '#f3dcd6') + ';color:' + (hot ? '#fff' : '#5c1a10') + ';box-shadow:0 2px 6px rgba(0,0,0,.08)"><div style="font-weight:700;font-size:15px">' + esc(k) + '</div><div style="font-size:11px;margin-top:4px">' + faNum(g.n, 0) + ' طرح</div><div style="font-size:11px">' + faNum(Math.round(g.m2)) + ' متر</div></div>';
+        return '<div style="min-width:92px;padding:10px;border-radius:12px;text-align:center;background:' + (hot ? 'var(--accent-bright)' : 'var(--danger-bg)') + ';color:' + (hot ? 'var(--surface)' : 'var(--accent)') + ';box-shadow:0 2px 6px color-mix(in srgb, var(--black-gloss) 8%, transparent)"><div style="font-weight:700;font-size:15px">' + esc(k) + '</div><div style="font-size:11px;margin-top:4px">' + faNum(g.n, 0) + ' طرح</div><div style="font-size:11px">' + faNum(Math.round(g.m2)) + ' متر</div></div>';
       }).join('') + '</div>';
     }
 
@@ -3540,14 +3522,14 @@ const APP_VERSION = '6.9.49';
     function setSeasonBanner() {
       const el = document.getElementById('seasonBanner'); if (!el) return;
       const p = persianParts_();
-      let text = '', bg = '#8a6410';
-      if (p.m === 9 && p.d === 30) { text = 'شب یلدا مبارک! امشب، انار و حافظ را فراموش نکنید.'; bg = '#4c1d95'; }
-      else if (p.m === 12 && p.d >= 20) { text = 'نوروز نزدیک است؛ انبار را تمیز و مرتب کنیم تا سال نو با نظم شروع شود.'; bg = '#15803d'; }
-      else if (p.m >= 1 && p.m <= 3) { text = 'بهار است؛ زمان نوسازی و خانه‌تکانی، فروش را پرانرژی کنیم.'; bg = '#16a34a'; }
-      else if (p.m >= 4 && p.m <= 6) { text = 'تابستان است؛ کاشی‌های خنک و روشن پیشنهاد می‌شوند.'; bg = '#0891b2'; }
-      else if (p.m >= 7 && p.m <= 9) { text = 'پاییز است؛ روزهای خوبی برای فروش و بارگیری.'; bg = '#b45309'; }
-      else { text = 'زمستان است؛ گرمای خانه با کاشی‌های گرم‌رنگ.'; bg = '#6d28d9'; }
-      el.style.cssText='margin:6px 0 10px;padding:10px 12px;border-radius:12px;color:#fff;font-size:13px;background:' + bg + ';box-shadow:0 4px 12px rgba(0,0,0,.12)';
+      let text = '', bg = 'var(--accent-bright)';
+      if (p.m === 9 && p.d === 30) { text = 'شب یلدا مبارک! امشب، انار و حافظ را فراموش نکنید.'; bg = 'var(--info)'; }
+      else if (p.m === 12 && p.d >= 20) { text = 'نوروز نزدیک است؛ انبار را تمیز و مرتب کنیم تا سال نو با نظم شروع شود.'; bg = 'var(--success)'; }
+      else if (p.m >= 1 && p.m <= 3) { text = 'بهار است؛ زمان نوسازی و خانه‌تکانی، فروش را پرانرژی کنیم.'; bg = 'var(--success)'; }
+      else if (p.m >= 4 && p.m <= 6) { text = 'تابستان است؛ کاشی‌های خنک و روشن پیشنهاد می‌شوند.'; bg = 'var(--info)'; }
+      else if (p.m >= 7 && p.m <= 9) { text = 'پاییز است؛ روزهای خوبی برای فروش و بارگیری.'; bg = 'var(--accent-bright)'; }
+      else { text = 'زمستان است؛ گرمای خانه با کاشی‌های گرم‌رنگ.'; bg = 'var(--info)'; }
+      el.style.cssText='margin:6px 0 10px;padding:10px 12px;border-radius:12px;color:var(--surface);font-size:13px;background:' + bg + ';box-shadow:0 4px 12px color-mix(in srgb, var(--black-gloss) 12%, transparent)';
       el.textContent = text;
     }
     function playSfx(kind) {
@@ -3567,7 +3549,7 @@ const APP_VERSION = '6.9.49';
       const el = document.getElementById('backupStatus'); if (!el) return;
       const lb = Number(localStorage.getItem('lastBackupAt') || 0), ls = Number(localStorage.getItem('lastServerSendAt') || 0);
       const day = 86400000, now = Date.now();
-      const tone = t => t === 0 ? '#991b1b' : (now - t < 2 * day ? '#15803d' : '#b45309');
+      const tone = t => t === 0 ? 'var(--accent)' : (now - t < 2 * day ? 'var(--success)' : 'var(--accent-bright)');
       const fmt = t => t ? new Date(t).toLocaleString(calLocale()) : 'هنوز نه';
       el.innerHTML = '<div style="font-weight:700;margin-bottom:6px">وضعیت پشتیبان</div>' +
         '<div style="font-size:13px;color:' + tone(lb) + '">● پشتیبان روی گوشی: ' + fmt(lb) + '</div>' +
@@ -3600,9 +3582,9 @@ const APP_VERSION = '6.9.49';
       if (!keys.length) return '<div class="empty">جایگاهی ثبت نشده است</div>';
       return '<div style="display:flex;flex-wrap:wrap;gap:8px">' + keys.map(k => {
         const g = groups[k]; const on = hl.has(k); const hot = g.m2 > 200;
-        const bg = on ? '#facc15' : (hot ? '#8a6410' : '#f3dcd6');
-        const fg = on ? '#1f2937' : (hot ? '#fff' : '#5c1a10');
-        const ring = on ? 'box-shadow:0 0 0 3px #f59e0b,0 6px 16px rgba(245,158,11,.45);transform:scale(1.06);' : 'box-shadow:0 2px 6px rgba(0,0,0,.08);';
+        const bg = on ? 'var(--accent-bright)' : (hot ? 'var(--accent-bright)' : 'var(--danger-bg)');
+        const fg = on ? 'var(--muted)' : (hot ? 'var(--surface)' : 'var(--accent)');
+        const ring = on ? 'box-shadow:0 0 0 3px var(--accent-bright),0 6px 16px color-mix(in srgb, var(--accent-bright) 45%, transparent);transform:scale(1.06);' : 'box-shadow:0 2px 6px color-mix(in srgb, var(--black-gloss) 8%, transparent);';
         return '<div style="min-width:92px;padding:10px;border-radius:12px;text-align:center;background:' + bg + ';color:' + fg + ';transition:all .25s ease;' + ring + '"><div style="font-weight:700;font-size:15px">' + (on ? '📍 ' : '') + esc(k) + '</div><div style="font-size:11px;margin-top:4px">' + faNum(g.n, 0) + ' طرح</div><div style="font-size:11px">' + faNum(Math.round(g.m2)) + ' متر</div></div>';
       }).join('') + '</div>';
     }
@@ -3616,7 +3598,7 @@ const APP_VERSION = '6.9.49';
       const lines = found.map(i => {
         const parts = String(i.location || '').split(/[+,،\/]/).map(s => s.trim()).filter(Boolean);
         parts.forEach(p => hl.add(p));
-        return '<div style="padding:8px 10px;border-radius:10px;background:#fff7ed;margin-bottom:6px;font-size:13px;color: var(--text)">🔎 <b>' + esc(i.name) + '</b> (' + esc(i.size) + ') ➜ ' + (parts.length ? '<b style="color:var(--warn-ink)">' + esc(parts.join(' و ')) + '</b>' : 'جایگاه ثبت نشده') + '</div>';
+        return '<div style="padding:8px 10px;border-radius:10px;background:var(--warn-bg);margin-bottom:6px;font-size:13px;color: var(--text)">🔎 <b>' + esc(i.name) + '</b> (' + esc(i.size) + ') ➜ ' + (parts.length ? '<b style="color:var(--warn-ink)">' + esc(parts.join(' و ')) + '</b>' : 'جایگاه ثبت نشده') + '</div>';
       }).join('');
       window.__guideIds = found.map(i => i.id);
       out.innerHTML = lines + '<div style="margin-top:8px">' + locationMapHl_(hl) + '</div><button class="btn btn-outline btn-block" style="margin-top:8px" onclick="whShowFromGuide()">📍 نمایش روی نقشه انبار</button>';
@@ -3675,7 +3657,7 @@ const APP_VERSION = '6.9.49';
       const cfg = voiceCfg_();
       box.innerHTML = VOICE_EVENTS.map(ev => {
         const c = cfg[ev.k] || {};
-        return '<div style="border-bottom:1px solid #e5e7eb;padding:8px 0">' +
+        return '<div style="border-bottom:1px solid var(--surface);padding:8px 0">' +
           '<div style="font-weight:700;font-size:13px">' + ev.t + '</div>' +
           '<input id="vt-' + ev.k + '" value="' + esc(c.text || '') + '" placeholder="مثلاً: امضا گرفته شد، خوشه خو!" style="margin-top:4px">' +
           '<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:4px"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="vs-' + ev.k + '" style="width:auto" ' + (c.speak ? 'checked' : '') + '> بخوان</label>' +
@@ -3719,18 +3701,18 @@ const APP_VERSION = '6.9.49';
     async function renderHtmlToJpeg_(html) {
       const W = 794;
       const host = document.createElement('div');
-      host.style.cssText='position:fixed;left:-10000px;top:0;width:' + W + 'px;background:#fff;direction:rtl;';
+      host.style.cssText='position:fixed;left:-10000px;top:0;width:' + W + 'px;background:var(--surface);direction:rtl;';
       host.innerHTML = html; document.body.appendChild(host);
       await new Promise(r => setTimeout(r, 120));
       const H = Math.max(200, Math.ceil(host.scrollHeight)); document.body.removeChild(host);
       const parsed = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html').body.firstElementChild;
       const inner = new XMLSerializer().serializeToString(parsed);
-      const xhtml = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;height:' + H + 'px;background:#fff;direction:rtl;font-family:Vazirmatn,Tahoma,Arial,sans-serif;color:#111;">' + inner + '</div>';
+      const xhtml = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;height:' + H + 'px;background:var(--surface);direction:rtl;font-family:Vazirmatn,Tahoma,Arial,sans-serif;color:var(--black-gloss);">' + inner + '</div>';
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' + xhtml + '</foreignObject></svg>';
       const img = new Image();
       await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('رندر گزارش ناموفق بود')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
       const S = 2, cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
-      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const ctx = cv.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.scale(S, S); ctx.drawImage(img, 0, 0, W, H);
       const jpeg = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('تبدیل تصویر ناموفق بود')), 'image/jpeg', 0.92));
       return { bytes: new Uint8Array(await jpeg.arrayBuffer()), pw: cv.width, ph: cv.height, W: W, H: H };
@@ -3852,13 +3834,13 @@ const APP_VERSION = '6.9.49';
     }
     function whArrow_(E, e) {
       const B = [E[0] - e[0] * 12, E[1] - e[1] * 12], pr = [-e[1], e[0]];
-      return '<polygon points="' + E[0] + ',' + E[1] + ' ' + (B[0] + pr[0] * 6) + ',' + (B[1] + pr[1] * 6) + ' ' + (B[0] - pr[0] * 6) + ',' + (B[1] - pr[1] * 6) + '" fill="#6d6058"/>';
+      return '<polygon points="' + E[0] + ',' + E[1] + ' ' + (B[0] + pr[0] * 6) + ',' + (B[1] + pr[1] * 6) + ' ' + (B[0] - pr[0] * 6) + ',' + (B[1] - pr[1] * 6) + '" style="fill:var(--muted)"/>';
     }
     /* پشته پالت سه‌بعدی ملایم: رویه + دو پهلو + خط لایه‌ها؛ بلندی با متراژ */
     function whStack_(r, entries, m2) {
       const core = whCore_();
       const dom = core ? core.dominantBrand(entries) : { brand: entries.length ? entries[0].brand : '' };
-      const col = core ? core.brandColor(dom.brand) : { top: '#fbbf24', side: '#d97706', dark: '#92400e', text: '#1f2937' };
+      const col = core ? core.brandColor(dom.brand) : { top: 'var(--accent-bright)', side: 'var(--accent-bright)', dark: 'var(--accent-bright)', text: 'var(--muted)' };
       const layers = core ? core.stackLayers(m2) : (m2 > 0 ? 2 : 0);
       if (!layers) return { svg: '', col, dom, layers: 0, topY: r.y + r.h / 2 };
       const ix = Math.min(7, r.w * 0.2), iy = Math.min(9, r.h * 0.16);
@@ -3869,15 +3851,15 @@ const APP_VERSION = '6.9.49';
       const pts = a => a.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
       let g = '<g pointer-events="none">';
       /* پالت چوبی زیر پشته */
-      g += '<rect x="' + (x0 - 2) + '" y="' + (y1 - 1) + '" width="' + (x1 - x0 + 4) + '" height="4" rx="1" fill="#b07d4f" stroke="#8a5a33" stroke-width="0.6"/>';
-      g += '<polygon points="' + pts([D, C, C2, D2]) + '" fill="' + col.side + '" stroke="rgba(0,0,0,.25)" stroke-width="0.7"/>';
-      g += '<polygon points="' + pts([B, C, C2, B2]) + '" fill="' + col.dark + '" stroke="rgba(0,0,0,.25)" stroke-width="0.7"/>';
+      g += '<rect x="' + (x0 - 2) + '" y="' + (y1 - 1) + '" width="' + (x1 - x0 + 4) + '" height="4" rx="1" style="fill:var(--accent-bright)" style="stroke:var(--accent-bright)" stroke-width="0.6"/>';
+      g += '<polygon points="' + pts([D, C, C2, D2]) + '" style="fill:\' + col.side + \'" style="stroke:color-mix(in srgb, var(--black-gloss) 25%, transparent)" stroke-width="0.7"/>';
+      g += '<polygon points="' + pts([B, C, C2, B2]) + '" style="fill:\' + col.dark + \'" style="stroke:color-mix(in srgb, var(--black-gloss) 25%, transparent)" stroke-width="0.7"/>';
       for (let i = 1; i < layers; i++) {
         const t = i / layers;
         const ly = y1 + dy * t;
-        g += '<line x1="' + (x0 + dx * t) + '" y1="' + ly + '" x2="' + (x1 + dx * t) + '" y2="' + ly + '" stroke="rgba(255,255,255,.45)" stroke-width="1"/>';
+        g += '<line x1="' + (x0 + dx * t) + '" y1="' + ly + '" x2="' + (x1 + dx * t) + '" y2="' + ly + '" stroke="color-mix(in srgb, var(--surface) 45%, transparent)" stroke-width="1"/>';
       }
-      g += '<polygon points="' + pts([A2, B2, C2, D2]) + '" fill="' + col.top + '" stroke="rgba(0,0,0,.3)" stroke-width="0.8"/>';
+      g += '<polygon points="' + pts([A2, B2, C2, D2]) + '" style="fill:\' + col.top + \'" style="stroke:color-mix(in srgb, var(--black-gloss) 30%, transparent)" stroke-width="0.8"/>';
       g += '</g>';
       return { svg: g, col, dom, layers, topY: (y0 + y1) / 2 + dy, dx };
     }
@@ -3888,23 +3870,23 @@ const APP_VERSION = '6.9.49';
       const PX = vert ? 16 : 46, PY = 52;
       whGeom = { W, H, PX, PY, vert, centers: {} };
       let s = '<svg class="wh-svg" viewBox="' + (-PX) + ' ' + (-PY) + ' ' + (W + 2 * PX) + ' ' + (H + 2 * PY) + '" style="' + (vert ? 'width:100%' : 'width:980px') + ';height:auto;direction:ltr;display:block" font-family="inherit" role="img" aria-label="نقشه سه‌بعدی انبار">';
-      s += '<defs><linearGradient id="whFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf8ef"/><stop offset="1" stop-color="#f1e4d0"/></linearGradient></defs>';
-      s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="10" fill="url(#whFloor)" stroke="#14161A" stroke-width="2.5"/>';
+      s += '<defs><linearGradient id="whFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--warn-bg)"/><stop offset="1" style="stop-color:var(--gold-soft)"/></linearGradient></defs>';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="10" fill="url(#whFloor)" style="stroke:var(--surface-2)" stroke-width="2.5"/>';
       WH_AISLES.forEach((a, ai) => {
         const r = whRect(0, WH_LEN, a[0], a[1]); const vm = (a[0] + a[1]) / 2;
-        s += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="#e6d9c8"/>';
+        s += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" style="fill:var(--gold-soft)"/>';
         const P0 = whPt(1.5, vm), P1 = whPt(WH_LEN - 1.5, vm), L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]), d = [(P1[0] - P0[0]) / L, (P1[1] - P0[1]) / L];
-        s += '<line x1="' + P0[0] + '" y1="' + P0[1] + '" x2="' + P1[0] + '" y2="' + P1[1] + '" stroke="#b3a08a" stroke-width="2" stroke-dasharray="9 7"/>';
+        s += '<line x1="' + P0[0] + '" y1="' + P0[1] + '" x2="' + P1[0] + '" y2="' + P1[1] + '" style="stroke:var(--border)" stroke-width="2" stroke-dasharray="9 7"/>';
         s += whArrow_(P0, [-d[0], -d[1]]) + whArrow_(P1, d);
         const C = whPt(WH_LEN / 2, vm);
-        s += '<text x="' + C[0] + '" y="' + C[1] + '" font-size="9" fill="#6b5844" text-anchor="middle" dy=".35em"' + (vert ? ' transform="rotate(-90 ' + C[0] + ' ' + C[1] + ')"' : '') + '>راهروی ' + ['اول', 'دوم', 'سوم'][ai] + ' ماشین · ' + faNum(a[1] - a[0], 0) + ' متر</text>';
+        s += '<text x="' + C[0] + '" y="' + C[1] + '" font-size="9" style="fill:var(--muted)" text-anchor="middle" dy=".35em"' + (vert ? ' transform="rotate(-90 ' + C[0] + ' ' + C[1] + ')"' : '') + '>راهروی ' + ['اول', 'دوم', 'سوم'][ai] + ' ماشین · ' + faNum(a[1] - a[0], 0) + ' متر</text>';
         const G = whPt(0, vm);
-        s += '<circle cx="' + G[0] + '" cy="' + G[1] + '" r="5" fill="#16a34a" stroke="#fff" stroke-width="2" pointer-events="none"/>';
+        s += '<circle cx="' + G[0] + '" cy="' + G[1] + '" r="5" style="fill:var(--success)" style="stroke:var(--surface)" stroke-width="2" pointer-events="none"/>';
       });
       /* برچسب ردیف‌ها */
       WH_ROWS.forEach(row => {
         const mid = (row.v0 + row.v1) / 2, lp = whPt(WH_LEN + 3, mid);
-        s += '<text x="' + lp[0] + '" y="' + lp[1] + '" font-size="15" font-weight="800" fill="#8a6410" text-anchor="middle" dy=".35em">' + row.k + '</text>';
+        s += '<text x="' + lp[0] + '" y="' + lp[1] + '" font-size="15" font-weight="800" style="fill:var(--accent-bright)" text-anchor="middle" dy=".35em">' + row.k + '</text>';
       });
       /* جایگاه‌ها: اول دورترها تا پشته نزدیک روی آن‌ها بیاید */
       const cells = [];
@@ -3924,20 +3906,20 @@ const APP_VERSION = '6.9.49';
         const isHl = hl.set.has(code), isSel = whSel === code;
         const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
         s += '<g data-cell="' + code + '" data-n="' + entries.length + '" data-hl="' + (isHl ? 1 : 0) + '" onclick="whSelect(\'' + escJsAttr(code) + '\')" style="cursor:pointer">';
-        s += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="' + (entries.length ? stack.col.top : '#f6efe3') + '" fill-opacity="' + (entries.length ? 0.16 : 1) + '" stroke="' + (isSel ? '#8a6410' : '#a68d6d') + '" stroke-width="' + (isSel ? 3 : 1) + '"' + (entries.length ? '' : ' stroke-dasharray="4 3"') + ' rx="3"/>';
+        s += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="' + (entries.length ? stack.col.top : 'var(--warn-bg)') + '" fill-opacity="' + (entries.length ? 0.16 : 1) + '" stroke="' + (isSel ? 'var(--accent-bright)' : 'var(--muted)') + '" stroke-width="' + (isSel ? 3 : 1) + '"' + (entries.length ? '' : ' stroke-dasharray="4 3"') + ' rx="3"/>';
         s += stack.svg;
-        if (isHl) s += '<rect class="wh-hl-rect" x="' + (r.x + 1) + '" y="' + (r.y + 1) + '" width="' + (r.w - 2) + '" height="' + (r.h - 2) + '" rx="4" fill="none" stroke="#dc2626" stroke-width="3" pointer-events="none"/>';
+        if (isHl) s += '<rect class="wh-hl-rect" x="' + (r.x + 1) + '" y="' + (r.y + 1) + '" width="' + (r.w - 2) + '" height="' + (r.h - 2) + '" rx="4" fill="none" style="stroke:var(--accent)" stroke-width="3" pointer-events="none"/>';
         if (entries.length) {
-          s += '<text x="' + (cx + (stack.dx || 0)) + '" y="' + (stack.topY - 10) + '" font-size="10.5" font-weight="800" fill="' + stack.col.text + '" text-anchor="middle" dy=".35em" pointer-events="none">' + code + '</text>';
-          s += '<text x="' + (cx + (stack.dx || 0)) + '" y="' + (stack.topY + 1) + '" font-size="7.5" font-weight="700" fill="' + stack.col.text + '" text-anchor="middle" dy=".35em" pointer-events="none">' + faNum(entries.length, 0) + ' کالا</text>';
-          s += '<text x="' + (cx + (stack.dx || 0)) + '" y="' + (stack.topY + 11) + '" font-size="7.5" font-weight="700" fill="' + stack.col.text + '" text-anchor="middle" dy=".35em" pointer-events="none">' + faNum(Math.round(m2), 0) + ' متر</text>';
+          s += '<text x="' + (cx + (stack.dx || 0)) + '" y="' + (stack.topY - 10) + '" font-size="10.5" font-weight="800" style="fill:\' + stack.col.text + \'" text-anchor="middle" dy=".35em" pointer-events="none">' + code + '</text>';
+          s += '<text x="' + (cx + (stack.dx || 0)) + '" y="' + (stack.topY + 1) + '" font-size="7.5" font-weight="700" style="fill:\' + stack.col.text + \'" text-anchor="middle" dy=".35em" pointer-events="none">' + faNum(entries.length, 0) + ' کالا</text>';
+          s += '<text x="' + (cx + (stack.dx || 0)) + '" y="' + (stack.topY + 11) + '" font-size="7.5" font-weight="700" style="fill:\' + stack.col.text + \'" text-anchor="middle" dy=".35em" pointer-events="none">' + faNum(Math.round(m2), 0) + ' متر</text>';
           /* نوار پر بودن زیر جایگاه */
           const fw = Math.max(0, Math.min(1, core ? core.fullness(m2) : m2 / 900));
-          s += '<rect x="' + (r.x + 3) + '" y="' + (r.y + r.h - 5) + '" width="' + (r.w - 6) + '" height="3" rx="1.5" fill="rgba(0,0,0,.14)" pointer-events="none"/>' +
-               '<rect x="' + (r.x + 3) + '" y="' + (r.y + r.h - 5) + '" width="' + ((r.w - 6) * fw) + '" height="3" rx="1.5" fill="' + stack.col.side + '" pointer-events="none"/>';
+          s += '<rect x="' + (r.x + 3) + '" y="' + (r.y + r.h - 5) + '" width="' + (r.w - 6) + '" height="3" rx="1.5" fill="color-mix(in srgb, var(--black-gloss) 14%, transparent)" pointer-events="none"/>' +
+               '<rect x="' + (r.x + 3) + '" y="' + (r.y + r.h - 5) + '" width="' + ((r.w - 6) * fw) + '" height="3" rx="1.5" style="fill:\' + stack.col.side + \'" pointer-events="none"/>';
         } else {
-          s += '<text x="' + cx + '" y="' + (cy - 4) + '" font-size="10.5" font-weight="800" fill="#8a755a" text-anchor="middle" dy=".35em" pointer-events="none">' + code + '</text>';
-          s += '<text x="' + cx + '" y="' + (cy + 8) + '" font-size="7.5" fill="#a68d6d" text-anchor="middle" dy=".35em" pointer-events="none">خالی</text>';
+          s += '<text x="' + cx + '" y="' + (cy - 4) + '" font-size="10.5" font-weight="800" style="fill:var(--muted)" text-anchor="middle" dy=".35em" pointer-events="none">' + code + '</text>';
+          s += '<text x="' + cx + '" y="' + (cy + 8) + '" font-size="7.5" style="fill:var(--muted)" text-anchor="middle" dy=".35em" pointer-events="none">خالی</text>';
         }
         s += '</g>';
       });
@@ -3946,14 +3928,14 @@ const APP_VERSION = '6.9.49';
       const route = (core && target) ? core.routeFor(target) : null;
       if (route) {
         const pts = route.points.map(q => whPt(q.u, q.v));
-        s += '<polyline class="wh-route" points="' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>';
+        s += '<polyline class="wh-route" points="' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="none" style="stroke:var(--success)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>';
         const dest = pts[pts.length - 1];
-        s += '<g pointer-events="none"><circle cx="' + dest[0] + '" cy="' + (dest[1] - 30) + '" r="19" fill="#fff" stroke="#c9a227" stroke-width="2.5"/>' +
+        s += '<g pointer-events="none"><circle cx="' + dest[0] + '" cy="' + (dest[1] - 30) + '" r="19" style="fill:var(--surface)" style="stroke:var(--accent-bright)" stroke-width="2.5"/>' +
              '<image href="./mobo-face.svg" x="' + (dest[0] - 17) + '" y="' + (dest[1] - 47) + '" width="34" height="34"/></g>';
       }
       const ep = whPt(-2, WH_WID / 2);
-      s += '<text x="' + ep[0] + '" y="' + ep[1] + '" font-size="10" font-weight="700" fill="#166534" text-anchor="middle" dy=".35em"' + (vert ? '' : ' transform="rotate(-90 ' + ep[0] + ' ' + ep[1] + ') "') + '>🚪 ورودی ماشین</text>';
-      s += '<text x="' + (W / 2) + '" y="' + (H + 40) + '" font-size="9.5" fill="#6b5844" text-anchor="middle">ابعاد زمین: ' + faNum(WH_LEN, 0) + ' × ' + faNum(WH_WID, 0) + ' متر · هر قسمت ' + faNum(WH_LEN / WH_PARTS, 0) + ' × ۳ متر · بلندی پشته یعنی متراژ بیشتر</text>';
+      s += '<text x="' + ep[0] + '" y="' + ep[1] + '" font-size="10" font-weight="700" style="fill:var(--success)" text-anchor="middle" dy=".35em"' + (vert ? '' : ' transform="rotate(-90 ' + ep[0] + ' ' + ep[1] + ') "') + '>🚪 ورودی ماشین</text>';
+      s += '<text x="' + (W / 2) + '" y="' + (H + 40) + '" font-size="9.5" style="fill:var(--muted)" text-anchor="middle">ابعاد زمین: ' + faNum(WH_LEN, 0) + ' × ' + faNum(WH_WID, 0) + ' متر · هر قسمت ' + faNum(WH_LEN / WH_PARTS, 0) + ' × ۳ متر · بلندی پشته یعنی متراژ بیشتر</text>';
       return s + '</svg>';
     }
     function whApplyView_() {
@@ -4067,12 +4049,12 @@ const APP_VERSION = '6.9.49';
         if (dom.brand && brands.indexOf(dom.brand) < 0) brands.push(dom.brand);
       });
       const legend = brands.map(b => {
-        const col = core ? core.brandColor(b) : { top: '#ccc' };
-        return '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:' + col.top + ';border:1px solid rgba(0,0,0,.25);display:inline-block"></i>برند ' + esc(b) + '</span>';
+        const col = core ? core.brandColor(b) : { top: 'var(--surface-2)' };
+        return '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:' + col.top + ';border:1px solid color-mix(in srgb, var(--black-gloss) 25%, transparent);display:inline-block"></i>برند ' + esc(b) + '</span>';
       }).join('') +
-        '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:#f6efe3;color:#1f2937;border:1px dashed #a68d6d;display:inline-block"></i>خالی</span>' +
-        '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:#fff;color:#1f2937;border:2px solid #dc2626;display:inline-block"></i>نتیجه جستجو</span>' +
-        '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:16px;height:4px;border-radius:2px;background:#16a34a;display:inline-block"></i>مسیر موبو</span>';
+        '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:var(--warn-bg);color:var(--muted);border:1px dashed var(--muted);display:inline-block"></i>خالی</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;background:var(--surface);color:var(--muted);border:2px solid var(--accent);display:inline-block"></i>نتیجه جستجو</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:16px;height:4px;border-radius:2px;background:var(--success);display:inline-block"></i>مسیر موبو</span>';
       box.innerHTML = msg + routeBar +
         '<div class="wh-viewport" id="whViewport"><div class="wh-stage" id="whStage">' + whSvg_(idx, hl) + '</div>' +
         '<div class="wh-zoom" role="group" aria-label="زوم نقشه"><button type="button" onclick="whZoomBy(1.35)" aria-label="بزرگ‌نمایی">+</button><button type="button" onclick="whZoomBy(0.74)" aria-label="کوچک‌نمایی">−</button><button type="button" onclick="whZoomReset()" aria-label="بازنشانی نما">⌂</button></div></div>' +
@@ -4088,13 +4070,13 @@ const APP_VERSION = '6.9.49';
     }
     function renderWhPanel(idx) {
       const el = document.getElementById('whPanel'); if (!el) return;
-      if (!whSel) { el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:10px;background:var(--card);border:1px dashed var(--line,#e5d9c8);border-radius:12px">یک قسمت از نقشه را لمس کنید تا کالاهای آن را ببینید و کالا اضافه کنید.</div>'; return; }
+      if (!whSel) { el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:10px;background:var(--card);border:1px dashed var(--line,var(--gold-soft));border-radius:12px">یک قسمت از نقشه را لمس کنید تا کالاهای آن را ببینید و کالا اضافه کنید.</div>'; return; }
       const core = whCore_();
       const key = whSel.replace(/\d+$/, ''), num = Number(whSel.match(/\d+$/)[0]);
       const entries = whCellEntries_(idx, whSel), seg = WH_LEN / WH_PARTS;
       const totalM2 = entries.reduce((t, e) => t + e.m2, 0);
       const dom = core ? core.dominantBrand(entries) : { brand: '' };
-      const col = core ? core.brandColor(dom.brand) : { top: '#fbbf24', side: '#d97706' };
+      const col = core ? core.brandColor(dom.brand) : { top: 'var(--accent-bright)', side: 'var(--accent-bright)' };
       const route = core ? core.routeFor(whSel) : null;
       const dl = (state.items || []).map(i => '<option value="' + esc(itemLabel(i)) + '"></option>').join('');
       el.innerHTML = '<div class="wh-cell-card" style="border:2px solid ' + col.side + '">' +
@@ -4106,16 +4088,16 @@ const APP_VERSION = '6.9.49';
           (dom.brand ? '<span class="wh-chip"><i style="width:11px;height:11px;border-radius:3px;background:' + col.top + ';display:inline-block"></i> برند غالب: <b>' + esc(dom.brand) + '</b></span>' : '<span class="wh-chip">خالی و آماده چیدن بار</span>') +
         '</div>' +
         (route ? '<div class="wh-route-bar" style="margin-bottom:8px"><img src="./mobo-face.svg" alt="" aria-hidden="true"><span>' + esc(route.text) + '</span></div>' : '') +
-        (entries.length ? entries.map(e => '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#f3d9de)"><div style="flex:1;font-size:14px"><b>' + esc(e.it.name) + '</b> <span style="color:var(--brand-ink)">' + esc(e.it.size || '') + '</span> · گرید ' + esc(gradeShow(e.it.grade)) + '<div style="font-size:12px;color:var(--muted)">کد ' + esc(e.it.code || '') + ' · در این جایگاه ' + faNum(Math.round(e.m2 * 100) / 100, 2) + ' متر · موجودی کل ' + faNum(Math.round((e.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (e.n > 1 ? ' · در ' + faNum(e.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + escJsAttr(whSel) + '\',\'' + escJsAttr(e.it.id) + '\')">حذف</button></div>').join('') : '<div style="font-size:13px;color:var(--muted);margin-bottom:6px">این جایگاه خالی است.</div>') +
+        (entries.length ? entries.map(e => '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,var(--danger-bg))"><div style="flex:1;font-size:14px"><b>' + esc(e.it.name) + '</b> <span style="color:var(--brand-ink)">' + esc(e.it.size || '') + '</span> · گرید ' + esc(gradeShow(e.it.grade)) + '<div style="font-size:12px;color:var(--muted)">کد ' + esc(e.it.code || '') + ' · در این جایگاه ' + faNum(Math.round(e.m2 * 100) / 100, 2) + ' متر · موجودی کل ' + faNum(Math.round((e.it.stockM2 || 0) * 100) / 100, 2) + ' متر' + (e.n > 1 ? ' · در ' + faNum(e.n, 0) + ' جایگاه' : '') + '</div></div><button class="btn btn-outline btn-sm" onclick="whRemove(\'' + escJsAttr(whSel) + '\',\'' + escJsAttr(e.it.id) + '\')">حذف</button></div>').join('') : '<div style="font-size:13px;color:var(--muted);margin-bottom:6px">این جایگاه خالی است.</div>') +
         '<div style="display:flex;gap:6px;margin-top:10px"><input id="whAddIn" list="whItems" placeholder="نام یا کد کالا" style="flex:1"><button class="btn btn-primary" onclick="whAddItem()">افزودن</button></div><datalist id="whItems">' + dl + '</datalist></div>';
     }
     function renderWhUnplaced(idx) {
       const el = document.getElementById('whUnplaced'); if (!el) return;
       if (!idx.unplaced.length) { el.innerHTML = '<div style="font-size:12px;color:var(--ok-ink)">✔ همه کالاها جایگاه معتبر دارند.</div>'; return; }
       const list = idx.unplaced.slice(0, 80);
-      el.innerHTML = '<details style="background:#faf6f1;border-radius:10px;padding:8px;color: var(--text)"><summary style="cursor:pointer;font-weight:700;font-size:13px">کالاهای بدون جایگاه روی نقشه (' + faNum(idx.unplaced.length, 0) + ')</summary>' +
+      el.innerHTML = '<details style="background:var(--warn-bg);border-radius:10px;padding:8px;color: var(--text)"><summary style="cursor:pointer;font-weight:700;font-size:13px">کالاهای بدون جایگاه روی نقشه (' + faNum(idx.unplaced.length, 0) + ')</summary>' +
         '<div style="font-size:11px;color:var(--muted);margin:6px 0">جایگاه را با قالب A1 تا A10، BR، BL، CR، CL و D بنویسید؛ مثلاً «BR3 + BR4».</div>' +
-        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #e5e7eb"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:var(--muted)">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + escJsAttr(it.id) + '\')">تعیین جایگاه</button></div>').join('') +
+        list.map(it => '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--surface)"><div style="flex:1;font-size:12px"><b>' + esc(it.name) + '</b> ' + esc(it.size || '') + ' · گرید ' + esc(gradeShow(it.grade)) + '<div style="font-size:11px;color:var(--muted)">جایگاه فعلی: ' + (String(it.location || '').trim() ? esc(it.location) : '—') + '</div></div><button class="btn btn-outline btn-sm" onclick="whFixItem(\'' + escJsAttr(it.id) + '\')">تعیین جایگاه</button></div>').join('') +
         (idx.unplaced.length > list.length ? '<div style="font-size:11px;color:var(--muted);margin-top:6px">و ' + faNum(idx.unplaced.length - list.length, 0) + ' کالای دیگر؛ برای پیدا کردنشان از جستجوی بالا استفاده کنید.</div>' : '') + '</details>';
     }
     function whSelect(code, opts) {
@@ -4239,7 +4221,7 @@ const APP_VERSION = '6.9.49';
       const items = idx.map[whSel] || [];
       if (!items.length) return;
       const rows = items.map(x => '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:12px">' + esc(x.it.name) + ' (' + esc(x.it.size || '') + ')</div><input type="number" min="0" step="0.01" value="' + ((x.it.cellStock && x.it.cellStock[whSel]) || 0) + '" data-cell-in="' + x.it.id + '" style="width:110px"><span style="font-size:11px">متر</span><input type="text" data-cell-reason="' + x.it.id + '" placeholder="دلیل اصلاح" style="width:120px;font-size:11px"><button class="btn btn-primary btn-sm" onclick="setCellM2(\'' + escJsAttr(x.it.id) + '\',\'' + escJsAttr(whSel) + '\',this.parentElement.querySelector(\'input[type=number]\').value,this.parentElement.querySelector(\'[data-cell-reason]\').value)">ذخیره</button></div>').join('');
-      el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed #e8b7c0;padding-top:8px"><div style="font-size:12px;font-weight:700;color:var(--brand-ink)">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
+      el.insertAdjacentHTML('beforeend', '<div style="margin-top:8px;border-top:1px dashed var(--danger);padding-top:8px"><div style="font-size:12px;font-weight:700;color:var(--brand-ink)">مقدار هر کالا در این جایگاه (متر مربع)</div>' + rows + '</div>');
     };
     // حذف جایگاه: متراژش به جایگاه بعدی منتقل شود (موجودی کل تغییر نکند)
     whRemove = function (code, id) {
@@ -4263,11 +4245,11 @@ const APP_VERSION = '6.9.49';
     function openSigPad_(onOk) {
       const ov = document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;background:var(--card);z-index:100010;display:flex;flex-direction:column;padding:12px;direction:rtl';
-      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed #999;border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
+      ov.innerHTML = '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:8px">امضای راننده / تحویل‌گیرنده این بارگیری</div><canvas id="spCanvas" style="flex:1;width:100%;border:1px dashed var(--border);border-radius:10px;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button id="spClr" class="btn btn-outline" style="flex:1">پاک کردن</button><button id="spOk" class="btn btn-primary" style="flex:1">تأیید امضا</button><button id="spNo" class="btn btn-outline" style="flex:1">انصراف</button></div>';
       document.body.appendChild(ov);
       const c = ov.querySelector('#spCanvas'); const r = c.getBoundingClientRect();
       c.width = Math.max(300, Math.round(r.width * 2)); c.height = Math.max(200, Math.round(r.height * 2));
-      const g = c.getContext('2d'); g.lineWidth = 4; g.lineCap = 'round'; g.strokeStyle = '#111'; let drawing = false, drew = false;
+      const g = c.getContext('2d'); g.lineWidth = 4; g.lineCap = 'round'; g.strokeStyle = 'black'; let drawing = false, drew = false;
       const pos = e => { const b = c.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return [(p.clientX - b.left) * c.width / b.width, (p.clientY - b.top) * c.height / b.height]; };
       c.addEventListener('pointerdown', e => { drawing = true; const [x, y] = pos(e); g.beginPath(); g.moveTo(x, y); e.preventDefault(); });
       c.addEventListener('pointermove', e => { if (!drawing) return; const [x, y] = pos(e); g.lineTo(x, y); g.stroke(); drew = true; e.preventDefault(); });
@@ -4282,12 +4264,12 @@ const APP_VERSION = '6.9.49';
       if (!lines.length) { toast('همه کالاهای این حواله بارگیری شده‌اند'); return; }
       const viewOv = (function () { const kids = document.body.children; for (let i = kids.length - 1; i >= 0; i--) { const el = kids[i]; if (el.tagName === 'DIV' && el.style && el.style.position === 'fixed' && el.style.zIndex === '100003') return el; } return null; })();
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
+      ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 45%, transparent);z-index:100005;display:flex;align-items:flex-end;justify-content:center';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;direction:rtl"><div style="font-weight:700;color:var(--brand-ink);font-size:16px">بارگیری ماشین برای حواله ' + esc(wb.no) + '</div>' +
         '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px">فقط تعداد همین ماشین را بنویسید؛ باقی‌مانده برای ماشین بعدی می‌ماند.</div>' +
         '<div class="row"><input id="tpDriver" placeholder="نام راننده" value="' + esc(wb.driverName || '') + '"><input id="tpPhone" placeholder="تلفن راننده" value="' + esc(wb.driverPhone || '') + '"></div>' +
         '<input id="tpVehicle" placeholder="ماشین / پلاک" value="' + esc(wb.driverInfo || '') + '" style="margin-top:6px">' +
-        lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join('') +
+        lines.map(x => '<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--surface)"><div style="flex:1;font-size:13px">' + esc(((state.items || []).find(i => i.id === x.l.itemId) || {}).name || x.l.name || '') + '<div class="muted">باقی‌مانده: ' + faNum(x.rem, 0) + ' کارتن</div></div><input type="number" min="0" max="' + x.rem + '" step="1" data-li="' + x.idx + '" value="0" style="width:90px"></div>').join('') +
         '<div style="display:flex;gap:8px;margin-top:12px"><button id="tpSave" class="btn btn-primary" style="flex:1">امضا و ثبت بارگیری</button><button id="tpCancel" class="btn btn-outline" style="flex:1">انصراف</button></div></div>';
       document.body.appendChild(ov);
       ov.querySelector('#tpCancel').onclick = () => ov.remove();
@@ -4321,10 +4303,10 @@ const APP_VERSION = '6.9.49';
     function tripBlockHtml_(wb) {
       const trips = wb.trips || [];
       const rem = (wb.items || []).reduce((s, l) => s + Math.max(0, (Number(l.cartons) || 0) - (Number(l.loaded) || 0)), 0);
-      return '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px;margin-bottom:10px;color: var(--text)">' +
+      return '<div style="border:1px solid var(--gold-soft);background:var(--warn-bg);border-radius:12px;padding:10px;margin-bottom:10px;color: var(--text)">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:var(--warn-ink)">بارگیری‌ها (' + faNum(trips.length, 0) + ' ماشین)</b><button class="btn btn-primary btn-sm" onclick="openTripModal(\'' + escJsAttr(wb.id) + '\')">+ ثبت بارگیری ماشین</button></div>' +
         '<div style="font-size:12px;margin-top:4px">باقی‌مانده برای بارگیری: <b>' + faNum(rem, 0) + '</b> کارتن</div>' +
-        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:10px;border:1px solid #fde68a"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:var(--muted)">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:50px;background:var(--card);border:1px solid #eee;border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + escJsAttr(wb.id) + '\',\'' + escJsAttr(t.id) + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
+        (trips.length ? trips.map((t, i) => '<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:10px;border:1px solid var(--gold-soft)"><div style="display:flex;justify-content:space-between;font-size:12px"><b>ماشین ' + faNum(i + 1, 0) + '</b><span>' + esc(t.date || '') + ' ' + esc(t.time || '') + '</span></div><div style="font-size:12px;color:var(--muted)">راننده: ' + esc(t.driver || '—') + ' · ' + esc(t.phone || '') + ' · ' + esc(t.vehicle || '') + '</div><div style="font-size:12px;margin-top:3px">' + t.lines.map(l => esc(((state.items || []).find(i => i.id === l.itemId) || {}).name || '') + ' × ' + faNum(l.cartons, 0)).join('، ') + '</div>' + (t.sig ? '<div style="margin-top:4px"><img src="' + t.sig + '" style="height:50px;background:var(--card);border:1px solid var(--surface);border-radius:6px">' + (t.driver ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">امضای راننده: ' + esc(t.driver) + '</div>' : '') + '</div>' : '') + '<div style="text-align:left"><button class="btn btn-outline btn-sm" onclick="deleteTrip_(\'' + escJsAttr(wb.id) + '\',\'' + escJsAttr(t.id) + '\')">حذف</button></div></div>').join('') : '<div style="font-size:12px;color:var(--muted);margin-top:6px">هنوز بارگیری ثبت نشده است.</div>') +
         '</div>';
     }
     (function () {
@@ -4377,7 +4359,7 @@ const APP_VERSION = '6.9.49';
       state.waybills.forEach(w => { if (w.customer) { custs[w.customer] = custs[w.customer] || { phone: '' }; if (w.phone) custs[w.customer].phone = w.phone; } });
       Object.keys(book.customers || {}).forEach(n => { custs[n] = custs[n] || { phone: '' }; if ((book.customers[n] || {}).phone) custs[n].phone = book.customers[n].phone; });
       const hit = (n, extra) => !q || String(n).toLowerCase().includes(q) || String(extra || '').toLowerCase().includes(q);
-      const rowHtml = (name, phone, extra) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e5e7eb"><div><b>' + esc(name) + '</b>' + (extra ? '<div style="font-size:12px;color:var(--muted)">' + esc(extra) + '</div>' : '') + '</div>' +
+      const rowHtml = (name, phone, extra) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--surface)"><div><b>' + esc(name) + '</b>' + (extra ? '<div style="font-size:12px;color:var(--muted)">' + esc(extra) + '</div>' : '') + '</div>' +
         '<div style="text-align:left;white-space:nowrap">' + (phone ? '<a href="' + esc(phoneHref_('tel', phone)) + '" style="text-decoration:none;font-weight:700">📱 ' + esc(phone) + '</a>' : '<span style="color:var(--muted)">بدون شماره</span>') + footLogoHtml() + '</div></div>';
       let html = '<h4 style="margin:6px 0;color:var(--brand-ink)">مشتریان</h4>';
       Object.keys(custs).sort().forEach(n => { if (hit(n, custs[n].phone)) html += rowHtml(n, custs[n].phone, ''); });
@@ -4438,7 +4420,7 @@ const APP_VERSION = '6.9.49';
         const onlyAcct = Object.keys(acct).filter(c => !sysList.some(i => i.code === c));
         window._reconResult = { diffs, onlyAcct, sysTotal, acctTotal, file: f.name };
         const sign = v => (v > 0 ? '+' : '') + faNum(v);
-        const rowsHtml = diffs.map(d => '<tr><td>' + esc(d.code) + '</td><td style="text-align:right">' + esc(d.name) + '</td><td>' + faNum(d.sys) + '</td><td>' + faNum(d.acct) + '</td><td style="font-weight:700;color:' + (d.diff < 0 ? '#b42318' : '#15803d') + '">' + sign(d.diff) + '</td></tr>').join('');
+        const rowsHtml = diffs.map(d => '<tr><td>' + esc(d.code) + '</td><td style="text-align:right">' + esc(d.name) + '</td><td>' + faNum(d.sys) + '</td><td>' + faNum(d.acct) + '</td><td style="font-weight:700;color:' + (d.diff < 0 ? 'var(--accent)' : 'var(--success)') + '">' + sign(d.diff) + '</td></tr>').join('');
         document.getElementById('reconOut').innerHTML =
           '<div style="font-size:13px">ستون کد: <b>' + esc(head[cCode]) + '</b> · ستون متراژ: <b>' + esc(head[cM]) + '</b></div>' +
           '<div style="margin:8px 0">اختلاف‌ها: <b>' + faNum(diffs.length, 0) + '</b> کالا · جمع سیستم: <b>' + faNum(sysTotal) + '</b> · جمع حسابداری: <b>' + faNum(acctTotal) + '</b></div>' +
@@ -4450,9 +4432,9 @@ const APP_VERSION = '6.9.49';
     }
     function printRecon() {
       const r = window._reconResult; if (!r) return;
-      const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
+      const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
       const rows = r.diffs.map(d => '<tr><td style="' + td + '">' + esc(d.code) + '</td><td style="' + td + ';text-align:right">' + esc(d.name) + '</td><td style="' + td + '">' + esc(d.size) + '</td><td style="' + td + '">' + faNum(d.sys) + '</td><td style="' + td + '">' + faNum(d.acct) + '</td><td style="' + td + ';font-weight:700">' + (d.diff > 0 ? '+' : '') + faNum(d.diff) + '</td></tr>').join('');
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
       printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('مغایرت متراژ با حسابداری', null, 'تاریخ', '') +
         '<div style="margin:10px 2px;font-size:12px">فایل: ' + esc(r.file) + ' · اختلاف = سیستم − حسابداری</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="' + th + '">کد</th><th style="' + th + '">نام</th><th style="' + th + '">سایز</th><th style="' + th + '">سیستم</th><th style="' + th + '">حسابداری</th><th style="' + th + '">اختلاف</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" style="' + td + '">مغایرتی نیست</td></tr>') + '</tbody></table></div>');
@@ -4506,7 +4488,7 @@ const APP_VERSION = '6.9.49';
         '<span style="color:var(--ok-ink)">جمع دریافتی ماه: <b>' + faNum(totalIn) + '</b></span> · <span style="color:var(--danger-ink)">جمع پرداختی ماه: <b>' + faNum(totalOut) + '</b></span><br>' +
         '<b>موجودی صندوق تا پایان ماه: ' + faNum(cashBalanceUntil(month)) + ' تومان</b></div>';
       const list = (state.cash || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-      document.getElementById('cashList').innerHTML = list.length ? list.map(c => '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:13px"><div>' + dateTextOf(c.date) + ' · ' + esc(CASH_LABEL[c.type] || c.type) + (c.note ? '<div class="muted" style="font-size:11px">' + esc(c.note) + '</div>' : '') + '</div><div style="white-space:nowrap;font-weight:700;color:' + (cashIsIn(c.type) ? '#15803d' : '#b42318') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + ' <button class="del" onclick="deleteCash(\'' + escJsAttr(c.id) + '\')">✕</button></div></div>').join('') : '<div class="muted">هنوز تراکنشی ثبت نشده</div>';
+      document.getElementById('cashList').innerHTML = list.length ? list.map(c => '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--surface);font-size:13px"><div>' + dateTextOf(c.date) + ' · ' + esc(CASH_LABEL[c.type] || c.type) + (c.note ? '<div class="muted" style="font-size:11px">' + esc(c.note) + '</div>' : '') + '</div><div style="white-space:nowrap;font-weight:700;color:' + (cashIsIn(c.type) ? 'var(--success)' : 'var(--accent)') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + ' <button class="del" onclick="deleteCash(\'' + escJsAttr(c.id) + '\')">✕</button></div></div>').join('') : '<div class="muted">هنوز تراکنشی ثبت نشده</div>';
     }
     function deleteCash(id) {
       if (!confirm('این تراکنش حذف شود؟')) return;
@@ -4515,12 +4497,12 @@ const APP_VERSION = '6.9.49';
     function printCashMonth() {
       const month = document.getElementById('cashMonth').value || todayISO().slice(0, 7);
       const inMonth = (state.cash || []).filter(c => c.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
-      const td = 'border:1px solid #d6cbc2;padding:5px;text-align:center';
-      const rows = inMonth.map(c => '<tr><td style="' + td + '">' + dateTextOf(c.date) + '</td><td style="' + td + '">' + esc(CASH_LABEL[c.type] || c.type) + '</td><td style="' + td + ';text-align:right">' + esc(c.note || '') + '</td><td style="' + td + ';color:' + (cashIsIn(c.type) ? '#15803d' : '#b42318') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + '</td></tr>').join('');
+      const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center';
+      const rows = inMonth.map(c => '<tr><td style="' + td + '">' + dateTextOf(c.date) + '</td><td style="' + td + '">' + esc(CASH_LABEL[c.type] || c.type) + '</td><td style="' + td + ';text-align:right">' + esc(c.note || '') + '</td><td style="' + td + ';color:' + (cashIsIn(c.type) ? 'var(--success)' : 'var(--accent)') + '">' + (cashIsIn(c.type) ? '+' : '−') + faNum(c.amount) + '</td></tr>').join('');
       const sumT = t => inMonth.filter(c => c.type === t).reduce((s, c) => s + c.amount, 0);
       const totalIn = inMonth.filter(c => cashIsIn(c.type)).reduce((s, c) => s + c.amount, 0);
       const totalOut = inMonth.filter(c => !cashIsIn(c.type)).reduce((s, c) => s + c.amount, 0);
-      const th = 'border:1px solid #781414;padding:6px;background:#8a1a1a;color:#fff';
+      const th = 'border:1px solid var(--accent);padding:6px;background:var(--accent);color:var(--surface)';
       printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:10px">' + receiptHeaderHtml('گزارش ماهانه صندوق', month + '-01', 'ماه', '') +
         '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px"><thead><tr><th style="' + th + '">تاریخ</th><th style="' + th + '">نوع</th><th style="' + th + '">توضیح</th><th style="' + th + '">مبلغ (تومان)</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" style="' + td + '">تراکنشی نیست</td></tr>') + '</tbody></table>' +
         '<div style="margin-top:12px;font-size:13px;line-height:2">دریافت از باربری: <b>' + faNum(sumT('in-barbari')) + '</b> · فروش پالت خالی: <b>' + faNum(sumT('in-pallet')) + '</b><br>پرداخت لیفتراک / چرثقیل: <b>' + faNum(sumT('out-forklift')) + '</b> · صبحانه / هزینه انبار: <b>' + faNum(sumT('out-breakfast')) + '</b><br>جمع دریافتی: <b>' + faNum(totalIn) + '</b> · جمع پرداختی: <b>' + faNum(totalOut) + '</b><br><b>موجودی صندوق پایان ماه: ' + faNum(cashBalanceUntil(month)) + ' تومان</b></div></div>');
@@ -4545,7 +4527,7 @@ const APP_VERSION = '6.9.49';
       if (!document.getElementById('shiftReportDate').value) document.getElementById('shiftReportDate').value = todayISO();
       const d = document.getElementById('shiftReportDate').value;
       const list = (state.shifts || []).filter(s => s.date === d);
-      document.getElementById('shiftList').innerHTML = list.length ? list.map(s => '<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:13px"><b>' + esc(s.keeper) + '</b> · ورود ' + esc(s.tin) + ' · خروج ' + esc(s.tout) + ' · ' + faNum(hoursBetween(s.tin, s.tout) / 60) + ' ساعت · بارگیری: ' + faNum(s.loads, 0) + ' <button class="del" onclick="deleteShift(\'' + escJsAttr(s.id) + '\')">✕</button></div>').join('') : '<div class="muted">برای این روز ثبتی نیست</div>';
+      document.getElementById('shiftList').innerHTML = list.length ? list.map(s => '<div style="padding:6px 0;border-bottom:1px solid var(--surface);font-size:13px"><b>' + esc(s.keeper) + '</b> · ورود ' + esc(s.tin) + ' · خروج ' + esc(s.tout) + ' · ' + faNum(hoursBetween(s.tin, s.tout) / 60) + ' ساعت · بارگیری: ' + faNum(s.loads, 0) + ' <button class="del" onclick="deleteShift(\'' + escJsAttr(s.id) + '\')">✕</button></div>').join('') : '<div class="muted">برای این روز ثبتی نیست</div>';
     }
     function deleteShift(id) { state.shifts = (state.shifts || []).filter(s => s.id !== id); saveState(); renderShifts(); }
     function saveShiftNote() {
@@ -4564,7 +4546,7 @@ const APP_VERSION = '6.9.49';
         { name: state.settings.keeper2 || 'انباردار ۲', role: 'انباردار' },
         { name: state.settings.manager || 'مسئول انبار', role: 'مسئول انبار' },
       ];
-      const td = 'border:1px solid #d6cbc2;padding:7px;text-align:center';
+      const td = 'border:1px solid var(--surface-2);padding:7px;text-align:center';
       const rows = people.map((p, idx) => {
         const sh = (state.shifts || []).filter(s => s.date === d && s.keeper === p.name)[0];
         const hrs = sh ? faNum(+(hoursBetween(sh.tin, sh.tout) / 60).toFixed(2)) : '—';
@@ -4572,13 +4554,13 @@ const APP_VERSION = '6.9.49';
           '<td style="' + td + '">' + (sh ? esc(sh.tin) : '—') + '</td><td style="' + td + '">' + (sh ? esc(sh.tout) : '—') + '</td>' +
           '<td style="' + td + '">' + hrs + '</td><td style="' + td + '">' + (sh ? faNum(sh.loads || 0, 0) : '—') + '</td></tr>';
       }).join('');
-      const th = 'border:1px solid #a5842f;padding:7px;background:#8a1a1a;color:#fff';
+      const th = 'border:1px solid var(--accent-bright);padding:7px;background:var(--accent);color:var(--surface)';
       const note = (state.shiftNotes || {})[d] || '';
-      const blank = Array.from({ length: 15 }, (_, k) => '<tr><td style="border:1px solid #d6cbc2;height:26px;width:34px;text-align:center;color:#999">' + faNum(k + 1, 0) + '</td><td style="border:1px solid #d6cbc2"></td></tr>').join('');
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#050505;color:#f5ebe6;padding:12px">' +
+      const blank = Array.from({ length: 15 }, (_, k) => '<tr><td style="border:1px solid var(--surface-2);height:26px;width:34px;text-align:center;color:var(--border)">' + faNum(k + 1, 0) + '</td><td style="border:1px solid var(--surface-2)"></td></tr>').join('');
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--black-gloss);color:var(--warn-bg);padding:12px">' +
         receiptHeaderHtml('گزارش کار انبار', d, 'تاریخ', '', false) +
         '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px"><thead><tr><th style="' + th + '">ردیف</th><th style="' + th + '">نام</th><th style="' + th + '">نقش</th><th style="' + th + '">ساعت ورود</th><th style="' + th + '">ساعت خروج</th><th style="' + th + '">ساعت کار</th><th style="' + th + '">تعداد بارگیری</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        (note ? '<div style="margin-top:12px;padding:8px 10px;border:1px solid #d6cbc2;border-radius:8px;white-space:pre-line;font-size:12px"><b>یادداشت:</b><br>' + esc(note) + '</div>' : '') +
+        (note ? '<div style="margin-top:12px;padding:8px 10px;border:1px solid var(--surface-2);border-radius:8px;white-space:pre-line;font-size:12px"><b>یادداشت:</b><br>' + esc(note) + '</div>' : '') +
         '<div style="margin-top:14px;font-weight:700;font-size:13px">عملکرد روز (دستی)</div>' +
         '<table style="width:100%;border-collapse:collapse;margin-top:6px">' + blank + '</table>' +
         footLogoHtml() + '</div>';
@@ -4595,23 +4577,23 @@ const APP_VERSION = '6.9.49';
       html = printDigits_(html);
       let st = document.getElementById('printCss');
       if (!st) { st = document.createElement('style'); st.id = 'printCss'; document.head.appendChild(st); }
-      st.textContent = '@media print { body, #receipt { color: ' + safeHexColor_(state.settings.font && state.settings.font.color, '#111111') + ' !important; font-family: ' + (safeFontFamily_(state.settings.font && state.settings.font.family) || 'Vazirmatn, Tahoma, sans-serif') + ' !important; font-size: ' + safeNumClamp_(state.settings.font && state.settings.font.size, 14, 8, 32) + 'px !important; }' +
+      st.textContent = '@media print { body, #receipt { color: ' + safeHexColor_(state.settings.font && state.settings.font.color, 'var(--black-gloss)') + ' !important; font-family: ' + (safeFontFamily_(state.settings.font && state.settings.font.family) || 'Vazirmatn, Tahoma, sans-serif') + ' !important; font-size: ' + safeNumClamp_(state.settings.font && state.settings.font.size, 14, 8, 32) + 'px !important; }' +
         ' body > *:not(#receipt) { display: none !important; }' +
-        ' #receipt { display: block !important; position: static !important; width: 100% !important; background: #fff !important; }' +
-        ' #receipt .bw, #receipt .bw > div { background: #fff !important; } #receipt img { background: transparent !important; }' +
+        ' #receipt { display: block !important; position: static !important; width: 100% !important; background: var(--surface) !important; }' +
+        ' #receipt .bw, #receipt .bw > div { background: var(--surface) !important; } #receipt img { background: transparent !important; }' +
                                         ' #receipt img.wm { opacity: 0.13 !important; filter: none !important; -webkit-filter: none !important; mix-blend-mode: normal !important; }' +' @page { size: A4; margin: 10mm; }' +
         ' * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
         ' tr { page-break-inside: avoid; } }';
       st.textContent += tblCss();
-      st.textContent += '.lh, .lh > * { color: ' + safeHexColor_(state.settings.letterColor, '#e9c46a') + ' !important; }';
-      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:#8a1a1a !important; --ok-ink:#15803d !important; --danger-ink:#b42318 !important; --warn-ink:#92400e !important; --gold-ink:#7a600f !important; --muted:#5c6470 !important; --text:#1f2937 !important; --ink:#1f2937 !important; --ink-2:#5c6470 !important; --ink-3:#6b5445 !important; --paper:#ffffff !important; --surface:#ffffff !important; --text-2:#5c6470 !important; --card:#ffffff !important; --bg:#ffffff !important; --line:#d6cbc2 !important; }' +
-        ' #receipt, #receipt .bw, #receipt .bw > div { background:#ffffff !important; color:#1f2937 !important; }' +
+      st.textContent += '.lh, .lh > * { color: ' + safeHexColor_(state.settings.letterColor, 'var(--accent-bright)') + ' !important; }';
+      st.textContent += ' @media print { #receipt, #receipt .bw, #receipt .bw * { --brand-ink:var(--accent) !important; --ok-ink:var(--success) !important; --danger-ink:var(--accent) !important; --warn-ink:var(--accent-bright) !important; --gold-ink:var(--accent-bright) !important; --muted:var(--muted) !important; --text:var(--muted) !important; --ink:var(--muted) !important; --ink-2:var(--muted) !important; --ink-3:var(--muted) !important; --paper:var(--surface) !important; --surface:var(--surface) !important; --text-2:var(--muted) !important; --card:var(--surface) !important; --bg:var(--surface) !important; --line:var(--surface-2) !important; }' +
+        ' #receipt, #receipt .bw, #receipt .bw > div { background:var(--surface) !important; color:var(--muted) !important; }' +
         ' #receipt p, #receipt small, #receipt h1, #receipt h2, #receipt h3, #receipt h4, #receipt h5, #receipt strong,' +
         ' #receipt label, #receipt legend, #receipt .muted, #receipt .empty, #receipt .hint, #receipt .meta, #receipt .lbl,' +
         ' #receipt .section-title, #receipt .card-title { color: inherit !important; } }';
       st.textContent += '.dband span, .dband div { color: inherit !important; }';
-      st.textContent += '.header-title, .header-title * { color: ' + safeHexColor_(state.settings.appHeaderColor, '#ffffff') + ' !important; }';
-      st.textContent += '.dband, .dband * { color: ' + safeHexColor_((state.settings.dStyle||{}).bandText, '#ffffff') + ' !important; } .dsize, .dsize td { background-color: ' + safeHexColor_((state.settings.dStyle||{}).sizeBg, '#fbf1ef') + ' !important; color: ' + safeHexColor_((state.settings.dStyle||{}).sizeText, '#8a1a1a') + ' !important; } .dhead th, .dhead td { color: ' + safeHexColor_((state.settings.dStyle||{}).headText, '#ffffff') + ' !important; }';
+      st.textContent += '.header-title, .header-title * { color: ' + safeHexColor_(state.settings.appHeaderColor, 'var(--surface)') + ' !important; }';
+      st.textContent += '.dband, .dband * { color: ' + safeHexColor_((state.settings.dStyle||{}).bandText, 'var(--surface)') + ' !important; } .dsize, .dsize td { background-color: ' + safeHexColor_((state.settings.dStyle||{}).sizeBg, 'var(--danger-bg)') + ' !important; color: ' + safeHexColor_((state.settings.dStyle||{}).sizeText, 'var(--accent)') + ' !important; } .dhead th, .dhead td { color: ' + safeHexColor_((state.settings.dStyle||{}).headText, 'var(--surface)') + ' !important; }';
       const el = document.getElementById('receipt');
       el.innerHTML = '<div class="bw">' + html + '</div>';
       paperSafeDom_(el.querySelector('.bw') || el);
@@ -4680,8 +4662,8 @@ const APP_VERSION = '6.9.49';
       const name = 'backup-setareh-v5-' + todayISO() + '.json';
       const blob = new Blob([data], { type: 'application/json' });
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:14px;padding:16px;width:100%;max-width:340px;direction:rtl;backdrop-filter:none;-webkit-backdrop-filter:none">' +
+      ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 45%, transparent);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:14px;padding:16px;width:100%;max-width:340px;direction:rtl;backdrop-filter:none;-webkit-backdrop-filter:none">' +
         '<div style="font-weight:700;color:var(--brand-ink);margin-bottom:10px">پشتیبان کامل</div>' +
         '<button id="bkSave" class="btn btn-primary btn-block">ذخیره روی گوشی</button>' +
         '<button id="bkShare" class="btn btn-outline btn-block" style="margin-top:8px">ارسال به ایمیل / Google Drive / تلگرام</button>' +
@@ -4721,8 +4703,8 @@ const APP_VERSION = '6.9.49';
         top: '0',
         width: '794px',
         minHeight: '100px',
-        background: '#ffffff',
-        color: '#1f2937',
+        background: 'var(--surface)',
+        color: 'var(--muted)',
         zIndex: '2147483000',
         opacity: '1',
         pointerEvents: 'none',
@@ -4753,7 +4735,7 @@ const APP_VERSION = '6.9.49';
           scale: 2,
           useCORS: true,
           allowTaint: true,
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--surface)',
           windowWidth: 794,
           scrollX: 0,
           scrollY: 0,
@@ -4763,14 +4745,14 @@ const APP_VERSION = '6.9.49';
             if (el) {
               el.style.opacity = '1';
               el.style.position = 'static';
-              el.style.background = '#ffffff';
-              el.style.color = '#1f2937';
+              el.style.background = 'var(--surface)';
+              el.style.color = 'var(--muted)';
             }
             // Force solid colors (no gradient issues)
             doc.querySelectorAll('*').forEach(node => {
               if (node.style) {
                 const bg = node.style.background || '';
-                if (bg.includes('gradient')) node.style.background = '#8a6410';
+                if (bg.includes('gradient')) node.style.background = 'var(--accent-bright)';
               }
             });
           }
@@ -4816,12 +4798,12 @@ const APP_VERSION = '6.9.49';
       const old = document.getElementById('sendBar'); if (old) old.remove();
       const bar = document.createElement('div');
       bar.id = 'sendBar';
-      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:#8a1a1a;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+      bar.style.cssText='position:fixed;left:12px;right:12px;bottom:86px;z-index:9999;background:var(--accent);color:var(--surface);border-radius:12px;padding:12px;box-shadow:0 4px 16px color-mix(in srgb, var(--black-gloss) 30%, transparent);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
       const txt = document.createElement('span'); txt.textContent = 'PDF ذخیره شد';
       const btn = document.createElement('button'); btn.textContent = 'ارسال فایل';
-      btn.style.cssText='background:#f5d98a;color:#3d2e00;border:0;border-radius:8px;padding:10px 14px;font-weight:700';
+      btn.style.cssText='background:var(--gold-soft);color:var(--muted);border:0;border-radius:8px;padding:10px 14px;font-weight:700';
       const close = document.createElement('button'); close.textContent = '✕';
-      close.style.cssText='background:none;border:0;color:#fff;font-size:18px';
+      close.style.cssText='background:none;border:0;color:var(--surface);font-size:18px';
       close.onclick = () => bar.remove();
       btn.onclick = async () => {
         const file = new File([blob], name, { type: 'application/pdf' });
@@ -4835,7 +4817,7 @@ const APP_VERSION = '6.9.49';
       let msgBtn = null;
       if (typeof onShared === 'function') {
         msgBtn = document.createElement('button'); msgBtn.textContent = '💬 پیام مشتری';
-        msgBtn.style.cssText='background:#fff;color: var(--brand-ink);border:0;border-radius:8px;padding:10px 12px;font-weight:700';
+        msgBtn.style.cssText='background:var(--surface);color: var(--brand-ink);border:0;border-radius:8px;padding:10px 12px;font-weight:700';
         msgBtn.onclick = () => { bar.remove(); try { onShared(); } catch (e) {} };
       }
       bar.append(txt, btn); if (msgBtn) bar.append(msgBtn); bar.append(close);
@@ -4853,13 +4835,13 @@ const APP_VERSION = '6.9.49';
         function shareDailyPDF() {
       const wrap = document.getElementById('dailyTableWrap');
       if (!wrap || !wrap.innerHTML.trim()) { toast('ابتدا موجودی روزانه را نمایش دهید'); return; }
-      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#fff;color:#111;padding:8px">' + wrap.innerHTML + '</div>';
+      const html = '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--surface);color:var(--black-gloss);padding:8px">' + wrap.innerHTML + '</div>';
       sharePdfFromHtml_(html, 'موجودی-روزانه-' + todayISO() + '.pdf', 'موجودی روزانه');
     }
 
         function printDaily() {
       const wrap = document.getElementById('dailyTableWrap').innerHTML;
-      printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#fff;color:#111;padding:8px">' + wrap + '</div>');
+      printHtmlNow('<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--surface);color:var(--black-gloss);padding:8px">' + wrap + '</div>');
     }
 
     // ==================== SMS / SHARE ====================
@@ -4915,13 +4897,13 @@ const APP_VERSION = '6.9.49';
       state.settings.preparer = document.getElementById('setPreparer').value.trim() || 'Parsaeian';
       state.settings.phone = document.getElementById('setPhone')?.value.trim() || '';
       state.settings.receiptFooter = document.getElementById('setFooter')?.value.trim() || '';
-      state.settings.noteColor = document.getElementById('setNoteColor')?.value || '#111111';
-      state.settings.noteBg = document.getElementById('setNoteBg')?.value || '#ffffff';
+      state.settings.noteColor = document.getElementById('setNoteColor')?.value || 'var(--black-gloss)';
+      state.settings.noteBg = document.getElementById('setNoteBg')?.value || 'var(--surface)';
       state.settings.letterLatin = document.getElementById('setLetterLatin')?.value.trim() || '';
       state.settings.letterSub = document.getElementById('setLetterSub')?.value.trim() || '';
       state.settings.dailyDate = document.getElementById('setDailyDate')?.value.trim() || '';
       state.settings.dailyTime = document.getElementById('setDailyTime')?.value.trim() || '';
-      state.settings.dailyColor = document.getElementById('setDailyColor')?.value || '#e9c46a';
+      state.settings.dailyColor = document.getElementById('setDailyColor')?.value || 'var(--accent-bright)';
       state.settings.prepPos = document.getElementById('setPrepPos')?.value || 'top';
       state.settings.footOpacity = Number(document.getElementById('setFootOpacity')?.value) || 15;
       state.settings.footSize = Number(document.getElementById('setFootSize')?.value) || 55;
@@ -4955,7 +4937,7 @@ const APP_VERSION = '6.9.49';
       document.getElementById('setPreparer').value = state.settings.preparer || 'Parsaeian';
       const sp = document.getElementById('setPhone'); if (sp) sp.value = state.settings.phone || '';
       const sf = document.getElementById('setFooter'); if (sf) sf.value = state.settings.receiptFooter || DEFAULT_SETTINGS.receiptFooter || '';
-      { const nc = document.getElementById('setNoteColor'); if (nc) nc.value = state.settings.noteColor || '#111111'; const nb = document.getElementById('setNoteBg'); if (nb) nb.value = state.settings.noteBg || '#ffffff'; const ll = document.getElementById('setLetterLatin'); if (ll) ll.value = state.settings.letterLatin || ''; const ls = document.getElementById('setLetterSub'); if (ls) ls.value = state.settings.letterSub || ''; const dd = document.getElementById('setDailyDate'); if (dd) dd.value = state.settings.dailyDate || ''; const dt = document.getElementById('setDailyTime'); if (dt) dt.value = state.settings.dailyTime || ''; const dc = document.getElementById('setDailyColor'); if (dc) dc.value = state.settings.dailyColor || '#e9c46a'; const lcol = document.getElementById('setLetterColor'); if (lcol) lcol.value = state.settings.letterColor || '#e9c46a'; const srb = document.getElementById('setSizeRowBg'); if (srb) srb.value = state.settings.sizeRowBg || '#f3dcd6'; const srt = document.getElementById('setSizeRowTx'); if (srt) srt.value = state.settings.sizeRowTx || '#8a1a1a'; const lbg = document.getElementById('setLetterBg'); if (lbg) lbg.value = state.settings.letterBg || '#8a1a1a'; const ahc = document.getElementById('setAppHeaderColor'); if (ahc) ahc.value = state.settings.appHeaderColor || '#ffffff'; const ds = state.settings.dStyle || {}; const db = document.getElementById('setDBandText'); if (db) db.value = ds.bandText || '#ffffff'; const dsb = document.getElementById('setDSizeBg'); if (dsb) dsb.value = ds.sizeBg || '#fbf1ef'; const dst = document.getElementById('setDSizeText'); if (dst) dst.value = ds.sizeText || '#8a1a1a'; const dh = document.getElementById('setDHeadText'); if (dh) dh.value = ds.headText || '#ffffff'; const pp = document.getElementById('setPrepPos'); if (pp) pp.value = state.settings.prepPos || 'top'; const fo = document.getElementById('setFootOpacity'); if (fo) fo.value = state.settings.footOpacity || 15; const fsz = document.getElementById('setFootSize'); if (fsz) fsz.value = state.settings.footSize || 55; storageInfo(); const so = document.getElementById('setSizeOrder'); if (so) so.value = (state.settings.sizeOrder || []).join('\n'); loadThemePartsToForm(); renderColsBoxes(); { const f = state.settings.font || {}; const ff = document.getElementById('setFontFamily'); if (ff) ff.value = f.family || 'Vazirmatn, Tahoma, sans-serif'; const fs = document.getElementById('setFontSize'); if (fs) fs.value = f.size || 14; const fc = document.getElementById('setFontColor'); if (fc) fc.value = f.color || '#111111'; const fca = document.getElementById('setFontColorAuto'); if (fca) fca.checked = !f.color; } }
+      { const nc = document.getElementById('setNoteColor'); if (nc) nc.value = state.settings.noteColor || 'var(--black-gloss)'; const nb = document.getElementById('setNoteBg'); if (nb) nb.value = state.settings.noteBg || 'var(--surface)'; const ll = document.getElementById('setLetterLatin'); if (ll) ll.value = state.settings.letterLatin || ''; const ls = document.getElementById('setLetterSub'); if (ls) ls.value = state.settings.letterSub || ''; const dd = document.getElementById('setDailyDate'); if (dd) dd.value = state.settings.dailyDate || ''; const dt = document.getElementById('setDailyTime'); if (dt) dt.value = state.settings.dailyTime || ''; const dc = document.getElementById('setDailyColor'); if (dc) dc.value = state.settings.dailyColor || 'var(--accent-bright)'; const lcol = document.getElementById('setLetterColor'); if (lcol) lcol.value = state.settings.letterColor || 'var(--accent-bright)'; const srb = document.getElementById('setSizeRowBg'); if (srb) srb.value = state.settings.sizeRowBg || 'var(--danger-bg)'; const srt = document.getElementById('setSizeRowTx'); if (srt) srt.value = state.settings.sizeRowTx || 'var(--accent)'; const lbg = document.getElementById('setLetterBg'); if (lbg) lbg.value = state.settings.letterBg || 'var(--accent)'; const ahc = document.getElementById('setAppHeaderColor'); if (ahc) ahc.value = state.settings.appHeaderColor || 'var(--surface)'; const ds = state.settings.dStyle || {}; const db = document.getElementById('setDBandText'); if (db) db.value = ds.bandText || 'var(--surface)'; const dsb = document.getElementById('setDSizeBg'); if (dsb) dsb.value = ds.sizeBg || 'var(--danger-bg)'; const dst = document.getElementById('setDSizeText'); if (dst) dst.value = ds.sizeText || 'var(--accent)'; const dh = document.getElementById('setDHeadText'); if (dh) dh.value = ds.headText || 'var(--surface)'; const pp = document.getElementById('setPrepPos'); if (pp) pp.value = state.settings.prepPos || 'top'; const fo = document.getElementById('setFootOpacity'); if (fo) fo.value = state.settings.footOpacity || 15; const fsz = document.getElementById('setFootSize'); if (fsz) fsz.value = state.settings.footSize || 55; storageInfo(); const so = document.getElementById('setSizeOrder'); if (so) so.value = (state.settings.sizeOrder || []).join('\n'); loadThemePartsToForm(); renderColsBoxes(); { const f = state.settings.font || {}; const ff = document.getElementById('setFontFamily'); if (ff) ff.value = f.family || 'Vazirmatn, Tahoma, sans-serif'; const fs = document.getElementById('setFontSize'); if (fs) fs.value = f.size || 14; const fc = document.getElementById('setFontColor'); if (fc) fc.value = f.color || 'var(--black-gloss)'; const fca = document.getElementById('setFontColorAuto'); if (fca) fca.checked = !f.color; } }
       document.getElementById('setSms').value = state.settings.smsTemplate || DEFAULT_SETTINGS.smsTemplate;
       renderMinStock();
     }
@@ -5033,9 +5015,9 @@ const APP_VERSION = '6.9.49';
       const wbs = state.waybills.filter(w => hit(w.no) || hit(w.customer) || hit(w.colleague) || hit(w.city)).slice(0, 8);
       const cols = [...new Set(state.waybills.map(w => w.colleague).filter(Boolean))].filter(c => hit(c)).slice(0, 5);
       let html = '';
-      items.forEach(i => { html += '<div class="wb-item" style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="goItem(\'' + escJsAttr(i.code) + '\')">کالا: ' + esc(i.code) + ' · ' + esc(i.name) + ' · ' + esc(i.size) + ' · ' + faNum(i.stockM2) + ' متر</div>'; });
-      wbs.forEach(w => { html += '<div style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="switchTab(\'waybills\')">حواله ' + esc(w.no) + ' · ' + esc(w.customer) + '</div>'; });
-      cols.forEach(c => { html += '<div style="padding:6px;border-bottom:1px solid #eee;cursor:pointer" onclick="goColleague(\'' + escJsAttr(c) + '\')">همکار: ' + esc(c) + '</div>'; });
+      items.forEach(i => { html += '<div class="wb-item" style="padding:6px;border-bottom:1px solid var(--surface);cursor:pointer" onclick="goItem(\'' + escJsAttr(i.code) + '\')">کالا: ' + esc(i.code) + ' · ' + esc(i.name) + ' · ' + esc(i.size) + ' · ' + faNum(i.stockM2) + ' متر</div>'; });
+      wbs.forEach(w => { html += '<div style="padding:6px;border-bottom:1px solid var(--surface);cursor:pointer" onclick="switchTab(\'waybills\')">حواله ' + esc(w.no) + ' · ' + esc(w.customer) + '</div>'; });
+      cols.forEach(c => { html += '<div style="padding:6px;border-bottom:1px solid var(--surface);cursor:pointer" onclick="goColleague(\'' + escJsAttr(c) + '\')">همکار: ' + esc(c) + '</div>'; });
       box.innerHTML = html || '<div class="muted">چیزی پیدا نشد</div>';
     }
     function goItem(code) {
@@ -5136,13 +5118,13 @@ const APP_VERSION = '6.9.49';
           const fixed = Object.assign({ items: [], waybills: [], incomings: [], stockMovements: [], shifts: [], dayNotes: {}, shiftNotes: {} }, parsed);
           fixed.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
           fixed.settings.minStock = Object.assign({}, (DEFAULT_SETTINGS && DEFAULT_SETTINGS.minStock) || {}, fixed.settings.minStock || {});
-          if (fixed.settings.letterBg === '#1b2a4a' || fixed.settings.letterBg === '#1b2a4b') fixed.settings.letterBg = '#8a1a1a';
-          if (fixed.settings.sizeRowBg === '#dbeafe') delete fixed.settings.sizeRowBg;
-          ['#70101f', '#7d2519', '#8f1d2c', '#5c1210', '#7c2d12', '#a83048'].forEach(function (old) {
-            if (String(fixed.settings.letterBg || '').toLowerCase() === old) fixed.settings.letterBg = '#8a1a1a';
-            if (String(fixed.settings.sizeRowTx || '').toLowerCase() === old) fixed.settings.sizeRowTx = '#8a1a1a';
+          if (fixed.settings.letterBg === 'var(--info)' || fixed.settings.letterBg === 'var(--info)') fixed.settings.letterBg = 'var(--accent)';
+          if (fixed.settings.sizeRowBg === 'var(--info-bg)') delete fixed.settings.sizeRowBg;
+          ['var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)', 'var(--accent)'].forEach(function (old) {
+            if (String(fixed.settings.letterBg || '').toLowerCase() === old) fixed.settings.letterBg = 'var(--accent)';
+            if (String(fixed.settings.sizeRowTx || '').toLowerCase() === old) fixed.settings.sizeRowTx = 'var(--accent)';
           });
-          if (fixed.settings.sizeRowTx === '#8A0E2E') fixed.settings.sizeRowTx = '#8a1a1a';
+          if (fixed.settings.sizeRowTx === 'var(--accent)') fixed.settings.sizeRowTx = 'var(--accent)';
           // پالایش امنیتی: رنگ/فونت/تصویر نامعتبر حذف و webhook خودکار پذیرفته نمی‌شود
           const hadExternalWebhook_ = !!fixed.settings.webhookUrl;
           sanitizeSettings_(fixed.settings);
@@ -5272,13 +5254,13 @@ const APP_VERSION = '6.9.49';
     function openSafetyBackups_() {
       const rows = listSafetyBackups_();
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100040;display:flex;align-items:flex-end;justify-content:center';
+      ov.style.cssText = 'position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 48%, transparent);z-index:100040;display:flex;align-items:flex-end;justify-content:center';
       const list = rows.length
         ? rows.map(function (r) {
             let when = 'تاریخ نامشخص';
             try { if (r.when) when = r.when.toLocaleString(calLocale()); } catch (e) {}
             const kb = Math.max(1, Math.round(r.bytes / 1024));
-            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #3a2a26;padding:10px 0">' +
+            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--muted);padding:10px 0">' +
               '<div style="font-size:13px;line-height:1.7"><b>' + esc(r.label) + '</b><br>' +
               '<span style="font-size:11.5px;color:var(--muted)">' + esc(when) + ' · ' + faNum(kb, 0) + ' کیلوبایت</span></div>' +
               '<button type="button" class="btn btn-outline btn-sm" data-safety="' + escJsAttr(r.key) + '">بازیابی</button></div>';
@@ -5286,7 +5268,7 @@ const APP_VERSION = '6.9.49';
         : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9">' +
           'هنوز پشتیبان خودکاری ساخته نشده است.<br>' +
           '<span style="font-size:12px">این پشتیبان‌ها خودکار ساخته می‌شوند، قبل از «دریافت از سرور» و «بازیابی ابری».</span></div>';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
         '<strong style="color:var(--brand-ink);font-size:16px">بازیابی پشتیبان خودکار</strong>' +
         '<button type="button" class="btn btn-outline btn-sm" id="safetyClose">بستن</button></div>' +
@@ -5414,7 +5396,7 @@ const APP_VERSION = '6.9.49';
     };
     function cloudStatus(msg, bad=false){
       const el=document.getElementById('cloudStatus');
-      if(el){el.textContent=msg;el.dataset.state=bad?'bad':(/در حال|بررسی|آماده/.test(String(msg))?'pending':'ok');el.style.color=bad?'#b42318':'#555';}
+      if(el){el.textContent=msg;el.dataset.state=bad?'bad':(/در حال|بررسی|آماده/.test(String(msg))?'pending':'ok');el.style.color=bad?'var(--accent)':'var(--muted)';}
     }
     function cloudInit(){
       const cfg=window.WAREHOUSE_CLOUD_CONFIG||{};
@@ -5514,7 +5496,7 @@ const APP_VERSION = '6.9.49';
         body.innerHTML='<tr><td colspan="6" style="padding:18px;text-align:center">موردی پیدا نشد.</td></tr>';
         return;
       }
-      body.innerHTML=rows.map(x=>'<tr style="border-top:1px solid #eee;text-align:center">'+
+      body.innerHTML=rows.map(x=>'<tr style="border-top:1px solid var(--surface);text-align:center">'+
         '<td style="padding:9px">'+esc(x.code||'')+'</td><td style="padding:9px;text-align:right">'+esc(x.name||'')+'</td>'+
         '<td style="padding:9px">'+esc(x.size||'')+'</td><td style="padding:9px">'+esc(x.grade||'')+'</td>'+
         '<td style="padding:9px">'+esc(x.brand||'')+'</td><td style="padding:9px;font-weight:700">'+
@@ -5756,7 +5738,7 @@ const APP_VERSION = '6.9.49';
       const el = document.getElementById('autoBackupStatus');
       if (!el) return;
       el.textContent = msg || '';
-      el.style.color = bad ? '#b42318' : '#666';
+      el.style.color = bad ? 'var(--accent)' : 'var(--muted)';
     }
     function autoBackupReady_() {
       return !!(typeof cloudClient !== 'undefined' && cloudClient && cloudRole === 'manager' && window.Backup && state);
@@ -5862,20 +5844,20 @@ const APP_VERSION = '6.9.49';
     async function openBackupsModal_() {
       const rows = await listAutoBackups_();
       const ov = document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100030;display:flex;align-items:flex-end;justify-content:center';
+      ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 48%, transparent);z-index:100030;display:flex;align-items:flex-end;justify-content:center';
       const items = rows.length
         ? rows.map(function (r) {
             let when = '—';
             try { when = new Date(r.created_at).toLocaleString(calLocale()); } catch (e) {}
             const kb = Math.max(1, Math.round((Number(r.byte_size) || 0) / 1024));
-            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #3a2a26;padding:10px 0">' +
+            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--muted);padding:10px 0">' +
               '<div style="font-size:13px;line-height:1.7"><b>' + esc(when) + '</b><br>' +
               '<span style="font-size:11.5px;color:var(--muted)">' + faNum(r.item_count || 0, 0) + ' کالا · ' +
               faNum(r.waybill_count || 0, 0) + ' حواله · ' + faNum(kb, 0) + ' کیلوبایت</span></div>' +
               '<button type="button" class="btn btn-outline btn-sm" data-restore="' + esc(r.id) + '">بازیابی</button></div>';
           }).join('')
         : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px">هنوز پشتیبانی ثبت نشده است. بعد از هر تغییر مهم، خودکار ساخته می‌شود.</div>';
-      ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
+      ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;border:1px solid var(--line);color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;direction:rtl">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
         '<strong style="color:var(--brand-ink);font-size:16px">پشتیبان‌های ابری (۳۰ نسخه‌ی آخر)</strong>' +
         '<button id="bkClose" class="btn btn-outline btn-sm">بستن</button></div>' +
@@ -6220,7 +6202,7 @@ const APP_VERSION = '6.9.49';
           '<div class="lg-stat"><b>' + faNum(c.m2) + '</b><small>متر مربع</small></div>' +
           '<div class="lg-stat"><b>' + faNum(c.amount) + '</b><small>مبلغ کل</small></div>' +
           '<div class="lg-stat"><b style="color:var(--ok-ink)">' + faNum(c.paid) + '</b><small>دریافتی</small></div>' +
-          '<div class="lg-stat"><b style="color:' + (owed ? '#b91c1c' : '#0a7a4a') + '">' + faNum(Math.abs(c.balance)) + '</b><small>' + (owed ? 'بدهکاری' : 'اعتبار') + '</small></div>' +
+          '<div class="lg-stat"><b style="color:' + (owed ? 'var(--accent)' : 'var(--success)') + '">' + faNum(Math.abs(c.balance)) + '</b><small>' + (owed ? 'بدهکاری' : 'اعتبار') + '</small></div>' +
         '</div>';
       if (wbs.length) {
         html += '<div style="font-weight:700;margin:10px 0 4px">حواله‌ها</div>';
@@ -6407,7 +6389,7 @@ const APP_VERSION = '6.9.49';
         '<div class="goal-ring">' +
           '<svg viewBox="0 0 84 84" aria-hidden="true">' +
             '<defs><linearGradient id="goalGrad" x1="0" y1="0" x2="1" y2="1">' +
-              '<stop offset="0" stop-color="#e9cd7c"/><stop offset="1" stop-color="#c9a227"/>' +
+              '<stop offset="0" style="stop-color:var(--accent-bright)"/><stop offset="1" style="stop-color:var(--accent-bright)"/>' +
             '</linearGradient></defs>' +
             '<circle class="gr-track" cx="42" cy="42" r="36"/>' +
             '<circle class="gr-bar" cx="42" cy="42" r="36" transform="rotate(-90 42 42)" style="stroke-dasharray:' + C + ';stroke-dashoffset:' + (C * (1 - Math.min(1, Math.max(0, pct / 100)))) + '"/>' +
@@ -6524,8 +6506,8 @@ const APP_VERSION = '6.9.49';
     const b = document.getElementById('autoThemeBtn'); if (!b) return;
     const on = localStorage.getItem('themeAuto') === '1';
     b.textContent = on ? '🌙 تم خودکار: روشن' : '🌙 تم خودکار: خاموش';
-    b.style.borderColor = on ? '#c9a227' : '';
-    b.style.color = on ? '#c9a227' : '';
+    b.style.borderColor = on ? 'var(--accent-bright)' : '';
+    b.style.color = on ? 'var(--accent-bright)' : '';
   }
   function autoThemeApply_(forceHour) {
     const on = localStorage.getItem('themeAuto') === '1';
@@ -6535,7 +6517,7 @@ const APP_VERSION = '6.9.49';
     document.body.classList.toggle('theme-dark', dark);
     if (typeof window.syncThemeToggle_ === 'function') window.syncThemeToggle_();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A0E2E');
+    if (meta) meta.setAttribute('content', dark ? 'var(--black-gloss)' : 'var(--accent)');
     const b = document.getElementById('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     syncAutoBtn_();
@@ -6823,7 +6805,7 @@ const APP_VERSION = '6.9.49';
       if (window.Errors && typeof window.Errors.count === 'function' && window.Errors.count() > 0) {
         // رنگ متن صریح (color:var(--warn-ink)) لازم است: تست تم بررسی می‌کند که
         // هیچ پس‌زمینه‌ی روشنی بدون رنگ متن نماند، وگرنه در تم شب ناخوانا می‌شود.
-        runtimeErrors = '<div style="margin-top:12px;padding:10px;border-radius:10px;background:#fffbeb;color:var(--warn-ink);border:1px solid #fde68a">' +
+        runtimeErrors = '<div style="margin-top:12px;padding:10px;border-radius:10px;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--gold-soft)">' +
           '<div style="font-size:12.5px;color:var(--warn-ink);margin-bottom:6px"><b>' +
           faNum(window.Errors.count(), 0) + ' خطای اجرایی</b> روی این گوشی ثبت شده است. ' +
           'این‌ها ایراد داده نیستند؛ یعنی برنامه جایی خطا داده. برای پیگیری، متن زیر را بفرست:</div>' +
@@ -6841,11 +6823,11 @@ const APP_VERSION = '6.9.49';
     const warns = issues.filter(i => i.level === 'warn');
 
     const rowHtml = it => '<div style="padding:7px 9px;border-radius:8px;margin-bottom:6px;font-size:12px;' +
-      (it.level === 'error' ? 'background:#fef2f2;border:1px solid #fecaca;color: var(--danger-ink)' : 'background:#fffbeb;border:1px solid #fde68a;color: var(--warn-ink)') +
+      (it.level === 'error' ? 'background:var(--danger-bg);border:1px solid var(--danger-bg);color: var(--danger-ink)' : 'background:var(--warn-bg);border:1px solid var(--gold-soft);color: var(--warn-ink)') +
       '">' + (it.level === 'error' ? '⛔ ' : '⚠️ ') + esc(it.message) + '</div>';
 
     const body = sum.ok
-      ? '<div style="background:#f0fdf4;border:1px solid #bbf7d0;color: var(--ok-ink);border-radius:10px;padding:12px;font-size:13px;text-align:center">' +
+      ? '<div style="background:var(--success-bg);border:1px solid var(--success);color: var(--ok-ink);border-radius:10px;padding:12px;font-size:13px;text-align:center">' +
         '✅ هیچ ایرادی پیدا نشد.<br><span style="font-size:12px">' + faNum((state.items || []).length, 0) + ' کالا · ' +
         faNum((state.waybills || []).length, 0) + ' حواله · ' + faNum((state.incomings || []).length, 0) + ' رسید ورودی · ' +
         faNum((state.returns || []).length, 0) + ' برگشتی · پشتیبان‌گیری بررسی شد.</span></div>' + runtimeErrors
@@ -6856,8 +6838,8 @@ const APP_VERSION = '6.9.49';
         errors.map(rowHtml).join('') + warns.map(rowHtml).join('') + runtimeErrors;
 
     const ov = document.createElement('div');
-    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100010;display:flex;align-items:flex-end;justify-content:center';
-    ov.innerHTML = '<div style="background:var(--ds-sheet,#fff);border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto;direction:rtl">' +
+    ov.style.cssText='position:fixed;inset:0;background:color-mix(in srgb, var(--black-gloss) 45%, transparent);z-index:100010;display:flex;align-items:flex-end;justify-content:center';
+    ov.innerHTML = '<div style="background:var(--ds-sheet,var(--surface));border-radius:18px 18px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto;direction:rtl">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
         '<b style="font-size:15px;color:var(--brand-ink)">🩺 بررسی سلامت داده</b>' +
         '<button id="hcClose" class="btn btn-outline btn-sm">بستن</button></div>' +

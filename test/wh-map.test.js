@@ -21,10 +21,10 @@ test('برند غالب بر اساس متراژ همان جایگاه انتخ�
 });
 
 test('رنگ برندهای شناخته‌شده ثابت و برند ناشناخته پایدار است', () => {
-  assert.strictEqual(Wh.brandColor('ستاره').side, '#b3261e');
-  assert.strictEqual(Wh.brandColor('حافظ').side, '#0f766e');
+  assert.strictEqual(Wh.brandColor('ستاره').side, 'var(--brand-setareh-dark)');
+  assert.strictEqual(Wh.brandColor('حافظ').side, 'var(--brand-hafez-dark)');
   assert.deepStrictEqual(Wh.brandColor('برند تازه'), Wh.brandColor('برند تازه'));
-  assert.strictEqual(Wh.brandColor('').top, '#e7ded2');
+  assert.strictEqual(Wh.brandColor('').top, 'var(--surface-2)');
 });
 
 test('بلندی پشته با متراژ بیشتر می‌شود و جایگاه خالی تخت است', () => {

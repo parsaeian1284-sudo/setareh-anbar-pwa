@@ -243,10 +243,9 @@ test('کلاینت علت نیامدن صدای اصلی را داخل پنل ن
 });
 
 test('رنگ‌های خوانا: طلایی متن تیره‌تر و placeholder خوانا در تم روشن', () => {
-  const design = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
-  assert.match(design, /--ds-lime:#7A5410/);
-  assert.match(design, /input::placeholder,[\s\S]*?color:#7A5F4D !important; opacity:1 !important;/);
-  assert.match(design, /@media screen \{[\s\S]*--ds-muted:#64483A/);
+  const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
+  assert.match(theme, /--muted:#5A5248/);
+  assert.match(theme, /input::placeholder,[\s\S]*?color:var\(--muted\) !important;[\s\S]*?opacity:1 !important;/);
 });
 
 test('زنجیره چت ستاره: Gemini ← Groq ← OpenAI و بدون کلید Groq رد می‌شود', () => {

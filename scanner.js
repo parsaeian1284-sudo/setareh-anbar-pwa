@@ -39,7 +39,7 @@
   function setStatus_(msg, isErr) {
     if (!statusEl_) return;
     statusEl_.textContent = msg || '';
-    statusEl_.style.color = isErr ? '#f8b4b4' : '#d8cba4';
+    statusEl_.style.color = isErr ? 'var(--danger)' : 'var(--accent-bright)';
   }
 
   function buildOverlay_() {
