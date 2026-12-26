@@ -362,10 +362,14 @@ test('دو دفتر موجودی: جمع موجودی جایگاه‌ها همی
   const { window, errors } = bootApp(seed([item]));
 
   fillRow(window, item, 2);                       // ۲.۸۸ متر
+  // طرح در دو جایگاه موجود است؛ جایگاه ردیف باید مشخص شود (v6.9.49).
+  window.document.querySelector('#wbItems .item-row .wb-item-location').value = 'A1';
   submitWaybill(window, 'WB-CELL', 'آقای تست');
 
   const it = readState(window).items[0];
   assert.strictEqual(it.stockM2, 7.12, 'موجودی کل اشتباه');
+  assert.strictEqual(+it.cellStock.A1.toFixed(4), 2.12, 'فقط از جایگاه انتخابی A1 باید کم شود');
+  assert.strictEqual(it.cellStock.A2, 5, 'جایگاه A2 نباید دست بخورد');
   const cellSum = Object.values(it.cellStock || {}).reduce((a, b) => a + (Number(b) || 0), 0);
   assert.strictEqual(+cellSum.toFixed(4), 7.12,
     'جمع جایگاه‌ها (' + cellSum + ') با موجودی کل (' + it.stockM2 + ') نمی‌خواند');

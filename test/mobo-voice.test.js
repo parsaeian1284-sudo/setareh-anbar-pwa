@@ -38,9 +38,10 @@ test('پنل MOBO دکمه صدا با برچسب روشن دارد و آنلا�
   assert.match(moboJs, /🔇 صدا خاموش/);
   assert.match(moboJs, /kind: 'tts'/);
   assert.match(moboJs, /navigator\.onLine === false\) speakOffline\(clean, seq\);\s*\n\s*else speakServer\(clean, seq\);/);
-  // سلام و همه جواب‌ها خوانده می‌شوند: پیام bot و پاسخ نهایی هر دو speak دارند.
-  assert.match(moboJs, /if \(who !== 'user' && !pending\) speak\(el\.textContent\);/);
-  assert.match(moboJs, /speak\(text\);\s*\n\s*return text;/);
+  // جواب‌ها خوانده می‌شوند، جز پیام‌های ساکت وسط دیکته پیوسته که
+  // میکروفن نباید صدای خود MOBO را بگیرد؛ تأیید پایانی خوانده می‌شود.
+  assert.match(moboJs, /if \(who !== 'user' && !pending && !\(opts && opts\.silent\)\) speak\(el\.textContent\);/);
+  assert.match(moboJs, /if \(!\(opts && opts\.silent\)\) speak\(text\);\s*\n\s*return text;/);
   // بستن پنل و خاموش کردن صدا پخش را قطع می‌کند.
   assert.match(moboJs, /function closePanel\(\) \{\s*\n\s*stopSpeaking\(\);/);
   assert.match(moboJs, /if \(!speakOn\) stopSpeaking\(\);/);
@@ -53,7 +54,7 @@ test('اجازه پخش صدا با لمس کاربر روی عنصر صوتی �
   assert.match(moboJs, /if \(!speakAudio\) speakAudio = new Audio\(\);[\s\S]*audio\.src = url;/);
   assert.doesNotMatch(moboJs, /var audio = new Audio\(url\);/);
   // خطای نهایی پخش بی‌صدا نمی‌ماند و موتور آفلاین پیش‌بارگذاری می‌شود.
-  assert.match(moboJs, /if \(!speakPhoneVoice\(clean, seq, null\)\) speakError\(\);/);
+  assert.match(moboJs, /if \(!speakPhoneVoice\(clean, seq, null\)\) speakError\(seq\);/);
   assert.match(moboJs, /loadOfflineTts\(\)\.catch/);
   assert.match(moboJs, /controller\.abort\(\); \}, 30000\)/);
 });

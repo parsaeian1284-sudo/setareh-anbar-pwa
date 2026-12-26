@@ -322,3 +322,141 @@ body.theme-dark .mobo-msg.bot { background: rgba(255, 255, 255, .08); }
 .mobo-form textarea::placeholder { color: #7a5f4d; opacity: 1; }
 body.theme-dark .mobo-form textarea { background: #2e161c; color: #f7ebdd; }
 body.theme-dark .mobo-form textarea::placeholder { color: #e4cdb4; opacity: 1; }
+
+/* v6.9.48: دیکته قدم‌به‌قدم — پنل به نوار کوچک جمع می‌شود تا فرم کامل
+   جلوی چشم بماند و وضعیت شنیدن و دکمه توقف همیشه دیده شود. */
+.mobo-dictation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(201, 162, 39, .55);
+  border-radius: 16px;
+  background: rgba(255, 247, 230, .92);
+  color: #33201a;
+}
+.mobo-dictation[hidden] { display: none; }
+body.theme-dark .mobo-dictation { background: rgba(255, 255, 255, .1); color: #f5ebe6; }
+.mobo-dictation-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #9a8a7a;
+}
+.mobo-dictation.listening .mobo-dictation-dot {
+  background: #d61c4e;
+  box-shadow: 0 0 0 0 rgba(214, 28, 78, .55);
+  animation: moboDictationPulse 1.2s ease-out infinite;
+}
+@keyframes moboDictationPulse {
+  0% { box-shadow: 0 0 0 0 rgba(214, 28, 78, .55); }
+  100% { box-shadow: 0 0 0 10px rgba(214, 28, 78, 0); }
+}
+.mobo-dictation-text {
+  flex: 1 1 calc(100% - 24px);
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mobo-dictation.finished .mobo-dictation-text {
+  max-height: 34dvh;
+  overflow-y: auto;
+  font-weight: 600;
+}
+.mobo-dictation button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid rgba(143, 29, 44, .4);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #6E0A24;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mobo-dictation button[hidden] { display: none; }
+#moboDictationStop {
+  border-color: #d61c4e;
+  background: linear-gradient(145deg, #d61c4e, #8A0E2E);
+  color: #fff7e6;
+}
+#moboDictationFinish {
+  border-color: #c9a227;
+  background: linear-gradient(145deg, #B3123F, #6E0A24);
+  color: #fff7e6;
+}
+body.manager-authenticated #moboPanel.open.mini {
+  left: 10px;
+  right: 10px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-height: 52dvh;
+  margin: 0;
+  border-radius: 18px;
+}
+#moboPanel.mini .mobo-head,
+#moboPanel.mini .mobo-mode,
+#moboPanel.mini .mobo-mode-note,
+#moboPanel.mini .mobo-messages,
+#moboPanel.mini .mobo-quick,
+#moboPanel.mini .mobo-form,
+#moboPanel.mini .mobo-voice-status { display: none; }
+#moboPanel.mini .mobo-dictation {
+  margin: 0;
+  border: 0;
+  border-radius: 18px;
+  flex-wrap: wrap;
+}
+body.mobo-dictating #moboFab { display: none; }
+body.mobo-dictating .tab-content.active { padding-bottom: 170px; }
+#moboFab.listening {
+  box-shadow: 0 10px 26px rgba(44, 8, 12, .38), 0 0 0 4px rgba(214, 28, 78, .45);
+}
+.mobo-mic.listening {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff7e6;
+}
+/* فیلدی که همین حالا با دیکته پر شد، جلوی چشم برق می‌زند. */
+.mobo-filled-flash {
+  outline: 3px solid #c9a227 !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px rgba(201, 162, 39, .35) !important;
+  transition: box-shadow .25s ease, outline-color .25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobo-dictation.listening .mobo-dictation-dot { animation: none; }
+  .mobo-filled-flash { transition: none; }
+}
+
+/* v6.9.49: پرسش جایگاه آخر دیکته و دکمه‌های انتخاب آن */
+.mobo-location-choices {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mobo-location-choices[hidden] { display: none; }
+.mobo-dictation button.mobo-location-choice {
+  flex: 1 1 42%;
+  min-height: 48px;
+  border-color: #c9a227;
+  background: linear-gradient(145deg, #fff7e6, #f3dfae);
+  color: #5b0a1e;
+  font-size: 15px;
+}
+body.theme-dark .mobo-dictation button.mobo-location-choice {
+  background: linear-gradient(145deg, #3a2a12, #241a08);
+  color: #f5d98b;
+}

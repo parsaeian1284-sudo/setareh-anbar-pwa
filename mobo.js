@@ -47,6 +47,16 @@
       '<button class="mobo-speak" id="moboSpeak" type="button" aria-pressed="true" title="صدای موبو روشن است؛ برای خاموش کردن بزن" aria-label="صدای موبو روشن">🔊 صدا روشن</button>' +
       '<button class="mobo-close" id="moboClose" type="button" aria-label="بستن موبو">×</button>' +
     '</div>' +
+    '<div class="mobo-dictation" id="moboDictation" hidden>' +
+      '<span class="mobo-dictation-dot" aria-hidden="true"></span>' +
+      '<div class="mobo-dictation-text" id="moboDictationText" aria-live="polite"></div>' +
+      '<div class="mobo-location-choices" id="moboLocationChoices" hidden></div>' +
+      '<button type="button" id="moboDictationFinish">✓ تمام شد</button>' +
+      '<button type="button" id="moboDictationStop">⏹ توقف میکروفن</button>' +
+      '<button type="button" id="moboDictationResume" hidden>🎤 ادامه شنیدن</button>' +
+      '<button type="button" id="moboDictationExpand">باز کن</button>' +
+      '<button type="button" id="moboDictationClose" hidden>بستن</button>' +
+    '</div>' +
     '<div class="mobo-mode" role="group" aria-label="حالت پاسخ موبو">' +
       '<button type="button" data-mobo-mode="local">محلی و آفلاین</button>' +
       '<button type="button" data-mobo-mode="ai">هوشمند</button>' +
@@ -59,10 +69,18 @@
       '<button type="button" data-mobo-section="newwaybill">حواله خروجی</button>' +
       '<button type="button" data-mobo-section="loading">بارگیری</button>' +
       '<button type="button" data-mobo-section="daily">گزارش روزانه</button>' +
+      '<button type="button" data-mobo-section="waybills">فهرست حواله‌ها</button>' +
+      '<button type="button" data-mobo-section="more:cash">صندوق</button>' +
+      '<button type="button" data-mobo-section="more:whmap">نقشه انبار</button>' +
+      '<button type="button" data-mobo-section="more:monthly">گزارش ماهانه</button>' +
+      '<button type="button" data-mobo-section="more:returns">برگشتی</button>' +
+      '<button type="button" data-mobo-section="more:book">دفترچه تلفن</button>' +
+      '<button type="button" data-mobo-section="more:shift">ساعت کار</button>' +
+      '<button type="button" data-mobo-section="settings">تنظیمات</button>' +
       '<button type="button" data-mobo-quick="خلاصه امروز">خلاصه امروز</button>' +
       '<button type="button" data-mobo-quick="موجودی کم‌ها">موجودی کم‌ها</button>' +
       '<button type="button" data-mobo-quick="راهنما">راهنما</button>' +
-      '<button type="button" id="moboVoiceQuick">🎤 دستور صوتی</button>' +
+      '<button type="button" id="moboVoiceQuick">🎤 میکروفن پیوسته</button>' +
     '</div>' +
     '<form class="mobo-form" id="moboForm">' +
       '<label class="sr-only" for="moboInput">پیام به موبو</label>' +
@@ -85,6 +103,21 @@
   var speakEl = panel.querySelector('#moboSpeak');
   var recognition = null;
   var listening = false;
+  var voiceWanted = false;
+  var voiceGeneration = 0;
+  var restartTimer = null;
+  var restartDelay = 350;
+  var lastFinalText = '';
+  var lastFinalAt = 0;
+  var voiceQueue = Promise.resolve();
+  var dictationSession = null;
+  var dictationRows = [];
+  var dictationHadData = false;
+  var dictationBarMode = 'idle';
+  var dictationStatus = '';
+  var hintShown = false;
+  var dictationBarEl = panel.querySelector('#moboDictation');
+  var dictationTextEl = panel.querySelector('#moboDictationText');
 
   /* ---------- دکمه MOBO قابل جابه‌جایی ----------
      با انگشت/ماوس کشیده می‌شود تا روی دکمه به‌روزرسانی یا هر دکمه دیگری
@@ -140,7 +173,7 @@
 
   /* پنل متناسب با جای دکمه باز می‌شود و از صفحه بیرون نمی‌زند. */
   function placePanel() {
-    if (!fabPos) return;
+    if (!fabPos || panel.classList.contains('mini')) return;
     var placement = dragCore
       ? dragCore.panelPlacement(fabPos, fabSize(), { width: 430, height: 650 }, viewportSize())
       : null;
@@ -225,20 +258,22 @@
   }
   initFabPos();
 
-  function addMessage(text, who, pending) {
+  function addMessage(text, who, pending, opts) {
     var el = document.createElement('div');
     el.className = 'mobo-msg ' + (who === 'user' ? 'user' : 'bot') + (pending ? ' pending' : '');
     el.textContent = String(text || '');
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    // همه جواب‌های MOBO با صدا خوانده می‌شوند (سلام، بخش‌ها، خطاها)؛ پیام در حال فکر نه.
-    if (who !== 'user' && !pending) speak(el.textContent);
+    // جواب‌های MOBO با صدا خوانده می‌شوند؛ پیام در حال فکر و پیام‌های
+    // ساکتِ وسط دیکته نه، تا میکروفن صدای خود MOBO را نگیرد و پارسا
+    // بدون قطع شدن قسمت‌قسمت بگوید.
+    if (who !== 'user' && !pending && !(opts && opts.silent)) speak(el.textContent);
     return el;
   }
 
   // پاسخ می‌تواند متن ساده یا {text, actions:[{label, run}]} باشد؛ دکمه‌ها برای
   // کارهایی‌اند که مرورگر کلیک کاربر می‌خواهد (اشتراک PDF، چاپ، دیدن فرم).
-  function setBotReply(el, reply) {
+  function setBotReply(el, reply, opts) {
     var text = typeof reply === 'string' ? reply : String((reply && reply.text) || '');
     el.textContent = text;
     el.classList.remove('pending');
@@ -256,7 +291,7 @@
       el.appendChild(box);
     }
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    speak(text);
+    if (!(opts && opts.silent)) speak(text);
     return text;
   }
 
@@ -276,11 +311,14 @@
     if (announce) {
       addMessage(mode === 'ai'
         ? 'حالت هوشمند روشن شد. سؤال آزاد بپرس؛ اگر هنوز روی سرور فعال نشده باشد، با حالت محلی کمکت می‌کنم.'
-        : 'حالت محلی روشن شد. نام یا کد کالا را بگو تا موجودی و جایگاهش را پیدا کنم.', 'bot');
+        : 'حالت محلی روشن شد. نام یا کد کالا را بگو تا موجودی و جایگاهش را پیدا کنم.', 'bot',
+        false, { silent: voiceWanted });
     }
   }
 
-  var GREETING = 'سلام پارسا عزیزم، من اینجام. کدوم قسمت بریم و چکار کنیم؟';
+  // باز کردن MOBO دیگر سلام و سؤال ندارد: همان ضربه میکروفن پیوسته را
+  // باز می‌کند و MOBO ساکت می‌ماند تا پارسا قسمت‌قسمت دیکته کند.
+  var OPEN_HINT = '🎤 میکروفن بازه و ساکتم عزیزم. بگو «حواله خروجی جدید بیار» و قسمت‌قسمت دیکته کن؛ آخرش بگو «تمام شد». اگر طرحی چند جایگاه داشته باشد فقط همان آخر می‌پرسم از کدام کم شود. ثبت نهایی با خودته.';
 
   /* ---------- صدای MOBO ----------
      آنلاین: صدای سروری قشنگ از /api/mobo-chat (kind:'tts') مقدم است، حتی اگر
@@ -299,6 +337,13 @@
   var speakAudioUrl = '';
   var speakUnlocked = false;
   var speakPlaying = false;
+  var speakDone = null;
+  function finishSpeak(seq) {
+    if (seq !== speakSeq) return;
+    var cb = speakDone;
+    speakDone = null;
+    if (cb) { try { cb(); } catch (e) {} }
+  }
   var lastSpeakErrorAt = 0;
   // WAV سکوت بسیار کوتاه برای باز کردن اجازه پخش با لمس کاربر.
   var SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
@@ -313,7 +358,8 @@
     speakEl.setAttribute('aria-label', speakOn ? 'صدای موبو روشن' : 'صدای موبو خاموش');
   }
 
-  function speakError() {
+  function speakError(seq) {
+    if (seq != null) finishSpeak(seq);
     var now = Date.now();
     if (now - lastSpeakErrorAt < 10000) return;
     lastSpeakErrorAt = now;
@@ -337,6 +383,7 @@
 
   function stopSpeaking() {
     speakSeq += 1;
+    speakDone = null;
     speakPlaying = false;
     if (speakAudio) {
       try { speakAudio.pause(); } catch (e) {}
@@ -365,7 +412,7 @@
         if (speakAudioUrl === url) speakAudioUrl = '';
         try { URL.revokeObjectURL(url); } catch (e) {}
       };
-      audio.onended = cleanup;
+      audio.onended = function () { cleanup(); finishSpeak(seq); };
       audio.onerror = function () { cleanup(); fail(); };
       audio.src = url;
       var playPromise = audio.play();
@@ -395,10 +442,12 @@
     var utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'fa-IR';
     utter.voice = fa;
+    utter.onend = function () { finishSpeak(seq); };
     utter.onerror = function (ev) {
       var err = ev && ev.error;
       if (err === 'interrupted' || err === 'canceled' || err === 'cancelled') return;
       if (seq === speakSeq && speakOn && onFail) onFail();
+      else finishSpeak(seq);
     };
     try { if (speechSynthesis.resume) speechSynthesis.resume(); } catch (e) {}
     speechSynthesis.cancel();
@@ -441,6 +490,7 @@
   function offlineSentences(text) { return text.split(/(?<=[.!؟?؛])\s+/).map(function(x){return x.trim()}).filter(Boolean); }
 
   function fetchB64Bytes(url) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('fetch unavailable'));
     return fetch(url).then(function (res) {
       if (!res.ok) throw new Error('offline tts asset ' + res.status);
       return res.text();
@@ -517,7 +567,7 @@
     if (seq !== speakSeq || !speakOn) return;
     var wasmFail = function () {
       if (seq !== speakSeq || !speakOn) return;
-      if (!speakPhoneVoice(clean, seq, null)) speakError();
+      if (!speakPhoneVoice(clean, seq, null)) speakError(seq);
     };
     if (speakPhoneVoice(clean, seq, function () { speakWasm(clean, seq, wasmFail); })) return;
     speakWasm(clean, seq, wasmFail);
@@ -562,17 +612,23 @@
     }
   }
 
-  function speak(text) {
+  function speak(text, onDone) {
     try {
-      if (!speakOn) return;
       var clean = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
-      if (!clean) return;
+      if (!speakOn || !clean) { if (onDone) onDone(); return; }
       // جواب تازه همیشه پخش قبلی (سروری، آفلاین یا گوشی) را قطع می‌کند.
       stopSpeaking();
       var seq = speakSeq;
+      speakDone = onDone || null;
+      // اگر پخش به هر دلیل گیر کرد، ادامه کار (مثلاً باز شدن میکروفن برای
+      // جواب پرسش جایگاه) نباید برای همیشه منتظر بماند.
+      setTimeout(function () { finishSpeak(seq); }, 25000);
       if (typeof navigator !== 'undefined' && navigator.onLine === false) speakOffline(clean, seq);
       else speakServer(clean, seq);
-    } catch (e) { /* صدا اختیاری است؛ خطای آن نباید پنل را خراب کند */ }
+    } catch (e) {
+      if (onDone) onDone();
+      /* صدا اختیاری است؛ خطای آن نباید پنل را خراب کند */
+    }
   }
 
   if (speakEl) {
@@ -581,27 +637,39 @@
       try { localStorage.setItem(SPEAK_KEY, speakOn ? '1' : '0'); } catch (e) {}
       syncSpeakBtn();
       if (!speakOn) stopSpeaking();
-      else { unlockSpeakAudio(); speak('صدای موبو روشن شد عزیزم'); }
+      else { unlockSpeakAudio(); if (!voiceWanted) speak('صدای موبو روشن شد عزیزم'); }
     });
   }
   syncSpeakBtn();
 
   function openPanel() {
     unlockSpeakAudio();
+    stopSpeaking();
     panel.classList.add('open');
-    // موتور آفلاین را در پس‌زمینه آماده کن تا fallback منتظر بارگذاری نماند.
-    setTimeout(function () { loadOfflineTts().catch(function () {}); }, 600);
-    placePanel();
+    // موتور آفلاین را در پس‌زمینه آماده کن تا تأیید پایانی منتظر بارگذاری نماند.
+    setTimeout(function () { try { loadOfflineTts().catch(function () {}); } catch (e) {} }, 600);
     fab.setAttribute('aria-expanded', 'true');
-    addMessage(GREETING, 'bot');
-    // روی موبایل کیبورد را خودکار باز نکن تا دکمه‌های بخش‌ها و میکروفون دیده شوند.
-    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
-      setTimeout(function () { inputEl.focus(); }, 30);
+    if (!hintShown) {
+      hintShown = true;
+      addMessage(OPEN_HINT, 'bot', false, { silent: true });
+    }
+    // ضربه باز کردن = ژست کاربر؛ میکروفن پیوسته همان لحظه شروع می‌شود.
+    startVoiceSession();
+    if (dictationSession && !dictationSession.finished) {
+      setDictationMini(true);
+      updateDictationBar();
+    } else {
+      panel.classList.remove('mini');
+      document.body.classList.remove('mobo-dictating');
+      placePanel();
     }
   }
   function closePanel() {
     stopSpeaking();
+    stopVoiceSession();
     panel.classList.remove('open');
+    panel.classList.remove('mini');
+    document.body.classList.remove('mobo-dictating');
     fab.setAttribute('aria-expanded', 'false');
     fab.focus();
   }
@@ -611,15 +679,35 @@
     incoming: 'حواله ورودی رو باز کردم. از کدوم شرکت یا تأمین‌کننده و چه کالایی وارد شده؟ صوتی هم می‌تونی بگی.',
     newwaybill: 'حواله خروجی رو باز کردم. برای کی و چه کالایی بزنیم؟ صوتی هم می‌تونی بگی.',
     loading: 'بارگیری رو باز کردم. بارگیری کی رو بیارم و چند کارتن بار کنیم؟',
-    daily: 'گزارش روزانه رو باز کردم. گزارش موجودی رو با چه فیلتری می‌خوای؟ مثلاً بالای پنجاه متر، یا فایلش رو بدم؟'
+    daily: 'گزارش روزانه رو باز کردم. گزارش موجودی رو با چه فیلتری می‌خوای؟ مثلاً بالای پنجاه متر، یا فایلش رو بدم؟',
+    waybills: 'فهرست حواله‌ها رو باز کردم. شماره یا اسم مشتری کدوم حواله رو پیدا کنم؟',
+    settings: 'تنظیمات رو باز کردم عزیزم؛ پشتیبان، ابر، نمایش و بررسی سلامت داده اینجاست.',
+    'more:cash': 'صندوق رو باز کردم. موجودی و تراکنش‌ها رو می‌خوای بگم؟ فقط بگو «صندوق چقدره».',
+    'more:whmap': 'نقشه انبار رو باز کردم. جایگاه خالی یا محتوای یک جایگاه رو می‌خوای؟ بگو «جایگاه خالی کجاست».',
+    'more:monthly': 'گزارش ماهانه رو باز کردم. خلاصه این ماه رو هم می‌تونم بگم؛ بگو «گزارش ماهانه».',
+    'more:returns': 'برگشتی مشتری رو باز کردم. فهرست برگشتی‌ها رو بگم؟',
+    'more:book': 'دفترچه تلفن رو باز کردم. شماره کی رو پیدا کنم؟',
+    'more:shift': 'ساعت کار انباردارها رو باز کردم. ساعت‌های امروز رو بگم؟'
   };
 
   function goSection(tab, label) {
+    // دکمه حواله = شروع دیکته: فرم کامل جلو می‌آید، پنل جمع می‌شود و
+    // میکروفن پیوسته می‌ماند؛ MOBO سؤال اضافه نمی‌پرسد.
+    if (tab === 'newwaybill' || tab === 'incoming') {
+      startVoiceSession();
+      handleDictationText(tab === 'newwaybill'
+        ? 'حواله خروجی جدید بیار' : 'حواله ورودی جدید بیار', 'button');
+      return;
+    }
     addMessage(label, 'user');
-    var b = bridge();
-    if (typeof b.switchTab === 'function') b.switchTab(tab);
-    else if (typeof window.switchTab === 'function') window.switchTab(tab);
-    addMessage(SECTION_PROMPTS[tab] || 'حتماً عزیزم، بازش کردم. چکار کنیم؟', 'bot');
+    if (tab.indexOf('more:') === 0) {
+      switchToTab('more');
+      showMoreSection(tab.slice(5));
+    } else {
+      switchToTab(tab);
+    }
+    addMessage(SECTION_PROMPTS[tab] || 'حتماً عزیزم، بازش کردم. چکار کنیم؟', 'bot',
+      false, { silent: voiceWanted });
   }
 
   fab.addEventListener('pointerdown', unlockSpeakAudio);
@@ -649,9 +737,8 @@
     if (!core) return { handled: false, text: 'هسته محلی موبو هنوز آماده نیست؛ چند لحظه بعد دوباره تلاش کن.' };
     var answer = core.answerLocal(appState(), text, today());
     if (answer.actionTab) {
-      var b = bridge();
-      if (typeof b.switchTab === 'function') b.switchTab(answer.actionTab);
-      else if (typeof window.switchTab === 'function') window.switchTab(answer.actionTab);
+      switchToTab(answer.actionTab);
+      if (answer.actionMore) showMoreSection(answer.actionMore);
     }
     return answer;
   }
@@ -683,6 +770,13 @@
     var b = bridge();
     if (typeof b.switchTab === 'function') b.switchTab(tab);
     else if (typeof window.switchTab === 'function') window.switchTab(tab);
+  }
+
+  function showMoreSection(which) {
+    if (!which) return;
+    var b = bridge();
+    if (typeof b.showMore === 'function') b.showMore(which);
+    else if (typeof window.showMore === 'function') window.showMore(which);
   }
 
   function rowHasData(row, selectors) {
@@ -717,7 +811,7 @@
     var hadData = clearEmptyRows('wbItems', ['.wb-item-select', '.wb-item-cartons']);
     parsed.lines.forEach(function (line) {
       if (typeof window.addWaybillItemRow === 'function') {
-        window.addWaybillItemRow(line.item ? line.item.id : '', line.cartons);
+        window.addWaybillItemRow(line.item ? line.item.id : '', line.cartons, line.location || '');
       }
       var rows = document.querySelectorAll('#wbItems .item-row');
       var row = rows[rows.length - 1];
@@ -726,6 +820,8 @@
       var cartons = row.querySelector('.wb-item-cartons');
       if (select && !line.item) select.value = line.query || '';
       if (cartons) cartons.value = line.cartons;
+      var locSelect = row.querySelector('.wb-item-location');
+      if (locSelect && line.location) locSelect.value = line.location;
       [select, cartons].forEach(function (el) {
         if (!el) return;
         el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -770,6 +866,331 @@
       setIn('.in-cartons', line.cartons);
     });
     return hadData;
+  }
+
+  /* ---------- دیکته قدم‌به‌قدم: فرم جلو چشم، پنل جمع، MOBO ساکت ---------- */
+
+  function setDictationMini(mini) {
+    panel.classList.toggle('mini', !!mini);
+    document.body.classList.toggle('mobo-dictating', !!mini);
+    if (mini) {
+      panel.classList.add('open');
+      panel.style.left = '';
+      panel.style.top = '';
+      panel.style.right = '';
+      panel.style.bottom = '';
+      panel.style.width = '';
+      panel.style.maxHeight = '';
+    } else if (panel.classList.contains('open')) {
+      placePanel();
+    }
+  }
+
+  function updateDictationBar() {
+    if (!dictationBarEl) return;
+    var active = dictationBarMode !== 'idle' && dictationSession;
+    dictationBarEl.hidden = !active;
+    if (!active) return;
+    dictationBarEl.classList.toggle('finished', dictationBarMode === 'finished');
+    dictationBarEl.classList.toggle('stopped', dictationBarMode === 'stopped');
+    dictationBarEl.classList.toggle('listening', !!voiceWanted);
+    var finishBtn = panel.querySelector('#moboDictationFinish');
+    var stopBtn = panel.querySelector('#moboDictationStop');
+    var resumeBtn = panel.querySelector('#moboDictationResume');
+    var expandBtn = panel.querySelector('#moboDictationExpand');
+    var closeBtn = panel.querySelector('#moboDictationClose');
+    finishBtn.hidden = dictationBarMode === 'finished' || dictationBarMode === 'location';
+    stopBtn.hidden = !voiceWanted || dictationBarMode === 'finished';
+    resumeBtn.hidden = voiceWanted || dictationBarMode === 'finished';
+    expandBtn.hidden = !panel.classList.contains('mini');
+    closeBtn.hidden = (dictationBarMode === 'dictating' || dictationBarMode === 'location') && voiceWanted;
+    var choicesEl = panel.querySelector('#moboLocationChoices');
+    if (choicesEl && dictationBarMode !== 'location') {
+      choicesEl.hidden = true;
+      choicesEl.innerHTML = '';
+    }
+    if (dictationBarMode !== 'finished' && dictationBarMode !== 'location') {
+      dictationTextEl.textContent = dictationStatus ||
+        (voiceWanted ? '🎤 دارم گوش می‌دم؛ قسمت‌قسمت بگو…' : '⏸ میکروفن متوقف است؛ فرم ثبت نشده.');
+    }
+  }
+
+  // دکمه‌های انتخاب جایگاه؛ جواب صوتی و متنی هم از همان مسیر می‌گذرند.
+  function renderLocationChoices(question) {
+    var box = panel.querySelector('#moboLocationChoices');
+    if (!box) return;
+    box.innerHTML = '';
+    box.hidden = !question;
+    if (!question) return;
+    question.options.forEach(function (option) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mobo-location-choice';
+      btn.setAttribute('data-location-code', option.code);
+      btn.textContent = 'جایگاه ' + option.code +
+        (option.m2 == null ? '' : ' · ' + option.m2 + ' متر');
+      btn.addEventListener('click', function () {
+        handleDictationText('جایگاه ' + option.code, 'button');
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function flashFilled(el) {
+    if (!el) return;
+    el.classList.add('mobo-filled-flash');
+    if (el._moboFlashTimer) clearTimeout(el._moboFlashTimer);
+    el._moboFlashTimer = setTimeout(function () {
+      el.classList.remove('mobo-filled-flash');
+    }, 1400);
+    try {
+      if (el.scrollIntoView) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } catch (e) {}
+  }
+
+  function dictationFormHasData(type) {
+    var ids = type === 'outgoing'
+      ? ['wbNo', 'wbCustomer', 'wbPhone', 'wbCity', 'wbDriverName']
+      : ['inNo', 'inSupplier', 'inDriver', 'inNotes'];
+    var has = ids.some(function (id) {
+      var el = document.getElementById(id);
+      return el && String(el.value || '').trim() !== '';
+    });
+    if (has) return true;
+    var container = document.getElementById(type === 'outgoing' ? 'wbItems' : 'inItems');
+    if (!container) return false;
+    return Array.prototype.slice.call(container.querySelectorAll('.item-row')).some(function (row) {
+      return rowHasData(row, type === 'outgoing'
+        ? ['.wb-item-select', '.wb-item-cartons']
+        : ['.in-item-select', '.in-new-code', '.in-new-name']);
+    });
+  }
+
+  function dictationItemLabel(item) {
+    if (!item) return '';
+    return item.code + ' | ' + item.name + ' | ' + item.size +
+      (item.grade ? ' | ' + String(item.grade).replace(/^درجه\s*/, '') : '');
+  }
+
+  function applyDictationFieldsToDom(session, changedFields) {
+    var f = session.fields;
+    var lastEl = null;
+    function set(id, value, key) {
+      var el = document.getElementById(id);
+      if (!el || value == null) return;
+      if (String(el.value || '') !== String(value)) {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (key && changedFields && key in changedFields) lastEl = el;
+    }
+    if (session.type === 'outgoing') {
+      set('wbNo', f.no, 'no');
+      set('wbCustomer', f.customer, 'customer');
+      set('wbPhone', f.phone, 'phone');
+      set('wbCity', f.city, 'city');
+      set('wbColleague', f.colleague, 'colleague');
+      set('wbDriverName', f.driverName, 'driverName');
+      set('wbDriverPhone', f.driverPhone, 'driverPhone');
+      set('wbReason', f.reason, 'reason');
+      var breakEl = document.getElementById('wbBreak');
+      if (breakEl && (f.breakage || f.reason)) breakEl.checked = true;
+      set('wbDriver', [f.vehicleType, f.driver,
+        f.plate ? 'پلاک ' + f.plate : '',
+        f.notes ? 'توضیح: ' + f.notes : ''].filter(Boolean).join(' — '),
+        changedFields && ('driver' in changedFields || 'plate' in changedFields ||
+          'vehicleType' in changedFields || 'notes' in changedFields) ? 'driver' : null);
+      if (f.date) {
+        set('wbDate', f.date, 'date');
+        if (typeof window.updateWbDateLabel === 'function') window.updateWbDateLabel();
+      }
+      set('wbTime', f.time, 'time');
+    } else {
+      set('inNo', f.no, 'no');
+      set('inSupplier', f.supplier, 'supplier');
+      set('inNotes', f.notes, 'notes');
+      set('inDriver', [f.driverName, f.driverPhone, f.vehicleType, f.driver,
+        f.plate ? 'پلاک ' + f.plate : ''].filter(Boolean).join(' — '),
+        changedFields && ('driverName' in changedFields || 'driverPhone' in changedFields ||
+          'driver' in changedFields || 'plate' in changedFields ||
+          'vehicleType' in changedFields) ? 'driverName' : null);
+      if (f.date) {
+        set('inDate', f.date, 'date');
+        if (typeof window.updateInDateLabel === 'function') window.updateInDateLabel();
+      }
+    }
+    return lastEl;
+  }
+
+  function ensureDictationRow(session, index) {
+    var existing = dictationRows[index];
+    if (existing && existing.isConnected) return existing;
+    var containerId = session.type === 'outgoing' ? 'wbItems' : 'inItems';
+    var container = document.getElementById(containerId);
+    if (!container) return null;
+    var row = null;
+    if (index === 0) {
+      // ردیف خالیِ از قبل موجود برای اولین کالا استفاده می‌شود تا ردیف
+      // خالی اضافه جلوی چشم نماند؛ ردیف پرِ قبلی دست نمی‌خورد.
+      var rows = container.querySelectorAll('.item-row');
+      for (var i = 0; i < rows.length; i++) {
+        var used = dictationRows.indexOf(rows[i]) !== -1;
+        var has = rowHasData(rows[i], session.type === 'outgoing'
+          ? ['.wb-item-select', '.wb-item-cartons']
+          : ['.in-item-select', '.in-new-code', '.in-new-name']);
+        if (!used && !has) { row = rows[i]; break; }
+      }
+    }
+    if (!row) {
+      if (session.type === 'outgoing' && typeof window.addWaybillItemRow === 'function') {
+        window.addWaybillItemRow();
+      } else if (session.type === 'incoming' && typeof window.addIncomingItemRow === 'function') {
+        window.addIncomingItemRow();
+      }
+      var all = container.querySelectorAll('.item-row');
+      row = all[all.length - 1] || null;
+    }
+    if (row) dictationRows[index] = row;
+    return row;
+  }
+
+  function applyDictationLineToDom(session, index) {
+    var line = session.lines[index];
+    var row = ensureDictationRow(session, index);
+    if (!line || !row) return null;
+    function setIn(selector, value) {
+      var el = row.querySelector(selector);
+      if (!el || value == null) return null;
+      if (String(el.value || '') !== String(value)) {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return el;
+    }
+    var focusEl = null;
+    if (session.type === 'outgoing') {
+      focusEl = setIn('.wb-item-select',
+        line.item ? dictationItemLabel(line.item) : (line.query || line.name || line.code || ''));
+      var cartonsEl = setIn('.wb-item-cartons', line.cartons == null ? '' : line.cartons);
+      if (cartonsEl && line.cartons != null) focusEl = cartonsEl;
+      if (typeof window.updateWbTotals === 'function') window.updateWbTotals();
+      var locEl = setIn('.wb-item-location', line.location || '');
+      if (locEl && line.location) focusEl = locEl;
+      if (typeof window.updateWbTotals === 'function') window.updateWbTotals();
+    } else {
+      setIn('.in-item-select', line.item ? line.item.id : '');
+      setIn('.in-new-code', line.code || (line.item ? line.item.code : ''));
+      focusEl = setIn('.in-new-name',
+        line.name || (line.item ? line.item.name : line.query || ''));
+      setIn('.in-new-size', line.size || (line.item ? line.item.size : ''));
+      setIn('.in-grade', line.grade || (line.item ? line.item.grade : ''));
+      var inCartons = setIn('.in-cartons', line.cartons == null ? '' : line.cartons);
+      if (inCartons && line.cartons != null) focusEl = inCartons;
+      setIn('.in-m2c', line.m2PerCarton || (line.item ? line.item.m2PerCarton : ''));
+      setIn('.in-cpp', line.cartonsPerPallet || '');
+      setIn('.in-pallets', line.pallets || '');
+      setIn('.in-weight', line.weight || '');
+      setIn('.in-value', line.valuePerM2 || '');
+      setIn('.in-location', line.location || (line.item ? line.item.location : ''));
+      setIn('.in-description', line.description || '');
+    }
+    return focusEl || row;
+  }
+
+  // یک گفته دیکته را اعمال می‌کند؛ true یعنی گفته مال دیکته بود و
+  // نباید به چت/هوش مصنوعی برود. وسط کار هیچ صدا و سؤالی نیست.
+  function handleDictationText(text, source) {
+    var core = window.MoboCore;
+    if (!core || typeof core.applyDictationUtterance !== 'function') return false;
+    var previous = dictationSession;
+    var result = core.applyDictationUtterance(appState(), dictationSession, text);
+    if (result.action === 'none') return false;
+
+    if (result.action === 'stop') {
+      stopVoiceSession();
+      if (dictationSession && dictationSession.awaitingLocation) {
+        dictationBarMode = 'location';
+        updateDictationBar();
+        return true;
+      }
+      dictationBarMode = dictationSession ? 'stopped' : 'idle';
+      dictationStatus = '⏸ میکروفن متوقف شد؛ فرم ثبت نشده است.';
+      updateDictationBar();
+      return true;
+    }
+
+    dictationSession = result.session;
+    var isNewSession = dictationSession !== previous;
+    if (isNewSession) {
+      dictationRows = [];
+      dictationHadData = dictationFormHasData(dictationSession.type);
+    }
+    // فرم کامل جلوی چشم می‌آید و هر قدم همان‌جا پر می‌شود.
+    switchToTab(dictationSession.type === 'outgoing' ? 'newwaybill' : 'incoming');
+    var lastEl = applyDictationFieldsToDom(dictationSession, result.changedFields);
+    result.changedLines.forEach(function (index) {
+      var el = applyDictationLineToDom(dictationSession, index);
+      if (el) lastEl = el;
+    });
+    if (lastEl) flashFilled(lastEl);
+
+    if (result.action === 'finish' || result.action === 'location_question') {
+      var wasVoice = voiceWanted;
+      stopVoiceSession();
+      var extra = dictationHadData
+        ? ['فرم از قبل داده داشت؛ چیزی پاک نشد و ردیف‌های دیکته به آن اضافه شدند، تکراری‌ها را بررسی کن.']
+        : [];
+      if (result.action === 'location_question') {
+        // پرسش جایگاه فقط آخر کار است: MOBO می‌پرسد، دکمه‌ها دیده می‌شوند و
+        // اگر دیکته صوتی بوده بعد از خواندن سؤال میکروفن برای جواب باز می‌شود.
+        dictationBarMode = 'location';
+        dictationStatus = result.summary;
+        setDictationMini(true);
+        dictationTextEl.textContent = result.summary;
+        renderLocationChoices(result.locationQuestion);
+        updateDictationBar();
+        addMessage(result.summary, 'bot', false, { silent: true });
+        history.push({ role: 'assistant', content: result.summary.slice(0, 1000) });
+        history = history.slice(-12);
+        var reopenForAnswer = function () {
+          if (!wasVoice) return;
+          if (dictationSession && dictationSession.awaitingLocation && !voiceWanted) {
+            startVoiceSession();
+            updateDictationBar();
+          }
+        };
+        speak(result.spokenSummary, reopenForAnswer);
+        setTimeout(reopenForAnswer, 12000);
+        return true;
+      }
+      var summary = core.dictationSummaryText(appState(), dictationSession, extra);
+      var spoken = core.dictationSpokenSummaryText(appState(), dictationSession, extra);
+      dictationBarMode = 'finished';
+      dictationStatus = summary;
+      setDictationMini(true);
+      dictationTextEl.textContent = summary;
+      renderLocationChoices(null);
+      updateDictationBar();
+      addMessage(summary, 'bot', false, { silent: true });
+      history.push({ role: 'assistant', content: summary.slice(0, 1000) });
+      history = history.slice(-12);
+      // فقط تأیید پایانی با صدا خوانده می‌شود؛ ثبت با خود پارسا است.
+      speak(spoken);
+      return true;
+    }
+
+    dictationBarMode = voiceWanted ? 'dictating' : 'stopped';
+    dictationStatus = (voiceWanted ? '🎤 گوش می‌دم · ' : '⏸ ') +
+      (result.status || 'قسمت‌قسمت بگو…');
+    if (source === 'voice' || source === 'button' || voiceWanted) {
+      setDictationMini(true);
+    }
+    updateDictationBar();
+    return true;
   }
 
   // دستور حواله همیشه محلی پردازش می‌شود تا نام مشتری، تلفن و راننده به AI فرستاده نشود.
@@ -934,9 +1355,13 @@
     }
   }
 
-  async function ask(text, forceLocal) {
+  async function ask(text, forceLocal, opts) {
     var clean = String(text || '').trim().slice(0, 1000);
     if (!clean || busy) return;
+    // دیکته حواله اول: فرم جلوی چشم پر می‌شود، MOBO ساکت می‌ماند و
+    // گفته به چت/هوش مصنوعی نمی‌رود. «تمام شد» خلاصه و تأیید می‌دهد.
+    if (handleDictationText(clean, (opts && opts.source) || 'typed')) return;
+    var silent = !!((opts && opts.silent) || voiceWanted);
     busy = true;
     sendEl.disabled = true;
     addMessage(clean, 'user');
@@ -960,7 +1385,7 @@
       } else {
         reply = runLocal(clean).text;
       }
-      var replyText = setBotReply(pending, reply);
+      var replyText = setBotReply(pending, reply, { silent: silent });
       history.push({ role: 'user', content: clean });
       history.push({ role: 'assistant', content: replyText.slice(0, 1000) });
       history = history.slice(-12);
@@ -971,94 +1396,255 @@
       busy = false;
       sendEl.disabled = false;
       messagesEl.scrollTop = messagesEl.scrollHeight;
-      inputEl.focus();
+      if (!panel.classList.contains('mini')) inputEl.focus();
     }
   }
 
-  function setListening(on, statusText) {
-    listening = on;
-    micEl.classList.toggle('listening', on);
-    micEl.setAttribute('aria-pressed', on ? 'true' : 'false');
-    micEl.setAttribute('aria-label', on ? 'در حال شنیدن؛ برای توقف بزن' : 'گفتن دستور با صدا');
-    voiceStatusEl.textContent = statusText || '';
+  /* ---------- شنیدن پیوسته ----------
+     باز کردن MOBO میکروفن را شروع می‌کند و تا توقف دستی، «تمام شد» یا
+     خطای اجازه، شنیدن ادامه دارد: continuous + interim و بازگشایی
+     خودکار در onend/onerror با مکث کوتاهِ رو به افزایش. بعضی مرورگرهای
+     گوشی continuous را نادیده می‌گیرند و بعد از هر مکث می‌بندند؛ همان
+     بازگشایی خودکار گفته بعدی را می‌گیرد تا پارسا هی میکروفن را نزند. */
+
+  function syncVoiceUi(statusText) {
+    micEl.classList.toggle('listening', !!voiceWanted);
+    micEl.textContent = voiceWanted ? '⏹ توقف' : '🎤';
+    micEl.setAttribute('aria-pressed', voiceWanted ? 'true' : 'false');
+    micEl.setAttribute('aria-label', voiceWanted
+      ? 'میکروفن باز است و پیوسته گوش می‌دهد؛ برای توقف بزن'
+      : 'باز کردن میکروفن پیوسته');
+    micEl.title = voiceWanted ? 'توقف میکروفن' : 'میکروفن پیوسته';
+    fab.classList.toggle('listening', !!voiceWanted);
+    if (statusText != null) voiceStatusEl.textContent = statusText;
+    updateDictationBar();
   }
 
   function voiceErrorText(code) {
     if (code === 'not-allowed' || code === 'service-not-allowed') {
-      return 'اجازه میکروفون داده نشده است. در تنظیمات مرورگر برای این سایت میکروفون را مجاز کن، یا دستور را تایپ کن.';
+      return 'اجازه میکروفون داده نشده است. در تنظیمات مرورگر برای این سایت میکروفون را مجاز کن و دوباره روی MOBO بزن، یا قسمت‌قسمت تایپ کن.';
     }
-    if (code === 'audio-capture') return 'میکروفونی پیدا نشد. دستور را تایپ کن یا میکروفون گوشی را بررسی کن.';
-    if (code === 'no-speech') return 'صدایی شنیده نشد. دوباره دکمه میکروفون را بزن و نزدیک‌تر صحبت کن، یا تایپ کن.';
-    if (code === 'network') return 'تشخیص صدا به اینترنت مرورگر نیاز دارد و الان در دسترس نیست. دستور را تایپ کن؛ پر کردن فرم محلی کار می‌کند.';
-    if (code === 'aborted') return '';
-    return 'تشخیص صدا انجام نشد. دوباره تلاش کن یا دستور را تایپ کن.';
+    if (code === 'audio-capture') return 'میکروفونی پیدا نشد. میکروفون گوشی را بررسی کن یا قسمت‌قسمت تایپ کن.';
+    if (code === 'network') return 'تشخیص صدای مرورگر به اینترنت نیاز دارد و الان قطع است؛ خودم دوباره وصل می‌شوم، یا قسمت‌قسمت تایپ کن.';
+    return 'تشخیص صدا انجام نشد؛ خودم دوباره میکروفن را باز می‌کنم.';
   }
 
-  function startVoice() {
-    if (listening && recognition) {
-      try { recognition.stop(); } catch (e) {}
-      return;
+  function scheduleVoiceRestart() {
+    if (!voiceWanted || restartTimer) return;
+    var delay = restartDelay;
+    restartDelay = Math.min(restartDelay * 2, 4000);
+    restartTimer = setTimeout(function () {
+      restartTimer = null;
+      if (voiceWanted && !listening) startRecognition();
+    }, delay);
+  }
+
+  function stopVoiceSession() {
+    voiceWanted = false;
+    voiceGeneration++;
+    if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+    restartDelay = 350;
+    listening = false;
+    if (recognition) {
+      var rec = recognition;
+      recognition = null;
+      try { if (rec.abort) rec.abort(); else rec.stop(); } catch (e) {}
     }
+    syncVoiceUi('');
+  }
+
+  function processVoiceUtterance(text) {
+    if (handleDictationText(text, 'voice')) return Promise.resolve();
+    // بیرون دیکته هم وسط شنیدن پیوسته جواب فقط دیده می‌شود، خوانده
+    // نمی‌شود تا میکروفن صدای خود MOBO را به‌عنوان دستور نگیرد.
+    return ask(text, false, { silent: true, source: 'voice' });
+  }
+
+  function queueVoiceUtterance(text) {
+    var clean = String(text || '').trim();
+    if (!clean) return;
+    var key = clean.replace(/\s+/g, ' ').toLowerCase();
+    var now = Date.now();
+    // بازگشایی میکروفن گاهی آخرین گفته را تکرار می‌کند؛ دوباره پر نشود.
+    if (key === lastFinalText && now - lastFinalAt < 2500) return;
+    lastFinalText = key;
+    lastFinalAt = now;
+    voiceQueue = voiceQueue.then(function () {
+      return processVoiceUtterance(clean);
+    }).catch(function () {});
+  }
+
+  function startRecognition() {
+    if (listening || !voiceWanted) return;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      var unsupported = 'ورودی صوتی در این مرورگر پشتیبانی نمی‌شود. دستور را همین‌جا تایپ کن؛ مثلاً «بارگیری آقای احمدی رو بیار، پنج کارتن بار کن» یا «گزارش روزانه موجودی بالای پنجاه متر».';
-      setListening(false, unsupported);
-      addMessage(unsupported, 'bot');
-      inputEl.focus();
+      voiceWanted = false;
+      var unsupported = 'ورودی صوتی در این مرورگر پشتیبانی نمی‌شود. همان قسمت‌قسمت را تایپ کن: «حواله خروجی جدید بیار»، «شماره حواله ۱۲۳»، «مشتری احمدی»، «ده کارتن آفتاب»، «تمام شد».';
+      syncVoiceUi(unsupported);
+      addMessage(unsupported, 'bot', false, { silent: true });
+      if (dictationSession && !dictationSession.finished) {
+        dictationBarMode = 'stopped';
+        dictationStatus = '⏸ ' + unsupported;
+        updateDictationBar();
+      }
       return;
     }
-    recognition = new SR();
-    recognition.lang = 'fa-IR';
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-    recognition.continuous = false;
-    var finalText = '';
-    recognition.onstart = function () {
-      setListening(true, '🎤 دارم گوش می‌دهم… دستورت را بگو؛ حواله، بارگیری یا گزارش.');
+    var generation = ++voiceGeneration;
+    var rec = new SR();
+    recognition = rec;
+    rec.lang = 'fa-IR';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onstart = function () {
+      if (generation !== voiceGeneration) return;
+      listening = true;
+      syncVoiceUi('🎤 دارم گوش می‌دم؛ قسمت‌قسمت بگو، لازم نیست دوباره میکروفن را بزنی.');
+      if (dictationSession && !dictationSession.finished && dictationBarMode === 'dictating') {
+        dictationStatus = '🎤 گوش می‌دم · ' +
+          (dictationStatus.replace(/^🎤 گوش می‌دم · /, '').replace(/^⏸ /, '') ||
+            'قسمت‌قسمت بگو…');
+        updateDictationBar();
+      }
     };
-    recognition.onresult = function (event) {
+    rec.onresult = function (event) {
+      if (generation !== voiceGeneration) return;
+      restartDelay = 350;
       var interim = '';
       for (var i = event.resultIndex; i < event.results.length; i++) {
         var transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalText += transcript;
+        if (event.results[i].isFinal) {
+          if (inputEl.dataset.voiceInterim) {
+            inputEl.value = '';
+            delete inputEl.dataset.voiceInterim;
+          }
+          queueVoiceUtterance(transcript);
+        }
         else interim += transcript;
       }
-      inputEl.value = (finalText + interim).trim();
-      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-      if (interim) voiceStatusEl.textContent = '🎤 ' + interim.trim();
-    };
-    recognition.onerror = function (event) {
-      var message = voiceErrorText(event && event.error);
-      setListening(false, message);
-      if (message) addMessage(message, 'bot');
-    };
-    recognition.onend = function () {
-      var wasListening = listening;
-      setListening(false, '');
-      recognition = null;
-      var text = (finalText || inputEl.value || '').trim();
-      if (wasListening && text) {
-        inputEl.value = '';
-        inputEl.style.height = '';
-        ask(text, false);
-      } else if (wasListening) {
-        inputEl.focus();
+      interim = interim.trim();
+      if (interim) {
+        voiceStatusEl.textContent = '🎤 «' + interim + '»';
+        if (panel.classList.contains('mini') && dictationBarMode === 'dictating') {
+          dictationTextEl.textContent = '🎤 «' + interim + '»';
+        } else if (!panel.classList.contains('mini')) {
+          inputEl.value = interim;
+          inputEl.dataset.voiceInterim = '1';
+          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       }
     };
+    rec.onerror = function (event) {
+      if (generation !== voiceGeneration) return;
+      var code = event && event.error;
+      listening = false;
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        // اجازه/میکروفون: بازگشایی خودکار نداریم تا حلقه خطا ساخته نشود.
+        voiceWanted = false;
+        var message = voiceErrorText(code);
+        syncVoiceUi(message);
+        addMessage(message, 'bot', false, { silent: true });
+        if (dictationSession && !dictationSession.finished) {
+          dictationBarMode = 'stopped';
+          dictationStatus = '⏸ ' + message;
+          updateDictationBar();
+        }
+        return;
+      }
+      // no-speech/network/aborted و بقیه: ساکت و خودکار دوباره باز می‌شود.
+      if (code === 'network') syncVoiceUi(voiceErrorText(code));
+      scheduleVoiceRestart();
+    };
+    rec.onend = function () {
+      if (generation !== voiceGeneration) return;
+      listening = false;
+      if (recognition === rec) recognition = null;
+      if (voiceWanted) scheduleVoiceRestart();
+      // پیام خطای اجازه نباید با onend بعدی پاک شود.
+    };
     try {
-      setListening(true, '🎤 دارم گوش می‌دهم… دستورت را بگو؛ حواله، بارگیری یا گزارش.');
-      recognition.start();
+      rec.start();
     } catch (e) {
-      setListening(false, 'شروع میکروفون انجام نشد. دستور را تایپ کن.');
-      recognition = null;
+      listening = false;
+      if (recognition === rec) recognition = null;
+      if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+        voiceWanted = false;
+        var denied = voiceErrorText('not-allowed');
+        syncVoiceUi(denied);
+        addMessage(denied, 'bot', false, { silent: true });
+      } else {
+        scheduleVoiceRestart();
+      }
+    }
+  }
+
+  function startVoiceSession() {
+    if (voiceWanted) {
+      if (!listening) startRecognition();
+      return;
+    }
+    voiceWanted = true;
+    restartDelay = 350;
+    stopSpeaking();
+    syncVoiceUi('🎤 دارم گوش می‌دم؛ قسمت‌قسمت بگو، لازم نیست دوباره میکروفن را بزنی.');
+    startRecognition();
+  }
+
+  // سازگاری با دکمه میکروفن: ضربه = توقف واضح یا شروع دوباره.
+  function startVoice() {
+    if (voiceWanted) {
+      stopVoiceSession();
+      if (dictationSession && !dictationSession.finished) {
+        dictationBarMode = 'stopped';
+        dictationStatus = '⏸ میکروفن متوقف شد؛ فرم ثبت نشده است.';
+        updateDictationBar();
+      } else {
+        syncVoiceUi('⏸ میکروفن متوقف شد.');
+      }
+      return;
+    }
+    startVoiceSession();
+    if (dictationSession && !dictationSession.finished) {
+      dictationBarMode = 'dictating';
+      setDictationMini(true);
+      updateDictationBar();
     }
   }
 
   micEl.addEventListener('click', startVoice);
   panel.querySelector('#moboVoiceQuick').addEventListener('click', function () {
-    addMessage('دکمه میکروفون را بزن و مثلاً بگو: «حواله خروجی برای آقای احمدی شهر یزد ده کارتن آفتاب»، «بارگیری آقای احمدی رو بیار، پنج کارتن بار کن، راننده محمدی» یا «گزارش روزانه موجودی بالای پنجاه متر رو فایل بده». فرم و گزارش را آماده می‌کنم، ولی ثبت نهایی با خودت است.', 'bot');
-    startVoice();
+    if (!voiceWanted) startVoiceSession();
+    syncVoiceUi('🎤 میکروفن پیوسته بازه و ساکتم؛ بگو «حواله خروجی جدید بیار» و قسمت‌قسمت ادامه بده، آخرش «تمام شد».');
   });
+  panel.querySelector('#moboDictationStop').addEventListener('click', function () {
+    stopVoiceSession();
+    dictationBarMode = 'stopped';
+    dictationStatus = '⏸ میکروفن متوقف شد؛ فرم ثبت نشده است.';
+    updateDictationBar();
+  });
+  panel.querySelector('#moboDictationResume').addEventListener('click', function () {
+    startVoiceSession();
+    dictationBarMode = 'dictating';
+    dictationStatus = '🎤 گوش می‌دم · قسمت‌قسمت بگو…';
+    setDictationMini(true);
+    updateDictationBar();
+  });
+  panel.querySelector('#moboDictationFinish').addEventListener('click', function () {
+    handleDictationText('تمام شد', 'button');
+  });
+  panel.querySelector('#moboDictationExpand').addEventListener('click', function () {
+    setDictationMini(false);
+    updateDictationBar();
+  });
+  panel.querySelector('#moboDictationClose').addEventListener('click', function () {
+    stopVoiceSession();
+    dictationBarMode = 'idle';
+    closePanel();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && voiceWanted && !listening) scheduleVoiceRestart();
+  });
+
 
   panel.querySelector('#moboForm').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1079,5 +1665,12 @@
   });
 
   setMode(mode, false);
-  window.MoboAssistant = { open: openPanel, close: closePanel, ask: ask, startVoice: startVoice, speak: speak, stopSpeaking: stopSpeaking };
+  window.MoboAssistant = {
+    open: openPanel, close: closePanel, ask: ask,
+    startVoice: startVoice, stopVoice: stopVoiceSession,
+    dictate: function (text) { return handleDictationText(text, 'button'); },
+    getDictation: function () { return dictationSession; },
+    isListening: function () { return voiceWanted; },
+    speak: speak, stopSpeaking: stopSpeaking
+  };
 })();
