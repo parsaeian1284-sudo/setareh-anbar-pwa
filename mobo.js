@@ -473,7 +473,7 @@
       var mod = parts[0];
       var wasmUrl = URL.createObjectURL(new Blob([parts[1]], { type: 'application/wasm' }));
       return mod.createEspeak({ dataUrl: dataUrl, languages: ['fa'], wasmUrl: wasmUrl, fetch: dataFetch }).then(function (espeak) {
-        return espeak.loadVoice('fa+f1').then(function () {
+        return espeak.loadVoice('fa').then(function () {
           offlineTts = { espeak: espeak, encodeWav: mod.encodeWav };
           return offlineTts;
         });
@@ -492,7 +492,7 @@
       var chunks = offlineSentences(offlineTtsText(clean));
       var pieces = []; var sampleRate = 22050; var peak = 0;
       chunks.forEach(function (chunk, idx) {
-        var r = tts.espeak.synthesize(chunk, { voice: 'fa+f1', rate: 145, pitch: 52 });
+        var r = tts.espeak.synthesize(chunk, { voice: 'fa', rate: 130, pitch: 50 });
         if (!r || !r.samples || !r.samples.length) return;
         sampleRate = r.sampleRate || sampleRate;
         for (var i=0;i<r.samples.length;i++) peak=Math.max(peak,Math.abs(r.samples[i]));
@@ -524,14 +524,19 @@
   }
 
   async function speakServer(clean, seq) {
-    var fallback = function () { if (voiceStatusEl && navigator.onLine !== false) voiceStatusEl.textContent = 'صدای اصلی سرور الان نیامد؛ با صدای آفلاین می‌خوانم.'; speakOffline(clean, seq); };
+    var fallback = function (reason) {
+      if (voiceStatusEl && navigator.onLine !== false) {
+        voiceStatusEl.textContent = 'صدای اصلی سرور الان نیامد؛ با صدای آفلاین می‌خوانم.' + (reason ? ' (' + reason + ')' : '');
+      }
+      speakOffline(clean, seq);
+    };
     try {
       if (typeof fetch !== 'function' || typeof Audio === 'undefined') { fallback(); return; }
       var token = await accessToken();
       if (seq !== speakSeq || !speakOn) return;
-      if (!token) { fallback(); return; }
+      if (!token) { fallback('برای صدای اصلی با حساب مدیر وارد شو'); return; }
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
       var res;
       try {
         res = await fetch('/api/mobo-chat', {
@@ -542,11 +547,16 @@
         });
       } finally { if (timer) clearTimeout(timer); }
       if (seq !== speakSeq || !speakOn) return;
-      if (!res.ok) { fallback(); return; }
+      if (!res.ok) {
+        var diag = '';
+        try { var err = await res.json(); diag = [err.code, err.provider_code, err.provider_status].filter(Boolean).join(' '); } catch (e) {}
+        if (seq === speakSeq && speakOn) fallback(diag);
+        return;
+      }
       var blob = await res.blob();
       if (seq !== speakSeq || !speakOn) return;
       if (!blob || !blob.size) { fallback(); return; }
-      playSpeakBlob(blob, seq, fallback);
+      playSpeakBlob(blob, seq, function () { fallback('پخش صدای سرور نشد'); });
     } catch (e) {
       if (seq === speakSeq && speakOn) fallback();
     }

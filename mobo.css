@@ -314,3 +314,11 @@ body.theme-dark .mobo-msg.bot { background: rgba(255, 255, 255, .08); }
 @media (prefers-reduced-motion: reduce) {
   .mobo-mic.listening { animation: none; }
 }
+
+/* v6.9.41: خوانایی پنل MOBO */
+.mobo-voice-status { opacity: 1; font-weight: 700; }
+.mobo-mode-note { opacity: .92; }
+.mobo-title span { opacity: .95; }
+.mobo-form textarea::placeholder { color: #7a5f4d; opacity: 1; }
+body.theme-dark .mobo-form textarea { background: #2e161c; color: #f7ebdd; }
+body.theme-dark .mobo-form textarea::placeholder { color: #e4cdb4; opacity: 1; }

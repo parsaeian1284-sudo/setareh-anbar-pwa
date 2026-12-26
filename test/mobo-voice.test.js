@@ -55,7 +55,7 @@ test('اجازه پخش صدا با لمس کاربر روی عنصر صوتی �
   // خطای نهایی پخش بی‌صدا نمی‌ماند و موتور آفلاین پیش‌بارگذاری می‌شود.
   assert.match(moboJs, /if \(!speakPhoneVoice\(clean, seq, null\)\) speakError\(\);/);
   assert.match(moboJs, /loadOfflineTts\(\)\.catch/);
-  assert.match(moboJs, /controller\.abort\(\); \}, 12000\)/);
+  assert.match(moboJs, /controller\.abort\(\); \}, 30000\)/);
 });
 
 test('فایل‌های صدای آفلاین فارسی روی دیسک‌اند و سرویس‌ورکر پیش‌کششان می‌کند', () => {
@@ -73,7 +73,7 @@ test('فایل‌های صدای آفلاین فارسی روی دیسک‌ان�
   assert.match(moboJs, /espeak-ng\.wasm\.b64\.txt/);
   assert.ok(fs.existsSync(path.join(ROOT, 'vendor/spellophone/LICENSE')));
   assert.match(moboJs, /vendor\/spellophone\/dist\/browser\.js/);
-  assert.match(moboJs, /fa\+f1/);
+  assert.match(moboJs, /voice: 'fa', rate: 130, pitch: 50/);
 });
 
 // ---- endpoint: احراز مدیر، سقف متن و برگشت صوت ----
@@ -88,7 +88,7 @@ function mockRes() {
 }
 
 async function withTtsEnv(fetchImpl, fn) {
-  const keys = ['MOBO_AI_API_KEY', 'MOBO_AI_MODEL', 'MOBO_AI_BASE_URL', 'MOBO_SUPABASE_URL', 'MOBO_SUPABASE_ANON_KEY', 'MOBO_TTS_MODEL', 'MOBO_TTS_VOICE'];
+  const keys = ['MOBO_AI_API_KEY', 'MOBO_AI_MODEL', 'MOBO_AI_BASE_URL', 'MOBO_SUPABASE_URL', 'MOBO_SUPABASE_ANON_KEY', 'MOBO_TTS_MODEL', 'MOBO_TTS_VOICE', 'GEMINI_API_KEY', 'GEMINI_TTS_MODEL', 'GEMINI_TTS_VOICE'];
   const saved = {};
   for (const k of keys) saved[k] = process.env[k];
   process.env.MOBO_AI_API_KEY = 'test-key';
@@ -98,6 +98,9 @@ async function withTtsEnv(fetchImpl, fn) {
   process.env.MOBO_SUPABASE_ANON_KEY = 'anon';
   delete process.env.MOBO_TTS_MODEL;
   delete process.env.MOBO_TTS_VOICE;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_TTS_MODEL;
+  delete process.env.GEMINI_TTS_VOICE;
   const realFetch = global.fetch;
   global.fetch = fetchImpl;
   moboChat._test.buckets.clear();
@@ -178,5 +181,66 @@ test('endpoint صدا خطای ارائه‌دهنده را تمیز گزارش 
     }, res);
     assert.strictEqual(res.statusCode, 502);
     assert.match(String(res.body), /tts_unavailable/);
+    assert.match(String(res.body), /provider_status/);
   });
+});
+
+test('endpoint صدا مثل امین اول Gemini فارسی را می‌زند و wav برمی‌گرداند', async () => {
+  let geminiUrl = '';
+  let geminiBody = null;
+  await withTtsEnv(authFetch(async (url, options) => {
+    geminiUrl = url;
+    geminiBody = JSON.parse(options.body);
+    const pcm = Buffer.from([0, 0, 16, 0, 32, 0, 48, 0]);
+    return {
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { data: pcm.toString('base64'), mimeType: 'audio/L16;rate=24000' } }] } }] })
+    };
+  }), async () => {
+    process.env.GEMINI_API_KEY = 'gemini-test-key';
+    const res = mockRes();
+    await moboChat({
+      method: 'POST', headers: { authorization: 'Bearer <redacted>' },
+      body: { kind: 'tts', text: 'سلام پارسا عزیزم' }
+    }, res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(res.headers['Content-Type'], 'audio/wav');
+    assert.strictEqual(res.body.subarray(0, 4).toString('ascii'), 'RIFF');
+    assert.match(geminiUrl, /generativelanguage\.googleapis\.com.*gemini-3\.8-flash-lite-tts:generateContent/);
+    assert.strictEqual(geminiBody.generationConfig.speechConfig.languageCode, 'fa-IR');
+    assert.strictEqual(geminiBody.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, 'Kore');
+  });
+});
+
+test('endpoint صدا اگر مدل اصلی OpenAI خطا داد tts-1 را امتحان می‌کند', async () => {
+  const models = [];
+  await withTtsEnv(authFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    models.push(body.model);
+    if (body.model === 'gpt-4o-mini-tts') {
+      return { ok: false, status: 404, json: async () => ({ error: { code: 'model_not_found' } }) };
+    }
+    return { ok: true, arrayBuffer: async () => new Uint8Array([9, 9]).buffer };
+  }), async () => {
+    const res = mockRes();
+    await moboChat({
+      method: 'POST', headers: { authorization: 'Bearer <redacted>' },
+      body: { kind: 'tts', text: 'سلام' }
+    }, res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(models, ['gpt-4o-mini-tts', 'tts-1']);
+  });
+});
+
+test('کلاینت علت نیامدن صدای اصلی را داخل پنل نشان می‌دهد', () => {
+  assert.match(moboJs, /برای صدای اصلی با حساب مدیر وارد شو/);
+  assert.match(moboJs, /provider_code/);
+  assert.match(moboJs, /صدای اصلی سرور الان نیامد/);
+});
+
+test('رنگ‌های خوانا: طلایی متن تیره‌تر و placeholder خوانا در تم روشن', () => {
+  const design = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
+  assert.match(design, /--ds-lime:#7A5410/);
+  assert.match(design, /input::placeholder,[\s\S]*?color:#7A5F4D !important; opacity:1 !important;/);
+  assert.match(design, /@media screen \{[\s\S]*--ds-muted:#64483A/);
 });

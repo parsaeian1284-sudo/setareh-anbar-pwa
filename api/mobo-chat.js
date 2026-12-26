@@ -47,7 +47,12 @@ function config(env) {
     supabaseUrl: cleanText(source.MOBO_SUPABASE_URL, 300).replace(/\/+$/, ''),
     supabaseAnonKey: cleanText(source.MOBO_SUPABASE_ANON_KEY, 1000),
     ttsModel: cleanText(source.MOBO_TTS_MODEL || 'gpt-4o-mini-tts', 120),
-    ttsVoice: cleanText(source.MOBO_TTS_VOICE || 'coral', 60)
+    ttsVoice: cleanText(source.MOBO_TTS_VOICE || 'coral', 60),
+    // مسیر موفق امین: Gemini TTS فارسی. اگر کلیدش در پروژه ستاره باشد
+    // صدای اصلی از همان مسیر می‌آید؛ وگرنه OpenAI پشتیبان است.
+    geminiKey: cleanText(source.GEMINI_API_KEY, 500),
+    geminiTtsModel: cleanText(source.GEMINI_TTS_MODEL, 200),
+    geminiTtsVoice: cleanText(source.GEMINI_TTS_VOICE || 'Kore', 60)
   };
 }
 
@@ -56,7 +61,142 @@ function isConfigured(cfg) {
 }
 
 function isTtsConfigured(cfg) {
-  return Boolean(cfg.aiKey && cfg.ttsModel && cfg.supabaseUrl && cfg.supabaseAnonKey);
+  return Boolean((cfg.geminiKey || (cfg.aiKey && cfg.ttsModel)) && cfg.supabaseUrl && cfg.supabaseAnonKey);
+}
+
+const DEFAULT_GEMINI_TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+
+function logTts(fields) {
+  // فقط وضعیت و کد خطا؛ نه متن، نه کلید، نه توکن.
+  try { console.log(JSON.stringify(Object.assign({ event: 'mobo_tts' }, fields))); } catch (_) {}
+}
+
+function pcmToWav(pcm, sampleRate) {
+  const rate = Number(sampleRate) > 0 ? Math.round(Number(sampleRate)) : 24000;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0, 'ascii');
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8, 'ascii');
+  header.write('fmt ', 12, 'ascii');
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36, 'ascii');
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+async function callGeminiTts(cfg, text) {
+  const models = cfg.geminiTtsModel
+    ? cfg.geminiTtsModel.split(',').map((m) => m.trim()).filter(Boolean)
+    : DEFAULT_GEMINI_TTS_MODELS;
+  let last = { status: 502, code: 'gemini_tts_unavailable' };
+  for (const model of models) {
+    try {
+      const r = await fetchWithTimeout(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.geminiTtsVoice || 'Kore' } },
+                languageCode: 'fa-IR'
+              }
+            }
+          })
+        }, 18000);
+      if (!r.ok) {
+        last = { status: r.status, code: 'gemini_tts_http_' + r.status };
+        logTts({ provider: 'gemini', model, status: r.status });
+        if (r.status === 404 || r.status === 429 || r.status >= 500) continue;
+        break;
+      }
+      const data = await r.json().catch(() => null);
+      const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        Array.isArray(data.candidates[0].content.parts) ? data.candidates[0].content.parts : [];
+      const audioPart = parts.find((p) => p && (p.inlineData || p.inline_data));
+      const inline = audioPart ? (audioPart.inlineData || audioPart.inline_data) : null;
+      const b64 = inline ? String(inline.data || '').replace(/\s+/g, '') : '';
+      const mime = inline ? String(inline.mimeType || inline.mime_type || '').trim() : '';
+      if (!b64 || b64.length > 3 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(b64)) {
+        last = { status: 502, code: 'gemini_tts_bad_audio' };
+        continue;
+      }
+      const raw = Buffer.from(b64, 'base64');
+      if (!raw.length || raw.length > MAX_TTS_AUDIO_BYTES) {
+        last = { status: 502, code: 'gemini_tts_bad_audio' };
+        continue;
+      }
+      const lower = mime.toLowerCase();
+      if (lower.startsWith('audio/wav') || lower.startsWith('audio/x-wav') ||
+          raw.subarray(0, 4).toString('ascii') === 'RIFF') {
+        logTts({ provider: 'gemini', model, status: 200 });
+        return { ok: true, buffer: raw, contentType: 'audio/wav' };
+      }
+      if (lower.includes('l16') || lower.includes('pcm')) {
+        const m = lower.match(/rate\s*=\s*(\d+)/);
+        logTts({ provider: 'gemini', model, status: 200 });
+        return { ok: true, buffer: pcmToWav(raw, m ? Number(m[1]) : 24000), contentType: 'audio/wav' };
+      }
+      if (lower.startsWith('audio/')) {
+        logTts({ provider: 'gemini', model, status: 200 });
+        return { ok: true, buffer: raw, contentType: mime };
+      }
+      last = { status: 502, code: 'gemini_tts_bad_audio' };
+    } catch (e) {
+      last = { status: 504, code: (e && e.name === 'AbortError') ? 'gemini_tts_timeout' : 'gemini_tts_network' };
+      logTts({ provider: 'gemini', model, status: last.status, code: last.code });
+    }
+  }
+  return { ok: false, status: last.status, code: last.code };
+}
+
+async function callOpenAiTts(cfg, text) {
+  // زنجیره پشتیبان: مدل تنظیم‌شده، بعد مدل قدیمی tts-1 که روی کلیدهای
+  // بیشتری فعال است. خطای مدل/صدا (400/403/404) نباید صدا را بکشد.
+  const attempts = [{ model: cfg.ttsModel, voice: cfg.ttsVoice }];
+  if (cfg.ttsModel !== 'tts-1') attempts.push({ model: 'tts-1', voice: 'coral' });
+  let last = { status: 502, code: 'tts_unavailable' };
+  for (const attempt of attempts) {
+    try {
+      const r = await fetchWithTimeout(cfg.aiBaseUrl + '/audio/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.aiKey },
+        body: JSON.stringify(ttsBody({ ttsModel: attempt.model, ttsVoice: attempt.voice }, text))
+      }, 20000);
+      if (!r.ok) {
+        let providerCode = '';
+        try {
+          const data = await r.json();
+          providerCode = cleanText(data && data.error && (data.error.code || data.error.type), 60)
+            .replace(/[^A-Za-z0-9_.-]/g, '');
+        } catch (_) {}
+        last = { status: r.status, code: providerCode || ('openai_tts_http_' + r.status) };
+        logTts({ provider: 'openai', model: attempt.model, status: r.status, code: last.code });
+        if (r.status === 400 || r.status === 403 || r.status === 404 || r.status === 429 || r.status >= 500) continue;
+        break;
+      }
+      const audio = Buffer.from(await r.arrayBuffer());
+      if (!audio.length || audio.length > MAX_TTS_AUDIO_BYTES) {
+        last = { status: 502, code: 'openai_tts_bad_audio' };
+        continue;
+      }
+      logTts({ provider: 'openai', model: attempt.model, status: 200 });
+      return { ok: true, buffer: audio, contentType: 'audio/mpeg' };
+    } catch (e) {
+      last = { status: 504, code: (e && e.name === 'AbortError') ? 'openai_tts_timeout' : 'openai_tts_network' };
+      logTts({ provider: 'openai', model: attempt.model, status: last.status, code: last.code });
+    }
+  }
+  return { ok: false, status: last.status, code: last.code };
 }
 
 function validHttpsUrl(value) {
@@ -184,7 +324,7 @@ async function handler(req, res) {
   }
 
   const cfg = config();
-  if (!isTtsConfigured(cfg) || !validHttpsUrl(cfg.aiBaseUrl) || !validHttpsUrl(cfg.supabaseUrl)) {
+  if (!isTtsConfigured(cfg) || !validHttpsUrl(cfg.supabaseUrl)) {
     return send(res, 503, {
       ok: false,
       code: 'ai_not_configured',
@@ -237,33 +377,34 @@ async function handler(req, res) {
     return send(res, 429, { ok: false, code: 'rate_limited', message: 'تعداد درخواست‌ها در این ساعت زیاد شده؛ کمی بعد دوباره تلاش کن.' });
   }
 
-  // ---- صدای فارسی سروری MOBO: آنلاین صدای قشنگ مقدم است؛ کلید فقط در env سرور ----
+  // ---- صدای فارسی سروری MOBO: مثل امین، Gemini مقدم است؛ OpenAI پشتیبان ----
   if (kind === 'tts') {
-    let ttsResponse;
-    try {
-      ttsResponse = await fetchWithTimeout(cfg.aiBaseUrl + '/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + cfg.aiKey
-        },
-        body: JSON.stringify(ttsBody(cfg, ttsText))
-      }, 25000);
-    } catch (_) {
-      return send(res, 502, { ok: false, code: 'tts_unavailable', message: 'صدای موبو الان ساخته نشد.' });
+    let result = null;
+    let lastError = null;
+    if (cfg.geminiKey) {
+      result = await callGeminiTts(cfg, ttsText);
+      if (!result.ok) lastError = result;
     }
-    if (!ttsResponse.ok) {
-      return send(res, 502, { ok: false, code: 'tts_unavailable', message: 'صدای موبو الان ساخته نشد.' });
+    if ((!result || !result.ok) && cfg.aiKey && validHttpsUrl(cfg.aiBaseUrl)) {
+      result = await callOpenAiTts(cfg, ttsText);
+      if (!result.ok) lastError = result;
     }
-    const audio = Buffer.from(await ttsResponse.arrayBuffer());
-    if (!audio.length || audio.length > MAX_TTS_AUDIO_BYTES) {
-      return send(res, 502, { ok: false, code: 'tts_unavailable', message: 'صدای موبو الان ساخته نشد.' });
+    if (!result || !result.ok) {
+      const diag = lastError || { status: 503, code: 'tts_not_configured' };
+      logTts({ provider: 'none', status: diag.status, code: diag.code });
+      return send(res, 502, {
+        ok: false,
+        code: 'tts_unavailable',
+        provider_status: diag.status,
+        provider_code: diag.code,
+        message: 'صدای موبو الان ساخته نشد.'
+      });
     }
     res.statusCode = 200;
-    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Type', result.contentType);
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Content-Length', String(audio.length));
-    return res.end(audio);
+    res.setHeader('Content-Length', String(result.buffer.length));
+    return res.end(result.buffer);
   }
 
   const context = sanitizeContext(body.context);
