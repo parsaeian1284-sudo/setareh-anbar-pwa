@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.45';
+const APP_VERSION = '6.9.46';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
@@ -138,7 +138,7 @@ const APP_VERSION = '6.9.45';
               state.settings.digitsDefaultV591 = true;
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             }
-    if (state.settings.sizeRowTx === '#8f1d2c') state.settings.sizeRowTx = '#8a1a1a';
+    if (state.settings.sizeRowTx === '#8A0E2E') state.settings.sizeRowTx = '#8a1a1a';
             if (!Array.isArray(state.incomings)) state.incomings = [];
             if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
             reconcileZeroStockArchive_(true);
@@ -2303,8 +2303,8 @@ const APP_VERSION = '6.9.45';
       saveState(); applyThemeParts(); loadThemePartsToForm();
       toast('رنگ‌ها به حالت پیش‌فرض برگشت');
     }
-    const TP_DEFS_LIGHT = { secHeadBg:'#8a1a1a', secHeadTx:'#fff7e6', cardBg:'#fffdf8', cardTx:'#33201a', navBg:'#fffbf2', navTx:'#64101e', navOn:'#8a1a1a', barBg:'#fffdf8', barTx:'#64101e', barOn:'#8a1a1a', loadBg:'#8a1a1a', loadTx:'#fff7e6', footTx:'#7a5f4d', footBg:'#f6ebd8', footSz:'12' };
-    const TP_DEFS_DARK = { secHeadBg:'#7a1626', secHeadTx:'#fff3dc', cardBg:'#3a1b22', cardTx:'#f7ebdd', navBg:'#33171e', navTx:'#f7ebdd', navOn:'#e3c88f', barBg:'#33171e', barTx:'#f7ebdd', barOn:'#e3c88f', loadBg:'#8a1a1a', loadTx:'#fff7e6', footTx:'#d8bfa6', footBg:'#241014', footSz:'12' };
+    const TP_DEFS_LIGHT = { secHeadBg:'#8a1a1a', secHeadTx:'#fff7e6', cardBg:'#fffdf8', cardTx:'#33201a', navBg:'#fffbf2', navTx:'#6E0A24', navOn:'#8a1a1a', barBg:'#fffdf8', barTx:'#6E0A24', barOn:'#8a1a1a', loadBg:'#8a1a1a', loadTx:'#fff7e6', footTx:'#7a5f4d', footBg:'#f6ebd8', footSz:'12' };
+    const TP_DEFS_DARK = { secHeadBg:'#050607', secHeadTx:'#e8c87a', cardBg:'#14161a', cardTx:'#f4f6f8', navBg:'#0b0d10', navTx:'#f4f6f8', navOn:'#e8c87a', barBg:'#14161a', barTx:'#f4f6f8', barOn:'#e8c87a', loadBg:'#e8c87a', loadTx:'#111318', footTx:'#c9d1d9', footBg:'#000000', footSz:'12' };
     function loadThemePartsToForm() {
       const tp = state.settings.themeParts || {};
       const defs = document.body.classList.contains('theme-dark') ? TP_DEFS_DARK : TP_DEFS_LIGHT;
@@ -3647,7 +3647,7 @@ const APP_VERSION = '6.9.45';
       whGeom = { W, H, PX, PY, vert, centers: {} };
       let s = '<svg class="wh-svg" viewBox="' + (-PX) + ' ' + (-PY) + ' ' + (W + 2 * PX) + ' ' + (H + 2 * PY) + '" style="' + (vert ? 'width:100%' : 'width:980px') + ';height:auto;direction:ltr;display:block" font-family="inherit" role="img" aria-label="نقشه سه‌بعدی انبار">';
       s += '<defs><linearGradient id="whFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf8ef"/><stop offset="1" stop-color="#f1e4d0"/></linearGradient></defs>';
-      s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="10" fill="url(#whFloor)" stroke="#5a2233" stroke-width="2.5"/>';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="10" fill="url(#whFloor)" stroke="#14161A" stroke-width="2.5"/>';
       WH_AISLES.forEach((a, ai) => {
         const r = whRect(0, WH_LEN, a[0], a[1]); const vm = (a[0] + a[1]) / 2;
         s += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="#e6d9c8"/>';
@@ -4900,7 +4900,7 @@ const APP_VERSION = '6.9.45';
             if (String(fixed.settings.letterBg || '').toLowerCase() === old) fixed.settings.letterBg = '#8a1a1a';
             if (String(fixed.settings.sizeRowTx || '').toLowerCase() === old) fixed.settings.sizeRowTx = '#8a1a1a';
           });
-          if (fixed.settings.sizeRowTx === '#8f1d2c') fixed.settings.sizeRowTx = '#8a1a1a';
+          if (fixed.settings.sizeRowTx === '#8A0E2E') fixed.settings.sizeRowTx = '#8a1a1a';
           // پالایش امنیتی: رنگ/فونت/تصویر نامعتبر حذف و webhook خودکار پذیرفته نمی‌شود
           const hadExternalWebhook_ = !!fixed.settings.webhookUrl;
           sanitizeSettings_(fixed.settings);

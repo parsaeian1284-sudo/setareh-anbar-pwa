@@ -362,3 +362,48 @@ test('v6.9.45 خورشید با نگه‌داشتن جستجو را باز می�
   // ماه حذف نشده و همان گوشه بالا می‌ماند
   assert.match(designCss, /\.theme-toggle \{[^}]*width:56px !important; height:56px !important;[^}]*right:10px !important/);
 });
+
+test('v6.9.46 از روی عکس گوشی: لوگو و HOLDING SAMAN تمیز، دایره کوچک، نقطه سرسوزنی', () => {
+  const block = designCss.slice(designCss.lastIndexOf('v6.9.46 — اصلاح از روی عکس گوشی پارسا'));
+  assert.ok(block.length > 1000, 'بلوک v6.9.46 نیست');
+  // کارت صفر و هیرو و پیجر روی صفحه اصلی نیستند؛ لوگو و HOLDING SAMAN هستند
+  assert.match(block, /\.home-pulse,[\s\S]{0,500}display:none !important/);
+  assert.match(block, /\.logo-wrap \{[\s\S]{0,300}width:104px !important/);
+  assert.match(block, /\.hold-lat \{[\s\S]{0,300}left:12px !important[\s\S]{0,120}top:calc\(82px/);
+  assert.match(block, /\.theme-toggle \{[\s\S]{0,220}width:52px !important/);
+  // دایره، نه ستاره غول‌پیکر بریده
+  assert.match(block, /border-radius:50% !important; clip-path:none !important/);
+  assert.match(block, /--circle-main:clamp\(70px, 19\.5vw, 80px\)/);
+  assert.match(block, /--circle-small:clamp\(56px, 15\.5vw, 64px\)/);
+  assert.match(block, /--sun-size:clamp\(84px, 23vw, 96px\)/);
+  // نقطه سرسوزنی ریز در کل صفحه، هر دو تم
+  assert.match(block, /body\.theme-dark::before \{[\s\S]{0,400}0 \.7px/);
+  assert.match(block, /body:not\(\.theme-dark\)::before \{[\s\S]{0,400}0 \.7px/);
+  assert.match(block, /background-color:#FFF9EC !important/);
+  assert.match(block, /background-color:#000000 !important/);
+  // هندسه: ۹ دایره دور خورشید، داخل یک صفحه، بدون هم‌پوشانی
+  const clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+  for (const [w, h] of [[320, 568], [360, 640], [390, 844], [412, 915]]) {
+    const short = h <= 700;
+    const r = short ? clamp(116, 34 * w / 100, 134) : clamp(128, 36 * w / 100, 150);
+    const main = clamp(70, 19.5 * w / 100, 80);
+    const small = clamp(56, 15.5 * w / 100, 64);
+    const sun = clamp(84, 23 * w / 100, 96);
+    const navH = short ? h - 252 : Math.min(500, h - 264);
+    assert.ok(2 * r + main <= w + 2, w + 'x' + h + ' مدار از عرض بیرون می‌زند');
+    assert.ok(2 * r + main <= navH + 2, w + 'x' + h + ' مدار از ارتفاع بیرون می‌زند');
+    const chord = 2 * r * Math.sin(20 * Math.PI / 180);
+    assert.ok(chord > (main + small) / 2, w + 'x' + h + ' دایره‌ها هم‌پوشانی دارند');
+    assert.ok(r > sun / 2 + main / 2, w + 'x' + h + ' دایره به خورشید می‌خورد');
+  }
+});
+
+test('v6.9.46 زرشکی قدیمی در کل برنامه نیست (فقط مهاجرت رنگ ذخیره‌شده)', () => {
+  const files = ['design.css','styles.css','mobo.css','index.html','app.js','addons.js','mobo.js'];
+  const burgundy = /#(8f1d2c|64101e|7a1626|5c1210|420c12|38090f|b02a3c|4a0d16)\b/i;
+  for (const f of files) {
+    const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n')
+      .filter(l => !l.includes("['#70101f'") && !l.includes('[style*='));
+    assert.ok(!burgundy.test(lines.join('\n')), f + ' هنوز زرشکی قدیمی دارد');
+  }
+});

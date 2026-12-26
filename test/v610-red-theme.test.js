@@ -180,8 +180,8 @@ test('متن خطا در تم شب روی سیاه خوانا است', () => {
 
 test('پوستهٔ ۶.۹.۵ زمینهٔ قرمز مخملی و کارت‌های شیشه‌ای دارد', () => {
   assert.match(DESIGN, /--lux-dark:#351016/i);
-  assert.match(DESIGN, /--lux-red:#A52E36/i);
-  assert.match(DESIGN, /linear-gradient\(180deg,#351016 0%,#5a1a22 38%,#A52E36 100%\)/i);
+  assert.match(DESIGN, /--lux-red:#B3123F/i);
+  assert.match(DESIGN, /linear-gradient\(180deg,#351016 0%,#14161A 38%,#B3123F 100%\)/i);
   assert.match(DESIGN, /backdrop-filter:blur\(14px\) saturate\(1\.1\)/i);
   assert.match(DESIGN, /#E3C88F/i);
 });
