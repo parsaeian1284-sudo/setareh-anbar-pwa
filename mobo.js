@@ -297,6 +297,11 @@
   var speakSeq = 0;
   var speakAudio = null;
   var speakAudioUrl = '';
+  var speakUnlocked = false;
+  var speakPlaying = false;
+  var lastSpeakErrorAt = 0;
+  // WAV سکوت بسیار کوتاه برای باز کردن اجازه پخش با لمس کاربر.
+  var SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   var offlineTts = null;
   var offlineTtsPromise = null;
 
@@ -308,12 +313,35 @@
     speakEl.setAttribute('aria-label', speakOn ? 'صدای موبو روشن' : 'صدای موبو خاموش');
   }
 
+  function speakError() {
+    var now = Date.now();
+    if (now - lastSpeakErrorAt < 10000) return;
+    lastSpeakErrorAt = now;
+    if (voiceStatusEl) voiceStatusEl.textContent = 'موبو: صدایم الان پخش نشد؛ دکمه «صدا روشن» را بزن و دوباره بازم کن.';
+  }
+
+  // گوشی اجازه پخش را به لمس کاربر گره می‌زند؛ صدای سروری/آفلاین دیر آماده
+  // می‌شود و پخش تازه آن موقع بی‌صدا رد می‌شود. با همان لمس باز کردن پنل،
+  // یک عنصر صوتی ثابت را با سکوت باز می‌کنیم و همه پخش‌ها روی همان انجام می‌شود.
+  function unlockSpeakAudio() {
+    if (!speakOn || speakPlaying || typeof Audio === 'undefined') return;
+    try {
+      if (!speakAudio) speakAudio = new Audio();
+      if (speakUnlocked) return;
+      speakAudio.src = SILENT_WAV;
+      speakUnlocked = true;
+      var p = speakAudio.play();
+      if (p && typeof p.catch === 'function') p.catch(function () { speakUnlocked = false; });
+    } catch (e) {}
+  }
+
   function stopSpeaking() {
     speakSeq += 1;
+    speakPlaying = false;
     if (speakAudio) {
       try { speakAudio.pause(); } catch (e) {}
       try { speakAudio.removeAttribute('src'); } catch (e) {}
-      speakAudio = null;
+      // عنصر ثابت می‌ماند تا اجازه پخشِ گرفته‌شده با لمس از بین نرود.
     }
     if (speakAudioUrl) {
       try { URL.revokeObjectURL(speakAudioUrl); } catch (e) {}
@@ -328,16 +356,18 @@
     var fail = function () { if (seq === speakSeq && speakOn && onFail) onFail(); };
     try {
       var url = URL.createObjectURL(blob);
-      var audio = new Audio(url);
-      speakAudio = audio;
+      if (!speakAudio) speakAudio = new Audio();
+      var audio = speakAudio;
       speakAudioUrl = url;
+      speakPlaying = true;
       var cleanup = function () {
-        if (speakAudio === audio) speakAudio = null;
+        speakPlaying = false;
         if (speakAudioUrl === url) speakAudioUrl = '';
         try { URL.revokeObjectURL(url); } catch (e) {}
       };
-      audio.addEventListener('ended', cleanup);
-      audio.addEventListener('error', function () { cleanup(); fail(); });
+      audio.onended = cleanup;
+      audio.onerror = function () { cleanup(); fail(); };
+      audio.src = url;
       var playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(function () { cleanup(); fail(); });
@@ -380,16 +410,35 @@
     return true;
   }
 
-  function offlineTtsText(clean) {
-    return String(clean || '')
-      .replace(/MOBO/g, 'موبو')
-      .replace(/\u066C/g, '')
-      .replace(/\u066B/g, ' ممیز ')
-      .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, ' ')
-      .replace(/[_#*`~|<>]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+
+  function faNumberWords(n) {
+    var ones=['صفر','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
+    var tens=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
+    var hundreds=['','یکصد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'];
+    function under1000(x){var p=[];if(x>=100){p.push(hundreds[Math.floor(x/100)]);x%=100}if(x>=20){p.push(tens[Math.floor(x/10)]);if(x%10)p.push(ones[x%10])}else if(x>0)p.push(ones[x]);return p.join(' و ')}
+    n=Math.floor(Math.abs(n)); if(n===0)return ones[0];
+    var parts=[]; var scales=[[1000000,'میلیون'],[1000,'هزار']];
+    for(var i=0;i<scales.length;i++){var q=Math.floor(n/scales[i][0]);if(q){parts.push((q===1&&scales[i][0]===1000?'یک':under1000(q))+' '+scales[i][1]);n%=scales[i][0]}}
+    if(n)parts.push(under1000(n)); return parts.join(' و ');
   }
+
+  function offlineTtsText(clean) {
+    var text=String(clean||'')
+      .replace(/MOBO/gi,'موبو').replace(/https?:\/\/\S+/g,' ')
+      .replace(/[\u200c\u200d]/g,' ')
+      .replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)})
+      .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)})
+      .replace(/\u066C/g,'').replace(/(\d),(\d{3})/g,'$1$2')
+      .replace(/(\d+)\.(\d+)/g,function(_,a,b){return faNumberWords(+a)+' ممیز '+b.split('').map(function(d){return faNumberWords(+d)}).join(' ')})
+      .replace(/\d+/g,function(d){return d.length>7?d.split('').map(function(x){return faNumberWords(+x)}).join(' '):faNumberWords(+d)})
+      .replace(/%/g,' درصد ').replace(/\//g,' ').replace(/[-–—]/g,'، ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,' ')
+      .replace(/[_#*`~|<>()\[\]{}]/g,' ')
+      .replace(/([.!؟?؛:])\s*/g,'$1 ')
+      .replace(/\s+/g,' ').trim();
+    return text;
+  }
+  function offlineSentences(text) { return text.split(/(?<=[.!؟?؛])\s+/).map(function(x){return x.trim()}).filter(Boolean); }
 
   function fetchB64Bytes(url) {
     return fetch(url).then(function (res) {
@@ -424,7 +473,7 @@
       var mod = parts[0];
       var wasmUrl = URL.createObjectURL(new Blob([parts[1]], { type: 'application/wasm' }));
       return mod.createEspeak({ dataUrl: dataUrl, languages: ['fa'], wasmUrl: wasmUrl, fetch: dataFetch }).then(function (espeak) {
-        return espeak.loadVoice('fa+f2').then(function () {
+        return espeak.loadVoice('fa+f1').then(function () {
           offlineTts = { espeak: espeak, encodeWav: mod.encodeWav };
           return offlineTts;
         });
@@ -440,7 +489,20 @@
     try {
       var tts = await loadOfflineTts();
       if (seq !== speakSeq || !speakOn) return;
-      var result = tts.espeak.synthesize(offlineTtsText(clean), { voice: 'fa+f2', rate: 160, pitch: 58 });
+      var chunks = offlineSentences(offlineTtsText(clean));
+      var pieces = []; var sampleRate = 22050; var peak = 0;
+      chunks.forEach(function (chunk, idx) {
+        var r = tts.espeak.synthesize(chunk, { voice: 'fa+f1', rate: 145, pitch: 52 });
+        if (!r || !r.samples || !r.samples.length) return;
+        sampleRate = r.sampleRate || sampleRate;
+        for (var i=0;i<r.samples.length;i++) peak=Math.max(peak,Math.abs(r.samples[i]));
+        pieces.push(r.samples);
+        if (idx < chunks.length-1) pieces.push(new Int16Array(Math.floor(sampleRate*0.22)));
+      });
+      var totalLen = pieces.reduce(function(a,x){return a+x.length},0);
+      var merged = new Int16Array(totalLen); var off=0; var gain = peak>0 ? Math.min(1.25, 30000/peak) : 1;
+      pieces.forEach(function(piece){ for(var i=0;i<piece.length;i++) merged[off+i]=Math.max(-32767,Math.min(32767,Math.round(piece[i]*gain))); off+=piece.length; });
+      var result = { samples: merged, sampleRate: sampleRate };
       if (seq !== speakSeq || !speakOn) return;
       if (!result || !result.samples || !result.samples.length) throw new Error('empty offline tts');
       var wav = tts.encodeWav(result.samples, result.sampleRate);
@@ -455,24 +517,30 @@
     if (seq !== speakSeq || !speakOn) return;
     var wasmFail = function () {
       if (seq !== speakSeq || !speakOn) return;
-      speakPhoneVoice(clean, seq, null);
+      if (!speakPhoneVoice(clean, seq, null)) speakError();
     };
     if (speakPhoneVoice(clean, seq, function () { speakWasm(clean, seq, wasmFail); })) return;
     speakWasm(clean, seq, wasmFail);
   }
 
   async function speakServer(clean, seq) {
-    var fallback = function () { speakOffline(clean, seq); };
+    var fallback = function () { if (voiceStatusEl && navigator.onLine !== false) voiceStatusEl.textContent = 'صدای اصلی سرور الان نیامد؛ با صدای آفلاین می‌خوانم.'; speakOffline(clean, seq); };
     try {
       if (typeof fetch !== 'function' || typeof Audio === 'undefined') { fallback(); return; }
       var token = await accessToken();
       if (seq !== speakSeq || !speakOn) return;
       if (!token) { fallback(); return; }
-      var res = await fetch('/api/mobo-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-        body: JSON.stringify({ kind: 'tts', text: clean.slice(0, 500) })
-      });
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+      var res;
+      try {
+        res = await fetch('/api/mobo-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ kind: 'tts', text: clean.slice(0, 500) }),
+          signal: controller ? controller.signal : undefined
+        });
+      } finally { if (timer) clearTimeout(timer); }
       if (seq !== speakSeq || !speakOn) return;
       if (!res.ok) { fallback(); return; }
       var blob = await res.blob();
@@ -503,13 +571,16 @@
       try { localStorage.setItem(SPEAK_KEY, speakOn ? '1' : '0'); } catch (e) {}
       syncSpeakBtn();
       if (!speakOn) stopSpeaking();
-      else speak('صدای موبو روشن شد عزیزم');
+      else { unlockSpeakAudio(); speak('صدای موبو روشن شد عزیزم'); }
     });
   }
   syncSpeakBtn();
 
   function openPanel() {
+    unlockSpeakAudio();
     panel.classList.add('open');
+    // موتور آفلاین را در پس‌زمینه آماده کن تا fallback منتظر بارگذاری نماند.
+    setTimeout(function () { loadOfflineTts().catch(function () {}); }, 600);
     placePanel();
     fab.setAttribute('aria-expanded', 'true');
     addMessage(GREETING, 'bot');
@@ -541,6 +612,8 @@
     addMessage(SECTION_PROMPTS[tab] || 'حتماً عزیزم، بازش کردم. چکار کنیم؟', 'bot');
   }
 
+  fab.addEventListener('pointerdown', unlockSpeakAudio);
+  panel.addEventListener('pointerdown', unlockSpeakAudio);
   fab.addEventListener('click', function () {
     if (Date.now() < suppressClickUntil) return;
     if (panel.classList.contains('open')) closePanel(); else openPanel();

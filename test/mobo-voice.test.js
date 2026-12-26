@@ -46,6 +46,18 @@ test('پنل MOBO دکمه صدا با برچسب روشن دارد و آنلا�
   assert.match(moboJs, /if \(!speakOn\) stopSpeaking\(\);/);
 });
 
+test('اجازه پخش صدا با لمس کاربر روی عنصر صوتی ثابت باز می‌شود', () => {
+  assert.match(moboJs, /function unlockSpeakAudio\(\)/);
+  assert.match(moboJs, /fab\.addEventListener\('pointerdown', unlockSpeakAudio\);/);
+  assert.match(moboJs, /panel\.addEventListener\('pointerdown', unlockSpeakAudio\);/);
+  assert.match(moboJs, /if \(!speakAudio\) speakAudio = new Audio\(\);[\s\S]*audio\.src = url;/);
+  assert.doesNotMatch(moboJs, /var audio = new Audio\(url\);/);
+  // خطای نهایی پخش بی‌صدا نمی‌ماند و موتور آفلاین پیش‌بارگذاری می‌شود.
+  assert.match(moboJs, /if \(!speakPhoneVoice\(clean, seq, null\)\) speakError\(\);/);
+  assert.match(moboJs, /loadOfflineTts\(\)\.catch/);
+  assert.match(moboJs, /controller\.abort\(\); \}, 12000\)/);
+});
+
 test('فایل‌های صدای آفلاین فارسی روی دیسک‌اند و سرویس‌ورکر پیش‌کششان می‌کند', () => {
   for (const file of OFFLINE_FILES) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), file + ' روی دیسک نیست');
@@ -61,7 +73,7 @@ test('فایل‌های صدای آفلاین فارسی روی دیسک‌ان�
   assert.match(moboJs, /espeak-ng\.wasm\.b64\.txt/);
   assert.ok(fs.existsSync(path.join(ROOT, 'vendor/spellophone/LICENSE')));
   assert.match(moboJs, /vendor\/spellophone\/dist\/browser\.js/);
-  assert.match(moboJs, /fa\+f2/);
+  assert.match(moboJs, /fa\+f1/);
 });
 
 // ---- endpoint: احراز مدیر، سقف متن و برگشت صوت ----
