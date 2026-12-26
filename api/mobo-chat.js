@@ -51,17 +51,54 @@ function config(env) {
     // مسیر موفق امین: Gemini TTS فارسی. اگر کلیدش در پروژه ستاره باشد
     // صدای اصلی از همان مسیر می‌آید؛ وگرنه OpenAI پشتیبان است.
     geminiKey: cleanText(source.GEMINI_API_KEY, 500),
+    geminiModel: cleanText(source.GEMINI_MODEL, 200),
     geminiTtsModel: cleanText(source.GEMINI_TTS_MODEL, 200),
-    geminiTtsVoice: cleanText(source.GEMINI_TTS_VOICE || 'Kore', 60)
+    geminiTtsVoice: cleanText(source.GEMINI_TTS_VOICE || 'Kore', 60),
+    // پشتیبان رایگان چت: اگر سهمیه Gemini تمام شد، Groq خودکار ادامه می‌دهد.
+    // با افزودن GROQ_API_KEY در Vercel فعال می‌شود؛ بدون آن زنجیره از آن رد می‌شود.
+    groqKey: cleanText(source.GROQ_API_KEY, 500),
+    groqModel: cleanText(source.GROQ_MODEL, 200),
+    // پشتیبان‌های رایگان صدای فارسی (env-gated؛ بدون کلید رد می‌شوند):
+    // ElevenLabs پلن رایگان (بدون کارت، ۱۰٬۰۰۰ اعتبار/ماه، فارسی در eleven_v3)
+    // و Azure AI Speech رایگان F0 (۰٫۵ میلیون حرف/ماه، صدای fa-IR، کارت می‌خواهد).
+    elevenLabsKey: cleanText(source.ELEVENLABS_API_KEY, 500),
+    elevenLabsVoice: cleanText(source.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM', 80),
+    elevenLabsModel: cleanText(source.ELEVENLABS_TTS_MODEL || 'eleven_v3', 80),
+    azureSpeechKey: cleanText(source.AZURE_SPEECH_KEY, 500),
+    azureSpeechRegion: cleanText(source.AZURE_SPEECH_REGION, 40).toLowerCase(),
+    azureTtsVoice: cleanText(source.AZURE_TTS_VOICE || 'fa-IR-DilaraNeural', 80)
   };
 }
 
+const DEFAULT_GEMINI_CHAT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const DEFAULT_GROQ_CHAT_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+
+// زنجیره چت هوشمند: Gemini (سهمیه رایگان) ← Groq (رایگان) ← OpenAI ←
+// حالت محلی/آفلاین داخل اپ. فقط ارائه‌دهنده‌ای که کلیدش هست امتحان می‌شود.
+function chatProviderChain(cfg) {
+  const chain = [];
+  if (cfg.geminiKey) chain.push('gemini');
+  if (cfg.groqKey) chain.push('groq');
+  if (cfg.aiKey && cfg.aiModel && validHttpsUrl(cfg.aiBaseUrl)) chain.push('openai');
+  return chain;
+}
+
 function isConfigured(cfg) {
-  return Boolean(cfg.aiKey && cfg.aiModel && cfg.supabaseUrl && cfg.supabaseAnonKey);
+  return Boolean(chatProviderChain(cfg).length && cfg.supabaseUrl && cfg.supabaseAnonKey);
+}
+
+// زنجیره صدا: Gemini ← ElevenLabs (رایگان) ← Azure (رایگان) ← OpenAI ← آفلاین.
+function ttsProviderChain(cfg) {
+  const chain = [];
+  if (cfg.geminiKey) chain.push('gemini');
+  if (cfg.elevenLabsKey) chain.push('elevenlabs');
+  if (cfg.azureSpeechKey && /^[a-z0-9-]+$/.test(cfg.azureSpeechRegion || '')) chain.push('azure');
+  if (cfg.aiKey && cfg.ttsModel && validHttpsUrl(cfg.aiBaseUrl)) chain.push('openai');
+  return chain;
 }
 
 function isTtsConfigured(cfg) {
-  return Boolean((cfg.geminiKey || (cfg.aiKey && cfg.ttsModel)) && cfg.supabaseUrl && cfg.supabaseAnonKey);
+  return Boolean(ttsProviderChain(cfg).length && cfg.supabaseUrl && cfg.supabaseAnonKey);
 }
 
 const DEFAULT_GEMINI_TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
@@ -157,6 +194,72 @@ async function callGeminiTts(cfg, text) {
     }
   }
   return { ok: false, status: last.status, code: last.code };
+}
+
+function escapeXml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+async function callElevenLabsTts(cfg, text) {
+  // پلن رایگان ElevenLabs: API فعال است، فارسی در مدل eleven_v3 پشتیبانی می‌شود.
+  try {
+    const r = await fetchWithTimeout(
+      'https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(cfg.elevenLabsVoice) +
+        '?output_format=mp3_44100_128',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'xi-api-key': cfg.elevenLabsKey },
+        body: JSON.stringify({ text, model_id: cfg.elevenLabsModel, language_code: 'fa' })
+      }, 20000);
+    if (!r.ok) {
+      logTts({ provider: 'elevenlabs', model: cfg.elevenLabsModel, status: r.status });
+      return { ok: false, status: r.status, code: 'elevenlabs_tts_http_' + r.status };
+    }
+    const audio = Buffer.from(await r.arrayBuffer());
+    if (!audio.length || audio.length > MAX_TTS_AUDIO_BYTES) {
+      return { ok: false, status: 502, code: 'elevenlabs_tts_bad_audio' };
+    }
+    logTts({ provider: 'elevenlabs', model: cfg.elevenLabsModel, status: 200 });
+    return { ok: true, buffer: audio, contentType: 'audio/mpeg' };
+  } catch (e) {
+    const code = (e && e.name === 'AbortError') ? 'elevenlabs_tts_timeout' : 'elevenlabs_tts_network';
+    logTts({ provider: 'elevenlabs', status: 504, code });
+    return { ok: false, status: 504, code };
+  }
+}
+
+async function callAzureTts(cfg, text) {
+  // Azure AI Speech رایگان F0: صدای فارسی fa-IR-DilaraNeural / fa-IR-FaridNeural.
+  const ssml = "<speak version='1.0' xml:lang='fa-IR'><voice name='" +
+    escapeXml(cfg.azureTtsVoice) + "'>" + escapeXml(text) + '</voice></speak>';
+  try {
+    const r = await fetchWithTimeout(
+      'https://' + cfg.azureSpeechRegion + '.tts.speech.microsoft.com/cognitiveservices/v1',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/ssml+xml',
+          'Ocp-Apim-Subscription-Key': cfg.azureSpeechKey,
+          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3'
+        },
+        body: ssml
+      }, 20000);
+    if (!r.ok) {
+      logTts({ provider: 'azure', voice: cfg.azureTtsVoice, status: r.status });
+      return { ok: false, status: r.status, code: 'azure_tts_http_' + r.status };
+    }
+    const audio = Buffer.from(await r.arrayBuffer());
+    if (!audio.length || audio.length > MAX_TTS_AUDIO_BYTES) {
+      return { ok: false, status: 502, code: 'azure_tts_bad_audio' };
+    }
+    logTts({ provider: 'azure', voice: cfg.azureTtsVoice, status: 200 });
+    return { ok: true, buffer: audio, contentType: 'audio/mpeg' };
+  } catch (e) {
+    const code = (e && e.name === 'AbortError') ? 'azure_tts_timeout' : 'azure_tts_network';
+    logTts({ provider: 'azure', status: 504, code });
+    return { ok: false, status: 504, code };
+  }
 }
 
 async function callOpenAiTts(cfg, text) {
@@ -317,6 +420,106 @@ function ttsBody(cfg, text) {
   return body;
 }
 
+function logChat(fields) {
+  try { console.log(JSON.stringify(Object.assign({ event: 'mobo_chat' }, fields))); } catch (_) {}
+}
+
+function modelList(configured, defaults) {
+  const list = configured ? configured.split(',').map((m) => m.trim()).filter(Boolean) : defaults;
+  return [...new Set(list)];
+}
+
+async function callGeminiChat(cfg, messages) {
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  const contents = messages.filter((m) => m.role !== 'system')
+    .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  let last = { status: 502, code: 'gemini_chat_unavailable' };
+  for (const model of modelList(cfg.geminiModel, DEFAULT_GEMINI_CHAT_MODELS)) {
+    try {
+      const r = await fetchWithTimeout(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+          })
+        }, 20000);
+      if (!r.ok) {
+        last = { status: r.status, code: 'gemini_chat_http_' + r.status };
+        logChat({ provider: 'gemini', model, status: r.status });
+        if (r.status === 404 || r.status === 429 || r.status >= 500) continue;
+        break;
+      }
+      const data = await r.json().catch(() => null);
+      const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        Array.isArray(data.candidates[0].content.parts) ? data.candidates[0].content.parts : [];
+      const reply = cleanText(parts.map((x) => x.text || '').join(''), 6000);
+      if (!reply) { last = { status: 502, code: 'gemini_chat_bad_reply' }; continue; }
+      logChat({ provider: 'gemini', model, status: 200 });
+      return { ok: true, reply };
+    } catch (e) {
+      last = { status: 504, code: (e && e.name === 'AbortError') ? 'gemini_chat_timeout' : 'gemini_chat_network' };
+      logChat({ provider: 'gemini', model, status: last.status, code: last.code });
+    }
+  }
+  return { ok: false, status: last.status, code: last.code };
+}
+
+async function callGroqChat(cfg, messages) {
+  let last = { status: 502, code: 'groq_chat_unavailable' };
+  for (const model of modelList(cfg.groqModel, DEFAULT_GROQ_CHAT_MODELS)) {
+    try {
+      const r = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.groqKey },
+        body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 700 })
+      }, 20000);
+      if (!r.ok) {
+        last = { status: r.status, code: 'groq_chat_http_' + r.status };
+        logChat({ provider: 'groq', model, status: r.status });
+        if (r.status === 404 || r.status === 429 || r.status >= 500) continue;
+        break;
+      }
+      const data = await r.json().catch(() => null);
+      const reply = data && data.choices && data.choices[0] && data.choices[0].message
+        ? cleanText(data.choices[0].message.content, 6000) : '';
+      if (!reply) { last = { status: 502, code: 'groq_chat_bad_reply' }; continue; }
+      logChat({ provider: 'groq', model, status: 200 });
+      return { ok: true, reply };
+    } catch (e) {
+      last = { status: 504, code: (e && e.name === 'AbortError') ? 'groq_chat_timeout' : 'groq_chat_network' };
+      logChat({ provider: 'groq', model, status: last.status, code: last.code });
+    }
+  }
+  return { ok: false, status: last.status, code: last.code };
+}
+
+async function callOpenAiChat(cfg, messages) {
+  try {
+    const r = await fetchWithTimeout(cfg.aiBaseUrl + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.aiKey },
+      body: JSON.stringify(providerBody(cfg.aiModel, messages))
+    }, 25000);
+    const data = await r.json().catch(() => null);
+    const reply = data && data.choices && data.choices[0] && data.choices[0].message
+      ? cleanText(data.choices[0].message.content, 6000) : '';
+    if (!r.ok || !reply) {
+      logChat({ provider: 'openai', model: cfg.aiModel, status: r.status });
+      return { ok: false, status: r.status, code: 'openai_chat_http_' + r.status };
+    }
+    logChat({ provider: 'openai', model: cfg.aiModel, status: 200 });
+    return { ok: true, reply };
+  } catch (e) {
+    const code = (e && e.name === 'AbortError') ? 'openai_chat_timeout' : 'openai_chat_network';
+    logChat({ provider: 'openai', model: cfg.aiModel, status: 504, code });
+    return { ok: false, status: 504, code };
+  }
+}
+
 async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -324,7 +527,7 @@ async function handler(req, res) {
   }
 
   const cfg = config();
-  if (!isTtsConfigured(cfg) || !validHttpsUrl(cfg.supabaseUrl)) {
+  if ((!isConfigured(cfg) && !isTtsConfigured(cfg)) || !validHttpsUrl(cfg.supabaseUrl)) {
     return send(res, 503, {
       ok: false,
       code: 'ai_not_configured',
@@ -356,7 +559,7 @@ async function handler(req, res) {
     }
   } else if (!message) {
     return send(res, 400, { ok: false, code: 'empty_message', message: 'پیام خالی است.' });
-  } else if (!cfg.aiModel) {
+  } else if (!chatProviderChain(cfg).length) {
     return send(res, 503, {
       ok: false,
       code: 'ai_not_configured',
@@ -377,17 +580,20 @@ async function handler(req, res) {
     return send(res, 429, { ok: false, code: 'rate_limited', message: 'تعداد درخواست‌ها در این ساعت زیاد شده؛ کمی بعد دوباره تلاش کن.' });
   }
 
-  // ---- صدای فارسی سروری MOBO: مثل امین، Gemini مقدم است؛ OpenAI پشتیبان ----
+  // ---- صدای فارسی سروری MOBO ----
+  // زنجیره: Gemini ← ElevenLabs رایگان ← Azure رایگان ← OpenAI ← آفلاین داخل اپ.
+  // فقط ارائه‌دهنده‌ای که کلیدش در env هست امتحان می‌شود؛ نام موتور جلو نمی‌آید.
   if (kind === 'tts') {
+    const ttsCallers = {
+      gemini: callGeminiTts, elevenlabs: callElevenLabsTts,
+      azure: callAzureTts, openai: callOpenAiTts
+    };
     let result = null;
     let lastError = null;
-    if (cfg.geminiKey) {
-      result = await callGeminiTts(cfg, ttsText);
-      if (!result.ok) lastError = result;
-    }
-    if ((!result || !result.ok) && cfg.aiKey && validHttpsUrl(cfg.aiBaseUrl)) {
-      result = await callOpenAiTts(cfg, ttsText);
-      if (!result.ok) lastError = result;
+    for (const provider of ttsProviderChain(cfg)) {
+      result = await ttsCallers[provider](cfg, ttsText);
+      if (result.ok) break;
+      lastError = result;
     }
     if (!result || !result.ok) {
       const diag = lastError || { status: 503, code: 'tts_not_configured' };
@@ -427,28 +633,15 @@ async function handler(req, res) {
     { role: 'user', content: message }
   ];
 
-  let providerResponse;
-  try {
-    providerResponse = await fetchWithTimeout(cfg.aiBaseUrl + '/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + cfg.aiKey
-      },
-      body: JSON.stringify(providerBody(cfg.aiModel, messages))
-    }, 25000);
-  } catch (_) {
-    return send(res, 502, { ok: false, code: 'ai_unavailable', message: 'سرویس هوشمند پاسخ نداد؛ با حالت محلی ادامه بده.' });
+  // زنجیره پشتیبان خودکار: Gemini ← Groq ← OpenAI؛ نام موتور جلو نمی‌آید،
+  // فقط پاسخ MOBO برمی‌گردد و اگر همه نیامدند اپ با حالت محلی ادامه می‌دهد.
+  const callers = { gemini: callGeminiChat, groq: callGroqChat, openai: callOpenAiChat };
+  const chain = chatProviderChain(cfg);
+  for (let i = 0; i < chain.length; i++) {
+    const result = await callers[chain[i]](cfg, messages);
+    if (result.ok) return send(res, 200, { ok: true, reply: result.reply, failover: i > 0 });
   }
-
-  const data = await providerResponse.json().catch(() => null);
-  const reply = data && data.choices && data.choices[0] && data.choices[0].message
-    ? cleanText(data.choices[0].message.content, 6000)
-    : '';
-  if (!providerResponse.ok || !reply) {
-    return send(res, 502, { ok: false, code: 'ai_unavailable', message: 'سرویس هوشمند پاسخ معتبر نداد؛ با حالت محلی ادامه بده.' });
-  }
-  return send(res, 200, { ok: true, reply });
+  return send(res, 502, { ok: false, code: 'ai_unavailable', message: 'سرویس هوشمند پاسخ نداد؛ با حالت محلی ادامه بده.' });
 }
 
 module.exports = handler;
@@ -461,6 +654,8 @@ module.exports._test = {
   providerBody,
   ttsBody,
   isTtsConfigured,
+  chatProviderChain,
+  ttsProviderChain,
   MAX_TTS_CHARS,
   rateLimited,
   buckets

@@ -88,7 +88,7 @@ function mockRes() {
 }
 
 async function withTtsEnv(fetchImpl, fn) {
-  const keys = ['MOBO_AI_API_KEY', 'MOBO_AI_MODEL', 'MOBO_AI_BASE_URL', 'MOBO_SUPABASE_URL', 'MOBO_SUPABASE_ANON_KEY', 'MOBO_TTS_MODEL', 'MOBO_TTS_VOICE', 'GEMINI_API_KEY', 'GEMINI_TTS_MODEL', 'GEMINI_TTS_VOICE'];
+  const keys = ['MOBO_AI_API_KEY', 'MOBO_AI_MODEL', 'MOBO_AI_BASE_URL', 'MOBO_SUPABASE_URL', 'MOBO_SUPABASE_ANON_KEY', 'MOBO_TTS_MODEL', 'MOBO_TTS_VOICE', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_TTS_MODEL', 'GEMINI_TTS_VOICE', 'GROQ_API_KEY', 'GROQ_MODEL'];
   const saved = {};
   for (const k of keys) saved[k] = process.env[k];
   process.env.MOBO_AI_API_KEY = 'test-key';
@@ -101,6 +101,9 @@ async function withTtsEnv(fetchImpl, fn) {
   delete process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_TTS_MODEL;
   delete process.env.GEMINI_TTS_VOICE;
+  delete process.env.GEMINI_MODEL;
+  delete process.env.GROQ_API_KEY;
+  delete process.env.GROQ_MODEL;
   const realFetch = global.fetch;
   global.fetch = fetchImpl;
   moboChat._test.buckets.clear();
@@ -243,4 +246,96 @@ test('رنگ‌های خوانا: طلایی متن تیره‌تر و placehold
   assert.match(design, /--ds-lime:#7A5410/);
   assert.match(design, /input::placeholder,[\s\S]*?color:#7A5F4D !important; opacity:1 !important;/);
   assert.match(design, /@media screen \{[\s\S]*--ds-muted:#64483A/);
+});
+
+test('زنجیره چت ستاره: Gemini ← Groq ← OpenAI و بدون کلید Groq رد می‌شود', () => {
+  const base = moboChat._test.config({
+    MOBO_AI_API_KEY: 'o', MOBO_AI_MODEL: 'gpt-6-luna', GEMINI_API_KEY: 'g',
+    MOBO_SUPABASE_URL: 'https://x.supabase.co', MOBO_SUPABASE_ANON_KEY: 'a'
+  });
+  assert.deepStrictEqual(moboChat._test.chatProviderChain(base), ['gemini', 'openai']);
+  const withGroq = moboChat._test.config({
+    MOBO_AI_API_KEY: 'o', MOBO_AI_MODEL: 'gpt-6-luna', GEMINI_API_KEY: 'g', GROQ_API_KEY: 'q',
+    MOBO_SUPABASE_URL: 'https://x.supabase.co', MOBO_SUPABASE_ANON_KEY: 'a'
+  });
+  assert.deepStrictEqual(moboChat._test.chatProviderChain(withGroq), ['gemini', 'groq', 'openai']);
+});
+
+test('چت ستاره اگر سهمیه Gemini تمام شود (429) خودکار به Groq می‌رود', async () => {
+  const calls = [];
+  await withTtsEnv(authFetch(async (url, options) => {
+    calls.push(String(url));
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      return { ok: false, status: 429, json: async () => ({ error: 'quota' }) };
+    }
+    if (String(url).includes('api.groq.com')) {
+      assert.strictEqual(options.headers.Authorization, 'Bearer ' + 'q-key');
+      return { ok: true, json: async () => ({ choices: [{ message: { content: 'سلام عزیزم، من اینجام.' } }] }) };
+    }
+    throw new Error('نباید به OpenAI برسد: ' + url);
+  }), async () => {
+    process.env.GEMINI_API_KEY = 'g-key';
+    process.env.GEMINI_MODEL = 'gemini-test';
+    process.env.GROQ_API_KEY = 'q-key';
+    const res = mockRes();
+    await moboChat({
+      method: 'POST', headers: { authorization: 'Bearer <redacted>' },
+      body: { message: 'سلام موبو', context: {}, history: [] }
+    }, res);
+    assert.strictEqual(res.statusCode, 200);
+    const data = JSON.parse(String(res.body));
+    assert.strictEqual(data.reply, 'سلام عزیزم، من اینجام.');
+    assert.strictEqual(data.failover, true);
+    assert.ok(!JSON.stringify(data).includes('groq'), 'نام موتور نباید جلو بیاید');
+    assert.ok(calls.some((u) => u.includes('api.groq.com')));
+  });
+});
+
+test('زنجیره صدای ستاره: Gemini ← ElevenLabs ← Azure ← OpenAI و بدون کلید رد می‌شود', () => {
+  const base = moboChat._test.config({
+    GEMINI_API_KEY: 'g', MOBO_AI_API_KEY: 'o',
+    MOBO_SUPABASE_URL: 'https://x.supabase.co', MOBO_SUPABASE_ANON_KEY: 'a'
+  });
+  assert.deepStrictEqual(moboChat._test.ttsProviderChain(base), ['gemini', 'openai']);
+  const full = moboChat._test.config({
+    GEMINI_API_KEY: 'g', ELEVENLABS_API_KEY: 'e',
+    AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_REGION: 'WestEurope', MOBO_AI_API_KEY: 'o',
+    MOBO_SUPABASE_URL: 'https://x.supabase.co', MOBO_SUPABASE_ANON_KEY: 'a'
+  });
+  assert.deepStrictEqual(moboChat._test.ttsProviderChain(full),
+    ['gemini', 'elevenlabs', 'azure', 'openai']);
+});
+
+test('صدای ستاره اگر سهمیه Gemini تمام شود به ElevenLabs رایگان می‌رود', async () => {
+  const calls = [];
+  await withTtsEnv(authFetch(async (url, options) => {
+    calls.push(String(url));
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      return { ok: false, status: 429, json: async () => ({ error: 'quota' }) };
+    }
+    if (String(url).includes('api.elevenlabs.io')) {
+      assert.strictEqual(options.headers['xi-api-key'], 'e-key');
+      const body = JSON.parse(options.body);
+      assert.strictEqual(body.model_id, 'eleven_v3');
+      assert.strictEqual(body.language_code, 'fa');
+      return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+    }
+    throw new Error('نباید به OpenAI برسد: ' + url);
+  }), async () => {
+    process.env.GEMINI_API_KEY = 'g-key';
+    process.env.GEMINI_TTS_MODEL = 'gemini-tts-test';
+    process.env.ELEVENLABS_API_KEY = 'e-key';
+    try {
+      const res = mockRes();
+      await moboChat({
+        method: 'POST', headers: { authorization: 'Bearer ' + 'tok' },
+        body: { kind: 'tts', text: 'سلام پارسا عزیزم' }
+      }, res);
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.headers['Content-Type'], 'audio/mpeg');
+      assert.ok(calls.some((u) => u.includes('api.elevenlabs.io')));
+    } finally {
+      delete process.env.ELEVENLABS_API_KEY;
+    }
+  });
 });
