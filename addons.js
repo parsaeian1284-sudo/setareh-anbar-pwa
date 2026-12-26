@@ -1161,7 +1161,7 @@
     }
     const dark = document.body.classList.contains('theme-dark');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A6410');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A0E2E');
     if (typeof window.syncThemeToggle_ === 'function') window.syncThemeToggle_();
     const b = $('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
@@ -3287,6 +3287,7 @@ window.unitToCartons_ = unitToCartons_;
       nav.classList.toggle('open', open);
       document.body.classList.toggle('nav-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const menuStar = document.querySelector('.orbit-menu'); if (menuStar) menuStar.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (backdrop) backdrop.classList.toggle('show', open);
     }
     window.toggleAppNav = function () { setOpen(!nav.classList.contains('open')); };
@@ -3694,7 +3695,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.44';
+  const VER = '6.9.45';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3815,7 +3816,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.44: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
+/* --- v6.9.45: شمارنده‌ی امروز روی لوح‌ها، ورود پلکانی، سایه‌ی متحرک، راهنمای خودکار --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function todayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3861,7 +3862,7 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.44: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
+/* --- v6.9.45: لرزش لمسی هنگام تأیید + اسکلت لودینگ جدول موجودی --- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -4045,8 +4046,8 @@ window.unitToCartons_ = unitToCartons_;
     card.className = 'card'; card.id = 'galaxySettingsCard';
     card.innerHTML = '<h3>⭐ ستاره‌های منظومه ستاره</h3>'
       + '<label>سبک و رنگ ستاره‌ها</label><select id="galaxyStyleSel">'
-      + '<option value="ruby">زرشکی و طلایی (اصلی)</option><option value="gold">طلایی گرم</option>'
-      + '<option value="cream">کرم روشن</option><option value="night">شب پرستاره</option></select>'
+      + '<option value="ruby">یاقوتی و زعفرانی (اصلی)</option><option value="gold">زعفرانی</option>'
+      + '<option value="cream">عاجی روشن</option><option value="night">مشکی و نقره‌ای</option></select>'
       + '<label>اندازه ستاره‌ها</label><select id="galaxySizeSel">'
       + '<option value="s">کوچک</option><option value="m">متوسط</option><option value="l">بزرگ</option></select>'
       + '<label><input type="checkbox" id="galaxySpinChk"> چرخش و حرکت آرام منظومه</label>'
@@ -4056,6 +4057,33 @@ window.unitToCartons_ = unitToCartons_;
     st.value = pr.style; sz.value = pr.size; sp.checked = !!pr.spin;
     const save = () => { try { localStorage.setItem(GALAXY_KEY, JSON.stringify({ style: st.value, size: sz.value, spin: sp.checked })); } catch (e) {} applyGalaxyPrefs(); };
     st.addEventListener('change', save); sz.addEventListener('change', save); sp.addEventListener('change', save);
+  }
+  function ensureGalaxyMenu() {
+    const nav = document.getElementById('appNav');
+    if (!nav || nav.querySelector('.galaxy-menu-item')) return;
+    document.body.classList.add('galaxy-menu-ready');
+    const items = [
+      ['صفحه اصلی', function () { document.body.classList.remove('inv-open'); if (typeof switchTab === 'function') switchTab('inventory'); }],
+      ['دفتر حساب مشتریان', function () { if (typeof openLedger === 'function') openLedger(); }],
+      ['مغایرت با حسابداری', function () { switchTab('more'); showMore('recon'); }],
+      ['ساعت کار انباردارها', function () { switchTab('more'); showMore('shift'); }],
+      ['دفترچه تلفن', function () { switchTab('more'); showMore('book'); }],
+      ['وارد کردن حواله', function () { switchTab('more'); showMore('import'); }],
+      ['طرح‌های انتخابی', function () { switchTab('more'); showMore('pick'); }],
+      ['مشخصات سایزها', function () { switchTab('more'); showMore('sizeref'); }],
+      ['گزارش ماهانه', function () { switchTab('more'); showMore('monthly'); }],
+      ['برگشتی مشتری', function () { switchTab('more'); showMore('returns'); }],
+      ['گزارش شکستگی', function () { if (typeof printBreakage === 'function') printBreakage(); }]
+    ];
+    const settingsBtn = nav.querySelector('[data-tab="settings"]');
+    items.forEach(function (it) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'nav-btn galaxy-menu-item';
+      b.innerHTML = '<span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span><span class="nav-lbl"></span>';
+      b.querySelector('.nav-lbl').textContent = it[0];
+      b.addEventListener('click', function () { it[1](); if (window.closeAppNav) setTimeout(window.closeAppNav, 80); });
+      if (settingsBtn) nav.insertBefore(b, settingsBtn); else nav.appendChild(b);
+    });
   }
   function ensureGalaxyCenter(s) {
     document.body.classList.add('galaxy-home');
@@ -4068,7 +4096,32 @@ window.unitToCartons_ = unitToCartons_;
       c.setAttribute('aria-label', 'ستاره');
       nav.appendChild(c);
     }
-    c.innerHTML = '<span class="gc-in"><span class="gc-t">ستاره</span></span>';
+    c.innerHTML = '<span class="gc-in" aria-hidden="true"></span>'; ensureGalaxyMenu();
+    c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0');
+    c.setAttribute('aria-label', 'خورشید؛ انگشت را نگه دار تا جستجو باز شود');
+    c.title = 'نگه دار: جستجو';
+    if (!c.dataset.longPressBound) {
+      c.dataset.longPressBound = '1';
+      let timer = 0;
+      const openSearch = function () {
+        document.body.classList.add('inv-open');
+        const bk = document.getElementById('navBack'); if (bk) bk.hidden = false;
+        const inp = document.getElementById('invSearch');
+        if (inp) { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { inp.focus({ preventScroll: true }); }, 350); }
+      };
+      const clear = function () { if (timer) clearTimeout(timer); timer = 0; c.classList.remove('is-pressing'); };
+      c.addEventListener('pointerdown', function (e) {
+        clear(); c.classList.add('is-pressing');
+        timer = setTimeout(function () { clear(); openSearch(); }, 550);
+        if (e.pointerId !== undefined && c.setPointerCapture) { try { c.setPointerCapture(e.pointerId); } catch (err) {} }
+      });
+      ['pointerup', 'pointercancel', 'pointerleave', 'contextmenu'].forEach(function (ev) {
+        c.addEventListener(ev, function (e) { if (ev === 'contextmenu') e.preventDefault(); clear(); });
+      });
+      c.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSearch(); }
+      });
+    }
     c.classList.toggle('is-urgent', s.loads > 0 || s.lows > 0);
   }
   function refreshHomeLuxury() {
@@ -4160,7 +4213,7 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 
-/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.44) --- */
+/* --- addon: پارالکس پس‌زمینه صفحه اول (v6.9.45) --- */
 (function () {
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -4287,4 +4340,4 @@ window.unitToCartons_ = unitToCartons_;
   });
 })();
 
-/* --- v6.9.44: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
+/* --- v6.9.45: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */

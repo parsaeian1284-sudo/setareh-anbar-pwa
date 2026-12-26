@@ -99,7 +99,7 @@ test('صفحه واقعی: app.js و addons.js با هم بالا می‌آین�
   window.close();
 });
 
-test('v6.9.11: داشبورد شش‌کارت با حوالهٔ ورودی فعال است؛ تنظیمات گروه‌بندی شده‌اند', async () => {
+test('v6.9.45: منظومه نه‌ستاره با حوالهٔ ورودی فعال است؛ تنظیمات گروه‌بندی شده‌اند', async () => {
   const { window, errors } = await bootPage(seedWithIncoming(20));
   const logo = window.document.querySelector('#appHeader .logo-area img');
   assert.ok(logo, 'لوگوی سربرگ پیدا نشد');
@@ -107,11 +107,14 @@ test('v6.9.11: داشبورد شش‌کارت با حوالهٔ ورودی فع�
   assert.ok(fs.existsSync(path.join(ROOT, 'setareh-logo-full.png')), 'فایل لوگوی کامل در بسته نیست');
   assert.ok(window.document.querySelector('#appFooter .ft-line'), 'فوتر نسخهٔ جدید ساخته نشده');
   const cards = [...window.document.querySelectorAll('nav.nh .nh-grid > *')];
-  assert.strictEqual(cards.length, 6, 'داشبورد باید شش کارت اصلی داشته باشد');
+  assert.strictEqual(cards.length, 9, 'منظومه باید پنج ستاره اصلی، سه کوچک‌تر و ستاره منو داشته باشد');
+  assert.strictEqual(window.document.querySelectorAll('nav.nh .orbit-main').length, 5);
+  assert.strictEqual(window.document.querySelectorAll('nav.nh .orbit-small:not(.orbit-menu)').length, 3);
+  assert.ok(window.document.querySelector('nav.nh .orbit-menu .nh-t')?.textContent.includes('منو'), 'ستاره منو در مدار نیست');
   assert.ok(window.document.querySelector('nav.nh .nh-grid .nh-tile .nh-t'), 'کارت‌های داشبورد عنوان ندارند');
   assert.ok(window.document.querySelector('nav.nh .nh-grid [data-home-key="in"]'), 'کارت حوالهٔ ورودی در داشبورد نیست');
   assert.ok(window.document.querySelector('#tab-incoming'), 'تب مستقل حوالهٔ ورودی در صفحه نیست');
-  assert.ok(window.document.querySelector('.nh-row .nh-t')?.textContent.includes('گزارش روزانه'), 'ردیف گزارش روزانه در داشبورد نیست');
+  assert.ok(window.document.querySelector('[data-home-key="daily"] .nh-t')?.textContent.includes('گزارش روزانه'), 'ستاره گزارش روزانه در مدار نیست');
   const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
   // عمداً includes به‌جای assert.match روی کل فایل: اگر assert.match شکست بخورد،
   // پیام خطای Node کل متن ورودی (۲۱۱ کیلوبایت منبع) را در پیام می‌گذارد و

@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.44';
+const APP_VERSION = '6.9.45';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
@@ -3264,7 +3264,7 @@ const APP_VERSION = '6.9.44';
         b.title = dark ? 'تم روز' : 'تم شب';
       }
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A6410');
+      if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A0E2E');
     }
     window.syncThemeToggle_ = syncThemeToggle_;
     function toggleTheme() {
@@ -6292,7 +6292,7 @@ const APP_VERSION = '6.9.44';
     document.body.classList.toggle('theme-dark', dark);
     if (typeof window.syncThemeToggle_ === 'function') window.syncThemeToggle_();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A6410');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#8A0E2E');
     const b = document.getElementById('themeBtn');
     if (b) b.textContent = dark ? 'حالت روز' : 'حالت شب';
     syncAutoBtn_();

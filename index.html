@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#5C1210" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.9.44" />
+  <meta name="theme-color" content="#8A0E2E" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.9.45" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v6.9.44</title>
+  <title>انبار ستاره یزد · v6.9.45</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -19,9 +19,9 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
   <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
-  <link rel="stylesheet" href="./styles.css?v=6.9.44" />
-  <link rel="stylesheet" href="./design.css?v=6.9.44" />
-  <link rel="stylesheet" href="./mobo.css?v=6.9.44" />
+  <link rel="stylesheet" href="./styles.css?v=6.9.45" />
+  <link rel="stylesheet" href="./design.css?v=6.9.45" />
+  <link rel="stylesheet" href="./mobo.css?v=6.9.45" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
 :root { --sec-head-bg: #8f1d2c; --sec-head-tx: #fff7e6; --card-bg: #fffdf8; --card-tx: #33201a; --nav-tx: #5c1210; --nav-bg: #fffbf2; --nav-on: #8f1d2c; --bar-bg: #fffdf8; --bar-tx: #5c1210; --bar-on: #8f1d2c; --load-bg: #8f1d2c; --load-tx: #fff7e6; --footer-tx: #7a5f4d; --footer-bg: transparent; --footer-size: 12px; }
@@ -53,7 +53,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
 </style>
 
 <script src="./cloud-config.js" defer></script>
-  <script src="./logo.js?v=6.9.44" defer></script>
+  <script src="./logo.js?v=6.9.45" defer></script>
 </head>
 <body class="theme-dark">
 
@@ -124,13 +124,16 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <div id="seasonBanner"></div>
       <nav class="nh" aria-label="کارهای اصلی">
         <div class="nh-grid">
-          <button type="button" class="nh-tile" data-hue="lime" data-home-key="out" onclick="switchTab('newwaybill')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nh-t">حواله خروجی</span></button>
-          <button type="button" class="nh-tile" data-hue="amber" data-home-key="load" onclick="switchTab('loading')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h13l3-7H7l-1.5 4"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="15.5" cy="19.5" r="1.5"/><path d="M16 10V6h3"/></svg></span><span class="nh-t">بارگیری</span></button>
-          <button type="button" class="nh-tile" data-hue="green" data-home-key="in" onclick="switchTab('incoming')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/><path d="M6 19v2h12v-2"/></svg></span><span class="nh-t">حواله ورودی</span></button>
-          <button type="button" class="nh-tile" data-hue="cyan" data-home-key="stock" onclick="var e=document.getElementById('invSearch');if(e){e.scrollIntoView({block:'start'});e.focus({preventScroll:true})}"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span><span class="nh-t">موجودی</span></button>
-          <button type="button" class="nh-tile" data-hue="violet" data-home-key="list" onclick="switchTab('waybills')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg></span><span class="nh-t">حواله‌های ثبت‌شده</span></button>
+          <button type="button" class="nh-tile orbit-main" data-hue="lime" data-home-key="out" onclick="switchTab('newwaybill')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><span class="nh-t">حواله خروجی</span></button>
+          <button type="button" class="nh-tile orbit-main" data-hue="amber" data-home-key="load" onclick="switchTab('loading')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h13l3-7H7l-1.5 4"/><circle cx="7.5" cy="19.5" r="1.5"/><circle cx="15.5" cy="19.5" r="1.5"/><path d="M16 10V6h3"/></svg></span><span class="nh-t">بارگیری</span></button>
+          <button type="button" class="nh-tile orbit-main" data-hue="green" data-home-key="in" onclick="switchTab('incoming')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/><path d="M6 19v2h12v-2"/></svg></span><span class="nh-t">حواله ورودی</span></button>
+          <button type="button" class="nh-tile orbit-main" data-hue="cyan" data-home-key="stock" onclick="var e=document.getElementById('invSearch');if(e){e.scrollIntoView({block:'start'});e.focus({preventScroll:true})}"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span><span class="nh-t">موجودی</span></button>
+          <button type="button" class="nh-tile orbit-main" data-hue="violet" data-home-key="list" onclick="switchTab('waybills')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg></span><span class="nh-t">حواله‌های ثبت‌شده</span></button>
+          <button type="button" class="nh-tile orbit-small" data-hue="violet" data-home-key="daily" onclick="switchTab('daily')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg></span><span class="nh-t">گزارش روزانه</span></button>
+          <button type="button" class="nh-tile orbit-small" data-hue="cyan" data-home-key="map" onclick="switchTab('more');showMore('whmap')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 10-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="nh-t">نقشه انبار</span></button>
+          <button type="button" class="nh-tile orbit-small" data-hue="amber" data-home-key="cash" onclick="switchTab('more');showMore('cash')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><span class="nh-t">صندوق</span></button>
+          <button type="button" class="nh-tile orbit-small orbit-menu" data-hue="violet" data-home-key="menu" aria-label="منوی بقیه بخش‌ها" aria-expanded="false" aria-controls="appNav" onclick="toggleAppNav()"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="nh-t">منو</span></button>
         </div>
-        <button type="button" class="nh-row" data-hue="violet" onclick="switchTab('daily')"><span class="nh-ico"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg></span><span class="nh-t">گزارش روزانه</span><span class="nh-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></span></button>
       </nav>
       <details class="nh-more"><summary>ابزارهای بیشتر انبار</summary>
       <div class="card" style="border:2px dashed #f59e0b;background:#fffbeb"><h3>🧭 راهنمای جایگاه</h3><div style="display:flex;gap:6px"><input id="locSearch" placeholder="اسم یا کد کالا را بنویسید" style="flex:1"><button class="btn btn-primary" onclick="showLocationGuide()">بیاب!</button></div><div id="locGuideOut" style="margin-top:8px"></div></div>
@@ -649,7 +652,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <!-- Bottom Navigation -->
   
     <!-- فوتر داخلی برنامه -->
-    <footer class="app-footer" id="appFooter"><div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه 6.9.44</div></footer>
+    <footer class="app-footer" id="appFooter"><div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه 6.9.45</div></footer>
 <div class="nav-backdrop" id="navBackdrop"></div>
 <nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -751,18 +754,18 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   }
   </script>
 
-  <script src="./lib/calc.js?v=6.9.44" defer></script>
-  <script src="./lib/backup.js?v=6.9.44" defer></script>
-  <script src="./lib/health.js?v=6.9.44" defer></script>
-  <script src="./lib/errors.js?v=6.9.44" defer></script>
-  <script src="./lib/waybill-lines.js?v=6.9.44" defer></script>
-  <script src="./lib/wh-map-core.js?v=6.9.44" defer></script>
-  <script src="./app.js?v=6.9.44" defer></script>
-  <script src="./addons.js?v=6.9.44" defer></script>
-  <script src="./lib/mobo-core.js?v=6.9.44" defer></script>
-  <script src="./lib/mobo-drag.js?v=6.9.44" defer></script>
-  <script src="./mobo.js?v=6.9.44" defer></script>
-  <script src="./scanner.js?v=6.9.44" defer></script>
+  <script src="./lib/calc.js?v=6.9.45" defer></script>
+  <script src="./lib/backup.js?v=6.9.45" defer></script>
+  <script src="./lib/health.js?v=6.9.45" defer></script>
+  <script src="./lib/errors.js?v=6.9.45" defer></script>
+  <script src="./lib/waybill-lines.js?v=6.9.45" defer></script>
+  <script src="./lib/wh-map-core.js?v=6.9.45" defer></script>
+  <script src="./app.js?v=6.9.45" defer></script>
+  <script src="./addons.js?v=6.9.45" defer></script>
+  <script src="./lib/mobo-core.js?v=6.9.45" defer></script>
+  <script src="./lib/mobo-drag.js?v=6.9.45" defer></script>
+  <script src="./mobo.js?v=6.9.45" defer></script>
+  <script src="./scanner.js?v=6.9.45" defer></script>
   <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>
 </html>

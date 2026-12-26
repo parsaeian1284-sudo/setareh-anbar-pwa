@@ -2,15 +2,15 @@
   "id": "./",
   "name": "انبار ستاره یزد",
   "short_name": "انبار ستاره",
-  "description": "موجودی، حواله و بارگیری انبار ستاره یزد — v6.9.44",
+  "description": "موجودی، حواله و بارگیری انبار ستاره یزد — v6.9.45",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "dir": "rtl",
   "lang": "fa",
-  "background_color": "#2A0C12",
-  "theme_color": "#A52E36",
+  "background_color": "#FFF9EC",
+  "theme_color": "#8A0E2E",
   "icons": [
     {
       "src": "./icon-192.png",

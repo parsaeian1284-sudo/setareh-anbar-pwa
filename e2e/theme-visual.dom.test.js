@@ -185,19 +185,19 @@ test('خودِ آیکون لانچر قاب عنابی ندارد (فایل PNG)
   assert.ok(d[24] === 8, 'آیکون باید ۸ بیت باشد، نه ' + d[24]);
 });
 
-test('رنگ‌های نصب PWA با پالت فعلی (لوکس) هماهنگ‌اند', () => {
-  // manifest پس از پالت ۶.۲.۵ به پالت لوکس (#A52E36 / #2A0C12 در design.css)
+test('رنگ‌های نصب PWA با پالت روز یاقوتی/عاجی هماهنگ‌اند', () => {
+  // manifest با پالت روز v6.9.45 (یاقوتی #8A0E2E روی عاجی #FFF9EC)
   // کوچ کرد؛ این تست باید همان پالت جاری را قفل کند، نه نسخهٔ قدیمی را.
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.background_color.toLowerCase(), '#2a0c12', 'رنگ پس‌زمینهٔ نصب باید با پالت لوکس یکی باشد');
-  assert.strictEqual(m.theme_color.toLowerCase(), '#a52e36', 'رنگ نوار نصب باید با پالت لوکس یکی باشد');
+  assert.strictEqual(m.background_color.toLowerCase(), '#fff9ec', 'رنگ پس‌زمینهٔ نصب باید عاجی زعفرانی باشد');
+  assert.strictEqual(m.theme_color.toLowerCase(), '#8a0e2e', 'رنگ نوار نصب باید قرمز یاقوتی باشد');
 });
 
-test('theme-color صفحه با پالت زرشکی عمیق فعلی هماهنگ است', () => {
+test('theme-color صفحه با قرمز یاقوتی تم روز هماهنگ است', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const m = html.match(/<meta name="theme-color" content="([^"]+)"/);
   assert.ok(m, 'متای theme-color پیدا نشد');
-  assert.strictEqual(m[1].toLowerCase(), '#5c1210', 'theme-color صفحه با پالت زرشکی عمیق فعلی هم‌خوان نیست');
+  assert.strictEqual(m[1].toLowerCase(), '#8a0e2e', 'theme-color صفحه با قرمز یاقوتی هم‌خوان نیست');
 });
 
 // ------------------------------------------------------------
