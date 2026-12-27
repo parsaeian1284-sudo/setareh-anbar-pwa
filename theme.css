@@ -1,5 +1,5 @@
 /* ============================================================
-   v6.9.51 — مرجع مرکزی رنگ ستاره: پالت ۴ «مشکیِ مشکیِ براق»
+   v6.9.52 — مرجع مرکزی رنگ ستاره: پالت ۴ «مشکیِ مشکیِ براق»
    تنها فایلی که رنگ خام دارد. همه‌جای برنامه از این توکن‌ها می‌خواند؛
    تست نگهبان (test/theme-tokens.test.js) رنگ پراکنده را خطا می‌گیرد.
    روز: عاجی روشن + مشکی براق + یاقوتی/زعفرانی محدود
@@ -1127,5 +1127,223 @@ body.theme-dark {
     html body .tq-card:active, html body .stat:active {
       transform:none !important;
     }
+  }
+} }
+
+/* ---------- v6.9.52 — لوزی‌های مایع صفحه اول، تمیز و یکدست ----------
+   فقط صفحه اول: پس‌زمینه یکدست، بدون نقطه‌های پراکنده و سایه/گرادیان
+   شلوغ. لوزی‌ها مثل امین‌اند؛ مجموعه یک چرخش ملایم می‌کند و دقیق سر
+   جای اول می‌ایستد (نه چرخش دائمی)، نوشته‌ها همیشه راست و خوانا‌اند و
+   داخل هر لوزی مایع طلایی/نقره‌ای با سطح موج‌دار تکان می‌خورد و آرام
+   می‌شود. رنگ خام تازه‌ای نیست؛ فقط توکن‌های پالت ۴. */
+@property --orbit-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+@property --liquid-tilt { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+@layer ds { @media screen {
+  /* پس‌زمینه یکدست و تمیز فقط در صفحه اول */
+  html body.galaxy-home:not(.not-home):not(.inv-open) {
+    background:var(--bg) !important; background-image:none !important;
+    background-color:var(--bg) !important; animation:none !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open)::before,
+  html body.galaxy-home:not(.not-home):not(.inv-open)::after,
+  html body.galaxy-home:not(.not-home):not(.inv-open) .px-layer {
+    display:none !important; content:none !important; animation:none !important;
+  }
+  /* حلقه‌های کهکشان کامل حذف‌اند؛ فقط لوزی‌ها و لوگو می‌مانند */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh {
+    container-type:size !important;
+    --circle-main:clamp(82px, 22vw, 90px);
+    --circle-small:clamp(60px, 16.5vw, 68px);
+  }
+  html body.galaxy-home.galaxy-size-s:not(.not-home):not(.inv-open) nav.nh {
+    --circle-main:clamp(76px, 20.5vw, 84px); --circle-small:clamp(56px, 15vw, 62px);
+  }
+  html body.galaxy-home.galaxy-size-l:not(.not-home):not(.inv-open) nav.nh {
+    --circle-main:clamp(88px, 23.5vw, 96px); --circle-small:clamp(64px, 17.5vw, 72px);
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh::before,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh::after,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid::before {
+    display:none !important; content:none !important; animation:none !important;
+    border:none !important; box-shadow:none !important; background:none !important;
+  }
+  /* بردار هر لوزی از مرکز، برای چرخش مجموعه و نشستن سر جا */
+  html body.galaxy-home nav.nh [data-home-key="daily"] { --vx:0;   --vy:-41; }
+  html body.galaxy-home nav.nh [data-home-key="in"]    { --vx:29;  --vy:-30; }
+  html body.galaxy-home nav.nh [data-home-key="map"]   { --vx:38;  --vy:0; }
+  html body.galaxy-home nav.nh [data-home-key="load"]  { --vx:27;  --vy:31; }
+  html body.galaxy-home nav.nh [data-home-key="menu"]  { --vx:0;   --vy:41; }
+  html body.galaxy-home nav.nh [data-home-key="list"]  { --vx:-27; --vy:31; }
+  html body.galaxy-home nav.nh [data-home-key="stock"] { --vx:-38; --vy:0; }
+  html body.galaxy-home nav.nh [data-home-key="out"]   { --vx:-29; --vy:-30; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="map"]   { left:88% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="stock"] { left:12% !important; }
+
+  /* بدنه لوزی: رنگ یکدست مشکی براق، لبه طلایی/نقره‌ای، سایه خیلی کم */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile {
+    --orbit-angle:0deg; --liquid-tilt:0deg;
+    border-radius:27% !important; overflow:hidden !important;
+    background:var(--black-gloss) !important; background-image:none !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+    box-shadow:0 4px 10px color-mix(in srgb, var(--shadow) 18%, transparent),
+      inset 0 1px 2px color-mix(in srgb, var(--on-black) 55%, transparent) !important;
+    transform:translate(-50%,-50%)
+      translate(
+        calc(var(--vx) * (cos(var(--orbit-angle)) - 1) * 1cqw - var(--vy) * sin(var(--orbit-angle)) * 1cqh),
+        calc(var(--vx) * sin(var(--orbit-angle)) * 1cqw + var(--vy) * (cos(var(--orbit-angle)) - 1) * 1cqh))
+      translateY(var(--liquid-y)) rotate(45deg)
+      scale(calc(var(--depth,1) * var(--liquid-sx)), calc(var(--depth,1) * var(--liquid-sy))) !important;
+    animation:liquidOrbFloat var(--liquid-duration,5.6s) ease-in-out var(--liquid-delay,0s) infinite alternate,
+      orbitSettle 2.9s cubic-bezier(.22,.9,.26,1) .12s 1 backwards !important;
+  }
+  @keyframes orbitSettle {
+    0%   { --orbit-angle:-20deg; }
+    72%  { --orbit-angle:3deg; }
+    88%  { --orbit-angle:-1deg; }
+    100% { --orbit-angle:0deg; }
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-main {
+    border:1.5px solid var(--gold-soft) !important; color:var(--on-black) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    border:1.5px solid var(--silver) !important; color:var(--on-black) !important;
+  }
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    background:var(--silver) !important; color:var(--text) !important;
+  }
+  /* برق ملایم نزدیک رأس بالا؛ بدون گرادیان شلوغ */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::before {
+    left:6% !important; top:6% !important; width:54% !important; height:20% !important;
+    transform:rotate(-45deg) !important; border-radius:50% !important;
+    background:color-mix(in srgb, var(--on-black) 34%, transparent) !important;
+    background-image:none !important; filter:blur(2px) !important; opacity:.55 !important;
+    z-index:1 !important;
+  }
+  /* مایع داخل لوزی: سطح موج‌دار، با چرخش مجموعه و لمس/کشیدن تکان می‌خورد */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after {
+    inset:auto !important; left:-17% !important; top:44% !important;
+    width:176% !important; height:72% !important; margin:0 !important;
+    border-radius:46% 54% 0 0 / 20% 24% 0 0 !important;
+    background:color-mix(in srgb, var(--silver) 17%, transparent) !important;
+    background-image:none !important;
+    border-top:2px solid color-mix(in srgb, var(--silver) 55%, transparent) !important;
+    box-shadow:none !important; opacity:1 !important; z-index:1 !important;
+    transform:rotate(calc(-45deg + var(--liquid-tilt))) !important;
+    transform-origin:50% 50% !important;
+    transition:transform .38s cubic-bezier(.2,1.3,.3,1) !important;
+    animation:liquidSloshSettle 2.9s cubic-bezier(.22,.9,.26,1) .12s 1 backwards,
+      liquidWave 3.8s ease-in-out infinite alternate !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-main::after {
+    background:color-mix(in srgb, var(--gold-soft) 19%, transparent) !important;
+    border-top-color:color-mix(in srgb, var(--gold-soft) 60%, transparent) !important;
+  }
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small::after {
+    background:color-mix(in srgb, var(--gold-soft) 26%, transparent) !important;
+    border-top-color:color-mix(in srgb, var(--gold) 75%, transparent) !important;
+  }
+  @keyframes liquidSloshSettle {
+    0%   { transform:rotate(calc(-45deg + 9deg)); }
+    38%  { transform:rotate(calc(-45deg - 6deg)); }
+    66%  { transform:rotate(calc(-45deg + 3.5deg)); }
+    86%  { transform:rotate(calc(-45deg - 1.5deg)); }
+    100% { transform:rotate(-45deg); }
+  }
+  @keyframes liquidWave {
+    from { border-radius:46% 54% 0 0 / 20% 24% 0 0; }
+    to   { border-radius:56% 44% 0 0 / 26% 17% 0 0; }
+  }
+  /* لمس و برگشت: مایع موج برمی‌دارد و آرام می‌شود */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-pressed {
+    --liquid-tilt:-6deg; animation-play-state:paused, running !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-dragging {
+    animation:none !important; filter:brightness(1.1) !important;
+    box-shadow:0 14px 26px color-mix(in srgb, var(--shadow) 38%, transparent),
+      0 0 0 2px color-mix(in srgb, var(--gold-soft) 55%, transparent) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning {
+    animation:liquidOrbSpring .58s cubic-bezier(.2,.9,.25,1) both !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning::after {
+    animation:liquidSloshSpring .58s cubic-bezier(.2,.9,.25,1) both,
+      liquidWave 3.8s ease-in-out infinite alternate !important;
+  }
+  @keyframes liquidSloshSpring {
+    0%   { transform:rotate(calc(-45deg + 8deg)); }
+    40%  { transform:rotate(calc(-45deg - 5deg)); }
+    70%  { transform:rotate(calc(-45deg + 2.5deg)); }
+    100% { transform:rotate(-45deg); }
+  }
+  /* نوشته و آیکون همیشه راست و خوانا، وسط لوزی */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile > .nh-ico,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile > .nh-t {
+    position:absolute !important; left:50% !important; top:50% !important;
+    margin:0 !important; z-index:2 !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile > .nh-ico {
+    transform:translate(-50%,-50%) rotate(-45deg) translateY(-16px) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile > .nh-t {
+    width:max-content !important; max-width:94px !important;
+    transform:translate(-50%,-50%) rotate(-45deg) translateY(15px) !important;
+    text-shadow:0 1px 3px color-mix(in srgb, var(--shadow) 65%, transparent) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small > .nh-ico {
+    transform:translate(-50%,-50%) rotate(-45deg) translateY(-13px) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small > .nh-t {
+    max-width:76px !important;
+    transform:translate(-50%,-50%) rotate(-45deg) translateY(13px) !important;
+  }
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small > .nh-t {
+    text-shadow:0 1px 2px color-mix(in srgb, var(--surface) 85%, transparent) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="list"] > .nh-t {
+    font-size:10px !important; max-width:88px !important; line-height:1.3 !important;
+  }
+  /* هاله لوگو ملایم‌تر تا صفحه تمیز بماند */
+  html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center .mfs-logo {
+    filter:grayscale(1) brightness(.30) contrast(1.45)
+      drop-shadow(0 0 8px color-mix(in srgb, var(--gold-soft) 55%, transparent))
+      drop-shadow(0 6px 12px color-mix(in srgb, var(--shadow) 40%, transparent)) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile,
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning {
+      --orbit-angle:0deg; --liquid-tilt:0deg; animation:none !important; transition:none !important;
+    }
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after,
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning::after {
+      animation:none !important; transition:none !important;
+      transform:rotate(-45deg) !important;
+    }
+  }
+} }
+
+/* v6.9.52 — یکدستی صفحه اول بر قوانین قدیمی پرتکرار هم برنده شود */
+@layer ds { @media screen {
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) {
+    background:var(--bg) !important; background-image:none !important;
+    background-color:var(--bg) !important;
+  }
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile {
+    background:var(--black-gloss) !important; background-image:none !important;
+    filter:none !important;
+    box-shadow:0 4px 10px color-mix(in srgb, var(--shadow) 18%, transparent),
+      inset 0 1px 2px color-mix(in srgb, var(--on-black) 55%, transparent) !important;
+  }
+  html body:not(.theme-dark).manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    background:var(--silver) !important; background-image:none !important;
+  }
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-dragging {
+    filter:brightness(1.1) !important;
+  }
+} }
+@layer ds { @media screen {
+  html body:not(.theme-dark).galaxy-home.galaxy-home:not(.not-home):not(.inv-open):not(.lux-x):not(.zz-x):not(.yy-x):not(.xx-x):not(.ww-x):not(.vv-x),
+  html body.theme-dark.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) {
+    background:var(--bg) !important; background-image:none !important;
+    background-color:var(--bg) !important;
   }
 } }

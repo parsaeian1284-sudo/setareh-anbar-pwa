@@ -3695,7 +3695,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.51';
+  const VER = '6.9.52';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -4035,7 +4035,7 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs(), b = document.body;
     ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
     ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
-    b.classList.remove('galaxy-spin'); /* v6.9.51: منظومه ثابت است، نمی‌چرخد */
+    b.classList.remove('galaxy-spin'); /* v6.9.52: منظومه ثابت است، نمی‌چرخد */
     return pr;
   }
   function ensureGalaxySettings() {
@@ -4044,10 +4044,10 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs();
     const card = document.createElement('div');
     card.className = 'card'; card.id = 'galaxySettingsCard';
-    card.innerHTML = '<h3>⭐ دایره‌های منظومه ستاره</h3>'
-      + '<label>اندازه دایره‌ها</label><select id="galaxySizeSel">'
+    card.innerHTML = '<h3>💎 لوزی‌های کهکشان ستاره</h3>'
+      + '<label>اندازه لوزی‌ها</label><select id="galaxySizeSel">'
       + '<option value="s">کوچک</option><option value="m">متوسط</option><option value="l">بزرگ</option></select>'
-      + '<div style="font-size:11px;margin-top:4px">رنگ‌ها پالت «مشکی براق» است و منظومه ثابت است؛ انتخاب اندازه روی همین دستگاه ذخیره می‌شود.</div>';
+      + '<div style="font-size:11px;margin-top:4px">رنگ‌ها پالت «مشکی براق» و یکدست است؛ لوزی‌ها یک چرخش ملایم می‌کنند و سر جایشان می‌ایستند. انتخاب اندازه روی همین دستگاه ذخیره می‌شود.</div>';
     tab.appendChild(card);
     const sz = card.querySelector('#galaxySizeSel');
     sz.value = pr.size;
@@ -4152,6 +4152,7 @@ window.unitToCartons_ = unitToCartons_;
       };
       const reset = function (animate) {
         tile.classList.remove('is-dragging', 'is-pressed');
+        tile.style.removeProperty('--liquid-tilt');
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (animate && !reducedMotion) {
           tile.classList.remove('is-returning'); void tile.offsetWidth;
@@ -4183,11 +4184,17 @@ window.unitToCartons_ = unitToCartons_;
         const stretch = reducedMotion ? 0 : Math.min(.13, Math.hypot(dx, dy) / 900);
         const angle = Math.atan2(dy, dx) * 180 / Math.PI;
         tile.classList.remove('is-pressed');
+        /* مایع داخل لوزی در جهت کشیدن موج برمی‌دارد */
+        const tilt = reducedMotion ? 0 : Math.max(-10, Math.min(10, dx / 12));
+        tile.style.setProperty('--liquid-tilt', tilt + 'deg');
         tile.style.setProperty('transition', 'none', 'important');
         tile.style.setProperty('transform',
-          'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) rotate(' + angle + 'deg)' +
+          'translate(-50%,-50%)' +
+          ' translate(calc(var(--vx) * (cos(var(--orbit-angle)) - 1) * 1cqw - var(--vy) * sin(var(--orbit-angle)) * 1cqh),' +
+          ' calc(var(--vx) * sin(var(--orbit-angle)) * 1cqw + var(--vy) * (cos(var(--orbit-angle)) - 1) * 1cqh))' +
+          ' translate(' + dx + 'px,' + dy + 'px) rotate(' + angle + 'deg)' +
           ' scale(' + (depth * (1 + stretch)) + ',' + (depth * (1 - stretch * .55)) + ')' +
-          ' rotate(' + (-angle) + 'deg)', 'important');
+          ' rotate(' + (-angle) + 'deg) rotate(45deg)', 'important');
         tile.style.setProperty('z-index', '30', 'important');
         const c = centerEl(); if (c) c.classList.toggle('is-drop-ready', nearCenter());
         if (e.cancelable) e.preventDefault();
@@ -4473,7 +4480,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
 
-/* --- v6.9.51: حباب انتخاب liquid glass داخل برنامه ---
+/* --- v6.9.52: حباب انتخاب liquid glass داخل برنامه ---
    فیلترهای چیپی و واحد حواله یک حباب شیشه‌ای دارند که هنگام عوض‌شدن
    انتخاب، با کش‌آمدن ملایم بین گزینه‌ها سر می‌خورد و به گزینه تازه
    می‌چسبد؛ مثل حباب‌های تقویم عکس پارسا. انتخاب و ثبت داده عوض نمی‌شود. */
