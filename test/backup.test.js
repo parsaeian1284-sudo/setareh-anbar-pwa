@@ -260,3 +260,14 @@ test('shouldAutoBackup: too-soon زمان باقی‌مانده را برمی‌
   assert.strictEqual(r.reason, 'too-soon');
   assert.strictEqual(r.waitMs, 59000);
 });
+
+test('pushGuard v6.9.53: دستگاه خالی هرگز ارسال نمی‌کند', () => {
+  assert.deepStrictEqual(Backup.pushGuard({itemCount:0,waybillCount:0},{itemCount:225,waybillCount:40}),{allowed:false,reason:'empty'});
+  assert.strictEqual(Backup.pushGuard({itemCount:0,waybillCount:0},null).allowed,false);
+});
+test('pushGuard v6.9.53: داده خیلی کمتر از سرور بسته، داده هم‌اندازه آزاد', () => {
+  assert.deepStrictEqual(Backup.pushGuard({itemCount:3,waybillCount:1},{itemCount:225,waybillCount:40}),{allowed:false,reason:'much-smaller'});
+  assert.strictEqual(Backup.pushGuard({itemCount:225,waybillCount:41},{itemCount:225,waybillCount:40}).allowed,true);
+  assert.strictEqual(Backup.pushGuard({itemCount:2,waybillCount:1},null).allowed,true);
+  assert.strictEqual(Backup.pushGuard({itemCount:2,waybillCount:1},{itemCount:3,waybillCount:1}).allowed,true);
+});

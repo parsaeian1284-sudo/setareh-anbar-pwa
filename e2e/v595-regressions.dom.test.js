@@ -791,6 +791,8 @@ function mockSupabase(opts) {
       update(payload) { b._update = payload; if (table === 'warehouse_private_state') calls.updates.push(payload); return b; },
       insert(payload) { b._insert = payload; return b; },
       eq(col, val) { b._filters[col] = val; return b; },
+      order() { return b; },
+      limit() { return b; },
       maybeSingle() {
         if (table === 'warehouse_memberships') { if (opts.membershipError) return Promise.resolve({ data: null, error: { message: 'fetch failed (mock)' } }); return Promise.resolve({ data: { role: 'manager' }, error: null }); }
         if (table === 'warehouse_private_state') {
@@ -807,6 +809,8 @@ function mockSupabase(opts) {
         if (b._update) {
           if (!b._selected) data = null;
           else data = (calls.updatedRowCount && b._filters.updated_at) ? [{ warehouse_id: 'w' }] : [];
+        } else if (table === 'warehouse_state_backups') {
+          data = [{ created_at: '2026-12-27T08:15:45.000Z', item_count: (opts.cloudCounts||{}).item_count ?? 1, waybill_count: (opts.cloudCounts||{}).waybill_count ?? 1 }];
         } else {
           data = b._selected ? [{ warehouse_id: 'w' }] : null;
         }
@@ -1390,3 +1394,21 @@ async function waitForRestoreDone(input, tries = 60) {
 function appState(window) {
   try { return window.eval('state'); } catch (e) { return null; }
 }
+
+test('همگام‌سازی v6.9.53: دستگاه خالی ارسال نمی‌کند و دکمه ارسال بسته است', async () => {
+  const empty = seed(); empty.items = []; empty.waybills = [];
+  const { window, calls } = await bootCloud(empty, { cloudCounts: { item_count: 225, waybill_count: 40 } });
+  window.document.getElementById('cloudEmail').value = 'manager@example.com';
+  window.document.getElementById('cloudPassword').value = 'secret';
+  await window.cloudLogin();
+  await new Promise(r => setTimeout(r, 50));
+  const pushBtn = window.document.getElementById('cloudPushBtn');
+  assert.strictEqual(pushBtn.disabled, true, 'دکمه ارسال دستگاه خالی باید بسته باشد');
+  assert.ok(/ارسال بسته است/.test(window.document.getElementById('cloudCounts').textContent), 'توضیح فارسی بسته بودن باید دیده شود');
+  assert.ok(/225|۲۲۵/.test(window.document.getElementById('cloudCounts').textContent), 'شمارش سرور باید دیده شود: ' + window.document.getElementById('cloudCounts').textContent);
+  const ok = await window.cloudPush();
+  assert.strictEqual(ok, false, 'ارسال خالی باید رد شود');
+  assert.strictEqual(calls.updates.length, 0, 'هیچ نوشتنی نباید به سرور برود');
+  assert.ok(/دریافت نسخه کامل/.test(window.document.getElementById('cloudStatus').textContent), 'پیام باید به دریافت هدایت کند');
+  window.close();
+});

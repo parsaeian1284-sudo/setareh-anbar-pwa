@@ -182,7 +182,7 @@ test('پالت ۴ مشکی براق در theme.css مرکزی است', () => {
   const theme = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'theme.css'), 'utf8');
   assert.match(theme, /--bg:#000000/);
   assert.match(theme, /--bg:#FBF7EE/);
-  assert.match(theme, /--accent:#8F1232/);
+  assert.match(theme, /--accent:#0A0A0B/);
   assert.match(theme, /--gold:#E9C766/);
 });
 

@@ -2680,7 +2680,7 @@ window.escJsAttrGlobal = escJsAttrGlobal;
     if (!hero) {
       hero = document.createElement('div');
       hero.id = 'cashHero';
-      hero.className = 'cash-hero';
+      hero.className = 'cash-hero'; hero.style.setProperty('color','var(--gold-soft)','important');
       root.insertBefore(hero, root.firstChild);
     }
     const today = (typeof todayISO === 'function' ? todayISO() : new Date().toISOString().slice(0,10));
@@ -2690,9 +2690,9 @@ window.escJsAttrGlobal = escJsAttrGlobal;
     const dayIn = day.filter(c => String(c.type||'').startsWith('in-')).reduce((s,c)=>s+(Number(c.amount)||0),0);
     const dayOut = day.filter(c => !String(c.type||'').startsWith('in-')).reduce((s,c)=>s+(Number(c.amount)||0),0);
     hero.innerHTML =
-      '<div class="ch-label">موجودی فعلی صندوق</div>' +
-      '<div class="ch-bal">' + money(bal) + '</div>' +
-      '<div class="ch-today">' +
+      '<div class="ch-label" style="color:var(--gold-soft) !important">موجودی فعلی صندوق</div>' +
+      '<div class="ch-bal" style="color:var(--gold-soft) !important">' + money(bal) + '</div>' +
+      '<div class="ch-today" style="color:var(--gold-soft) !important">' +
       '<span>امروز +' + fa0(dayIn) + '</span>' +
       '<span>امروز −' + fa0(dayOut) + '</span>' +
       '<span>خالص ' + fa0(dayIn - dayOut) + '</span>' +
@@ -3695,7 +3695,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.52';
+  const VER = '6.9.53';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -4035,7 +4035,7 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs(), b = document.body;
     ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
     ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
-    b.classList.remove('galaxy-spin'); /* v6.9.52: منظومه ثابت است، نمی‌چرخد */
+    b.classList.remove('galaxy-spin'); /* v6.9.53: منظومه ثابت است، نمی‌چرخد */
     return pr;
   }
   function ensureGalaxySettings() {
@@ -4480,7 +4480,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
 
-/* --- v6.9.52: حباب انتخاب liquid glass داخل برنامه ---
+/* --- v6.9.53: حباب انتخاب liquid glass داخل برنامه ---
    فیلترهای چیپی و واحد حواله یک حباب شیشه‌ای دارند که هنگام عوض‌شدن
    انتخاب، با کش‌آمدن ملایم بین گزینه‌ها سر می‌خورد و به گزینه تازه
    می‌چسبد؛ مثل حباب‌های تقویم عکس پارسا. انتخاب و ثبت داده عوض نمی‌شود. */

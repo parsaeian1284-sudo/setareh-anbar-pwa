@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#000000" />
-  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.9.52" />
+  <meta name="apple-mobile-web-app-title" content="انبار ستاره v6.9.53" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="انبار ستاره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>انبار ستاره یزد · v6.9.52</title>
+  <title>انبار ستاره یزد · v6.9.53</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
@@ -19,10 +19,10 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" referrerpolicy="no-referrer" />
   <!-- ?v= نسخه: سرویس‌ورکر قدیمی ممکن است نسخه‌ی کش‌شده را بدهد؛ با تغییر نسخه، آدرس عوض می‌شود و مرورگر فایل تازه می‌گیرد -->
-  <link rel="stylesheet" href="./styles.css?v=6.9.52" />
-  <link rel="stylesheet" href="./design.css?v=6.9.52" />
-  <link rel="stylesheet" href="./mobo.css?v=6.9.52" />
-  <link rel="stylesheet" href="./theme.css?v=6.9.52" />
+  <link rel="stylesheet" href="./styles.css?v=6.9.53" />
+  <link rel="stylesheet" href="./design.css?v=6.9.53" />
+  <link rel="stylesheet" href="./mobo.css?v=6.9.53" />
+  <link rel="stylesheet" href="./theme.css?v=6.9.53" />
 <style id="themeUiCss">
 /* v5.7.0 — تنظیمات رنگ و فونت بخش‌ها: همه با var() خوانده می‌شوند */
 :root {               --footer-size: 12px; }
@@ -54,7 +54,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
 </style>
 
 <script src="./cloud-config.js" defer></script>
-  <script src="./logo.js?v=6.9.52" defer></script>
+  <script src="./logo.js?v=6.9.53" defer></script>
 </head>
 <body class="theme-dark">
 
@@ -66,11 +66,12 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
       <button id="cloudLoginBtn" type="button" onclick="cloudLogin()">ورود مدیر</button>
     </div>
     <div class="cloud-row" id="cloudActions" style="display:none">
-      <button id="cloudPullBtn" type="button" onclick="cloudPull()">دریافت از سرور</button>
+      <button id="cloudPullBtn" type="button" class="cloud-pull-primary" onclick="cloudPull()">⬇ دریافت نسخه کامل روی گوشی مدیر</button>
       <button id="cloudPushBtn" type="button" onclick="cloudPush()">ارسال نسخه فعلی به سرور</button>
       <button id="cloudBackupsBtn" type="button" onclick="openBackupsModal_()">پشتیبان‌های ابری</button>
       <button id="cloudLogoutBtn" type="button" onclick="cloudLogout()">خروج</button>
     </div>
+    <div id="cloudCounts" role="status" style="display:none"></div>
     <div id="cloudStatus" role="status">در حال آماده‌سازی اتصال آنلاین انبار ستاره...</div>
     <div id="autoBackupStatus" style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6"></div>
   </section>
@@ -652,7 +653,7 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   <!-- Bottom Navigation -->
   
     <!-- فوتر داخلی برنامه -->
-    <footer class="app-footer" id="appFooter"><div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه 6.9.52</div></footer>
+    <footer class="app-footer" id="appFooter"><div class="ft-line"><span class="fbrand">گروه امپارس | طراحی و توسعه وب و اپلیکیشن</span></div><div class="ft-ver" id="appVersionLabel">نسخه 6.9.53</div></footer>
 <div class="nav-backdrop" id="navBackdrop"></div>
 <nav class="bottom-nav" id="appNav">
     <button class="nav-btn active" data-tab="inventory" onclick="switchTab('inventory')">
@@ -754,18 +755,18 @@ body.theme-dark #themePartsCard .tp-sec { color: var(--sec-head-tx); border-bott
   }
   </script>
 
-  <script src="./lib/calc.js?v=6.9.52" defer></script>
-  <script src="./lib/backup.js?v=6.9.52" defer></script>
-  <script src="./lib/health.js?v=6.9.52" defer></script>
-  <script src="./lib/errors.js?v=6.9.52" defer></script>
-  <script src="./lib/waybill-lines.js?v=6.9.52" defer></script>
-  <script src="./lib/wh-map-core.js?v=6.9.52" defer></script>
-  <script src="./app.js?v=6.9.52" defer></script>
-  <script src="./addons.js?v=6.9.52" defer></script>
-  <script src="./lib/mobo-core.js?v=6.9.52" defer></script>
-  <script src="./lib/mobo-drag.js?v=6.9.52" defer></script>
-  <script src="./mobo.js?v=6.9.52" defer></script>
-  <script src="./scanner.js?v=6.9.52" defer></script>
+  <script src="./lib/calc.js?v=6.9.53" defer></script>
+  <script src="./lib/backup.js?v=6.9.53" defer></script>
+  <script src="./lib/health.js?v=6.9.53" defer></script>
+  <script src="./lib/errors.js?v=6.9.53" defer></script>
+  <script src="./lib/waybill-lines.js?v=6.9.53" defer></script>
+  <script src="./lib/wh-map-core.js?v=6.9.53" defer></script>
+  <script src="./app.js?v=6.9.53" defer></script>
+  <script src="./addons.js?v=6.9.53" defer></script>
+  <script src="./lib/mobo-core.js?v=6.9.53" defer></script>
+  <script src="./lib/mobo-drag.js?v=6.9.53" defer></script>
+  <script src="./mobo.js?v=6.9.53" defer></script>
+  <script src="./scanner.js?v=6.9.53" defer></script>
   <!-- رجیستر سرویس‌ورکر در app.js انجام می‌شود (همراه با بررسی دوره‌ای نسخه)؛ تکرار نکنید -->
 </body>
 </html>

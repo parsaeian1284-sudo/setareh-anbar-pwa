@@ -123,11 +123,11 @@ test('v6.9.51 پالت ۴ مشکی براق فقط در theme.css مرکزی ا�
   const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
   assert.match(theme, /body\.theme-dark \{[\s\S]*?--bg:#000000/);
   assert.match(theme, /:root \{[\s\S]*?--bg:#FBF7EE/);
-  assert.match(theme, /--accent:#8F1232/);
+  assert.match(theme, /--accent:#0A0A0B/);
   assert.match(theme, /--gold:#E9C766/);
   assert.match(theme, /--success:#8FE3AE/);
   for (const [fg, bg] of [['#FFFFFF','#000000'],['#D8D8DE','#000000'],['#E9C766','#000000'],
-      ['#111111','#FBF7EE'],['#5A5248','#FBF7EE'],['#8F1232','#FBF7EE'],['#F5D67A','#0A0A0B']]) {
+      ['#111111','#FBF7EE'],['#5A5248','#FBF7EE'],['#0A0A0B','#FBF7EE'],['#F5D67A','#0A0A0B']]) {
     assert.ok(contrast(fg, bg) >= 4.5, fg + ' روی ' + bg);
   }
 });

@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.52';
+const APP_VERSION = '6.9.53';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
@@ -3203,7 +3203,7 @@ const APP_VERSION = '6.9.52';
     // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
     // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
     function paperSafeDom_(root) {
-      // v6.9.52: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
+      // v6.9.53: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
       (function walk(el) {
         el.style.setProperty('color', 'black', 'important');
         el.style.setProperty('-webkit-text-fill-color', 'black', 'important');
@@ -5368,6 +5368,7 @@ const APP_VERSION = '6.9.52';
     }
 
     function renderAll() {
+      try { if (typeof renderSyncGuard_ === 'function') renderSyncGuard_(); } catch (e) {}
       // هر تب هنگام باز شدن در switchTab هم رندر می‌شود؛ رندرِ تب‌های پنهان کارِ
       // تکراری و گران است (با ۲۰۰۰ حواله ~۱.۵ ثانیه). پس فقط تب فعال رندر می‌شود.
       if (tabIsActive_('inventory')) { renderInventory(); renderIncomings(); }
@@ -5568,6 +5569,7 @@ const APP_VERSION = '6.9.52';
         document.getElementById('cloudPullBtn').textContent='دریافت نسخه کامل روی گوشی مدیر';
         cloudStatus('ورود مدیر تأیید شد. ارسال موجودی برای دوستان فقط با دکمه ارسال انجام می‌شود.');
         try { runAutoBackup_(); } catch (e) {}
+        try { refreshCloudCounts_(); } catch (e) {}
       }else{
         document.body.classList.remove('manager-authenticated');
         showInventoryOnly();
@@ -5593,6 +5595,45 @@ const APP_VERSION = '6.9.52';
       } catch (e) {}
     }
 
+
+    // ===== v6.9.53: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
+    let cloudLatestCounts_ = null; // {itemCount, waybillCount, at} آخرین پشتیبان ابری
+    function localCounts_(){ return { itemCount:(state.items||[]).length, waybillCount:(state.waybills||[]).length }; }
+    function countsText_(c){ return faNum(c.itemCount,0)+' کالا و '+faNum(c.waybillCount,0)+' حواله'; }
+    function renderSyncGuard_(){
+      try{
+        const box=document.getElementById('cloudCounts');
+        const push=document.getElementById('cloudPushBtn');
+        if(!box||!push) return;
+        const local=localCounts_();
+        const guard=(window.Backup&&window.Backup.pushGuard)?window.Backup.pushGuard(local,cloudLatestCounts_):{allowed:true};
+        box.style.display='block';
+        box.innerHTML='📱 این دستگاه: <b>'+countsText_(local)+'</b>'+
+          (cloudLatestCounts_ ? '<br>☁️ نسخه سرور: <b>'+countsText_(cloudLatestCounts_)+'</b>'+(cloudLatestCounts_.at?' ('+esc(cloudLatestCounts_.at)+')':'') : '<br>☁️ نسخه سرور: هنوز خوانده نشده')+
+          (guard.allowed ? '' : '<br><b>⛔ ارسال بسته است:</b> '+(guard.reason==='empty'
+            ? 'این دستگاه خالی است؛ اول «دریافت نسخه کامل» را بزن تا موجودی سرور بیاید اینجا.'
+            : 'داده این دستگاه خیلی کمتر از سرور است؛ اول «دریافت نسخه کامل» را بزن.'));
+        box.classList.toggle('cloud-counts-blocked', !guard.allowed);
+        if(cloudRole==='manager'){
+          push.disabled=!guard.allowed;
+          push.title=guard.allowed?'':'ارسال بسته است؛ اول نسخه کامل را از سرور دریافت کن';
+          push.textContent=guard.allowed?'ارسال نسخه فعلی به سرور':'⛔ ارسال بسته است (دستگاه خالی/کم‌داده)';
+        }
+      }catch(e){}
+    }
+    async function refreshCloudCounts_(){
+      try{
+        if(!cloudClient||cloudRole!=='manager'){renderSyncGuard_();return;}
+        const {data,error}=await cloudClient.from('warehouse_state_backups')
+          .select('created_at,item_count,waybill_count').eq('warehouse_id',CLOUD_WAREHOUSE_ID)
+          .order('created_at',{ascending:false}).limit(1);
+        if(!error&&data&&data.length){
+          cloudLatestCounts_={itemCount:Number(data[0].item_count)||0,waybillCount:Number(data[0].waybill_count)||0,
+            at:new Date(data[0].created_at).toLocaleString(calLocale())};
+        }
+      }catch(e){}
+      renderSyncGuard_();
+    }
     async function cloudPull(){
       await ensureHeavyLibs();
       if(cloudRole!=='manager'){await cloudPullInventory();return;}
@@ -5626,6 +5667,7 @@ const APP_VERSION = '6.9.52';
       renderAll();
       if(typeof refreshItemList==='function')refreshItemList();
       if(typeof loadSettingsToForm==='function')loadSettingsToForm();
+      renderSyncGuard_();
       cloudStatus('دریافت موفق بود. آخرین به‌روزرسانی سرور: '+new Date(data.updated_at).toLocaleString(calLocale())+(hadRemoteWebhook_?' آدرس کانال (webhook) نسخه سرور برای امنیت پاک شد؛ در تنظیمات دوباره وارد کنید.':''));
     }
     let cloudPushBusy_ = false;
@@ -5638,7 +5680,18 @@ const APP_VERSION = '6.9.52';
       if(!cloudClient||!cloudUser){cloudStatus('ابتدا وارد حساب مدیر شو.',true);return false;}
       // فقط نقش manager اجازه‌ی بازنویسی نسخه‌ی سرور را دارد (RLS هم باید همین را تضمین کند)
       if(cloudRole!=='manager'){cloudStatus('این حساب اجازه‌ی ارسال اطلاعات را ندارد؛ فقط مدیر انبار می‌تواند.',true);return false;}
-      if(!confirm('نسخه فعلی این گوشی در سرور ذخیره می‌شود و اطلاعات قبلی سرور را جایگزین می‌کند. فقط اگر از صحت اطلاعات مطمئنی ادامه بده.'))return false;
+      await refreshCloudCounts_();
+      const localC_=localCounts_();
+      const guard_=(window.Backup&&window.Backup.pushGuard)?window.Backup.pushGuard(localC_,cloudLatestCounts_):{allowed:true};
+      if(!guard_.allowed){
+        cloudStatus(guard_.reason==='empty'
+          ? '⛔ ارسال بسته است: این دستگاه خالی است (۰ کالا و ۰ حواله) و ارسال، نسخه سالم سرور را پاک می‌کند. اول «دریافت نسخه کامل روی گوشی مدیر» را بزن.'
+          : '⛔ ارسال بسته است: داده این دستگاه ('+countsText_(localC_)+') خیلی کمتر از نسخه سرور ('+countsText_(cloudLatestCounts_)+') است. اول «دریافت نسخه کامل» را بزن.',true);
+        renderSyncGuard_(); return false;
+      }
+      if(!confirm('⚠️ ارسال به سرور\n\nاز این دستگاه ارسال می‌شود: '+countsText_(localC_)+
+        (cloudLatestCounts_?'\nنسخه فعلی سرور که جایگزین می‌شود: '+countsText_(cloudLatestCounts_):'')+
+        '\n\nفقط اگر مطمئنی داده این دستگاه کامل و درست است ادامه بده.'))return false;
       cloudStatus('در حال ارسال اطلاعات به سرور...');
       const payload=JSON.parse(JSON.stringify(state));
       // updated_at سرور خوانده می‌شود تا معلوم شود بعد از آخرین دریافت/ارسال،
@@ -5707,6 +5760,7 @@ const APP_VERSION = '6.9.52';
       const {error:publishError}=await cloudClient.rpc('publish_inventory',{p_warehouse_id:CLOUD_WAREHOUSE_ID,p_rows:inventoryRows});
       if(publishError){cloudStatus('نسخه کامل مدیر ذخیره شد، اما ارسال موجودی برای دوستان ناموفق بود (دوباره «ارسال» بزن): '+publishError.message,true);return;}
       localStorage.setItem('lastServerSendAt', String(Date.now()));
+      cloudLatestCounts_=localCounts_(); renderSyncGuard_();
       cloudStatus('موجودی کالاها برای دوستان منتشر شد؛ نسخه کامل و خصوصی مدیر نیز ذخیره شد. دوستان فقط موجودی را می‌بینند.');
       return true;
       } finally {
@@ -5825,6 +5879,7 @@ const APP_VERSION = '6.9.52';
       autoBackupTimer_ = setTimeout(function () {
         autoBackupTimer_ = null;
         try { runAutoBackup_(); } catch (e) {}
+        try { refreshCloudCounts_(); } catch (e) {}
       }, ms);
     }
     function scheduleAutoBackup_() {

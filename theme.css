@@ -9,7 +9,7 @@
   --bg:#FBF7EE; --surface:#FFFFFF; --surface-2:#F3EAD9; --surface-3:#E9DCC2;
   --text:#111111; --muted:#5A5248; --border:#DDD2BE;
   --primary:#0A0A0B; --on-primary:#F5D67A;
-  --accent:#8F1232; --accent-bright:#E5A51F; --gold:#B97A00; --gold-soft:#F5D67A;
+  --accent:#0A0A0B; --accent-bright:#E5A51F; --gold:#B97A00; --gold-soft:#F5D67A;
   --silver:#E8ECF2; --black-gloss:#0A0A0B; --on-black:#FFFFFF; --orbit:#C9B48A;
   --success:#176B35; --success-bg:#E3F4E5;
   --warn:#7A4D00; --warn-bg:#FFF0C7;
@@ -1347,3 +1347,187 @@ body.theme-dark {
     background-color:var(--bg) !important;
   }
 } }
+
+/* v6.9.53 ممیزی خوانایی همه بخش‌ها (روز و شب، فقط صفحه) */
+@media screen {
+  
+  html body #cashHero, html body #cashHero * { color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important; opacity:1 !important; }
+  /* چیپ فعال: طلایی با متن مشکی، هر دو تم */
+  html body .chip.active, html body button.chip.active,
+  html body .filter-chip.active, html body .filter-chips .chip.active {
+    background:linear-gradient(145deg,var(--gold-soft),var(--accent-bright)) !important;
+    color:var(--black-gloss) !important; -webkit-text-fill-color:var(--black-gloss) !important;
+    border-color:var(--gold) !important; font-weight:800 !important;
+  }
+  /* دکمه‌های outline در روز: متن تیره خوانا، نه طلایی کم‌رنگ روی عاجی */
+  html body:not(.theme-dark) .btn-outline {
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+    border-color:var(--gold) !important; background:var(--surface) !important;
+  }
+  html body:not(.theme-dark) .badge {
+    background:var(--black-gloss) !important; color:var(--gold-soft) !important;
+    -webkit-text-fill-color:var(--gold-soft) !important;
+  }
+  /* شماره حواله طلایی کم‌رنگ روی عاجی خوانا شود */
+  html body:not(.theme-dark) .wb-no, html body:not(.theme-dark) .load-no { color:var(--gold) !important; }
+  /* پانل MOBO: مشکی براق پالت ۴ در روز، نه زرشکی قدیمی */
+  html body:not(.theme-dark) #moboPanel.open {
+    background:var(--surface) !important; color:var(--text) !important;
+    border-color:var(--gold) !important;
+    box-shadow:0 24px 60px color-mix(in srgb,var(--shadow) 35%,transparent) !important;
+  }
+  html body:not(.theme-dark) .mobo-head {
+    background:linear-gradient(145deg,var(--surface-3),var(--black-gloss) 72%) !important;
+    color:var(--gold-soft) !important;
+  }
+  html body:not(.theme-dark) .mobo-mode button[aria-pressed="true"],
+  html body:not(.theme-dark) .mobo-msg.user,
+  html body:not(.theme-dark) .mobo-actions button,
+  html body:not(.theme-dark) .mobo-send {
+    background:var(--black-gloss) !important; color:var(--gold-soft) !important;
+    -webkit-text-fill-color:var(--gold-soft) !important; border-color:var(--gold) !important;
+  }
+  html body:not(.theme-dark) .mobo-form textarea {
+    background:var(--surface-2) !important; color:var(--text) !important;
+    border-color:var(--border) !important;
+  }
+  html body:not(.theme-dark) .mobo-msg.bot { background:var(--surface-2) !important; color:var(--text) !important; }
+  /* شب: متن پانل MOBO سفید خوانا */
+  html body.theme-dark #moboPanel.open { background:var(--surface) !important; color:var(--text) !important; }
+  html body.theme-dark .mobo-head { background:linear-gradient(145deg,var(--surface-3),var(--black-gloss) 72%) !important; color:var(--gold-soft) !important; }
+  html body.theme-dark .mobo-msg.bot, html body.theme-dark .mobo-mode-note,
+  html body.theme-dark .mobo-voice-status { color:var(--text) !important; opacity:1 !important; }
+  html body.theme-dark .mobo-form textarea { background:var(--surface-2) !important; color:var(--text) !important; }
+  /* عنوان MOBO بریده نشود و چیپ‌های سریع از لبه رد نشوند */
+  .mobo-title strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mobo-quick { padding-inline:12px !important; }
+  /* مودال‌ها: عنوان و ورودی‌ها خوانا در هر دو تم، بدون زرشکی */
+  html body .modal-overlay .modal, html body .modal-overlay > div {
+    background:var(--surface) !important; color:var(--text) !important;
+  }
+  html body .modal-overlay h3, html body .modal-overlay h2 {
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+  }
+  html body .modal-overlay input, html body .modal-overlay select, html body .modal-overlay textarea {
+    background:var(--surface-2) !important; color:var(--text) !important;
+    -webkit-text-fill-color:var(--text) !important; border:1px solid var(--border) !important;
+  }
+  html body .modal-overlay input::placeholder, html body .modal-overlay textarea::placeholder {
+    color:var(--muted) !important; -webkit-text-fill-color:var(--muted) !important; opacity:1 !important;
+  }
+  /* منو: پس‌زمینه تیره خنثی، نه زرشکی */
+  html body #appNav { background:var(--surface) !important; color:var(--text) !important; }
+  html body .nav-scrim, html body .app-nav-scrim, html body .menu-scrim {
+    background:color-mix(in srgb,var(--overlay) 55%,transparent) !important;
+  }
+  /* صندوق و کارت‌های قدیمی رنگی */
+  html body #more-cash .card, html body .cash-card {
+    background:var(--surface) !important; color:var(--text) !important;
+  }
+  /* جدول مشخصات سایز و پنل کالای جدید ورودی */
+  html body #more-sizeref table, html body #more-sizeref th, html body #more-sizeref td {
+    background:var(--surface) !important; color:var(--text) !important; border-color:var(--border) !important;
+  }
+  html body #more-sizeref th { background:var(--surface-2) !important; }
+  html body .in-existing-field, html body .in-new-fields {
+    background:var(--surface-2) !important; color:var(--text) !important;
+  }
+  html body .in-existing-field label, html body .in-existing-field small,
+  html body .in-new-fields label { color:var(--text) !important; opacity:1 !important; }
+  /* تنظیمات: سربرگ‌های تاشو خوانا، بدون صورتی */
+  html body #tab-settings .card.fold > .foldHead {
+    background:var(--surface-2) !important; color:var(--text) !important;
+    -webkit-text-fill-color:var(--text) !important;
+  }
+  html body.theme-dark #tab-settings .card.fold > .foldHead { color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important; }
+  /* پانویس و نسخه */
+  html body .fbrand, html body .ft-ver { color:var(--muted) !important; opacity:1 !important; }
+  html body.theme-dark .ft-ver { color:var(--silver) !important; }
+  /* متن وارد کردن حواله از لبه رد نشود */
+  html body #more-import p, html body #more-import div { overflow-wrap:anywhere; }
+  /* MOBO روی فیلدها ننشیند: پیش‌فرض پایین‌تر و جمع‌وجورتر */
+  body.manager-authenticated #moboFab { bottom:calc(96px + env(safe-area-inset-bottom,0px)); }
+}
+@layer ds { @media screen {
+  html body .modal-overlay .modal, html body .modal-overlay > div {
+    background:var(--surface) !important; color:var(--text) !important;
+  }
+  html body .modal-overlay h3, html body .modal-overlay h2, html body .modal-overlay p {
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+  }
+  html body .modal-overlay input, html body .modal-overlay select, html body .modal-overlay textarea {
+    background:var(--surface-2) !important; background-image:none !important;
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+    border:1px solid var(--border) !important;
+  }
+  html body #appNav { background:var(--surface) !important; }
+  html body .nav-backdrop, html body .appnav-backdrop, html body .menu-backdrop,
+  html body .bottom-nav-backdrop {
+    background:color-mix(in srgb,var(--overlay) 55%,transparent) !important;
+  }
+} }
+@layer ds { @media screen {
+  html body #navBackdrop { background:color-mix(in srgb,var(--overlay) 55%,transparent) !important; }
+} }
+@layer ds { @media screen {
+  html body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  html body select, html body textarea {
+    background:var(--surface-2) !important; background-image:none !important;
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+    border:1px solid var(--border) !important;
+  }
+  html body input::placeholder, html body textarea::placeholder {
+    color:var(--muted) !important; -webkit-text-fill-color:var(--muted) !important; opacity:1 !important;
+  }
+  /* کارت موجودی صندوق: مشکی براق و طلایی، نه نارنجی/زرشکی */
+  html body #more-cash .cash-hero, html body #more-cash [class*="cash"] {
+    background:linear-gradient(145deg,var(--surface-3),var(--black-gloss) 75%) !important;
+    color:var(--gold-soft) !important;
+  }
+} }
+@layer ds { @media screen {
+  html body:not(.theme-dark) {
+    --ds-field:var(--surface-2) !important; --ds-sheet:var(--surface) !important;
+    --ds-surface:var(--surface) !important; --ds-surface-2:var(--surface-2) !important;
+    --ds-text:var(--text) !important; --ds-muted:var(--muted) !important;
+    --ds-line:var(--border) !important; --ds-line-2:var(--border) !important;
+  }
+  html body #more-cash .cash-hero, html body #more-cash [class*="cash"] {
+    background:var(--black-gloss) !important; background-image:none !important; color:var(--gold-soft) !important;
+  }
+  html body #more-cash [class*="cash"] * { color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important; }
+} }
+@media screen {
+  html body.manager-authenticated input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  html body.manager-authenticated select, html body.manager-authenticated textarea {
+    background:var(--surface-2) !important; background-image:none !important;
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+  }
+  html body.manager-authenticated #more-cash [class*="cash"],
+  html body.manager-authenticated #more-cash [class*="cash"] * {
+    color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important;
+  }
+}
+@layer ds { @media screen {
+  html body.manager-authenticated input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),
+  html body.manager-authenticated select, html body.manager-authenticated textarea {
+    background:var(--surface-2) !important; background-image:none !important;
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+    border:1px solid var(--border) !important;
+  }
+  html body.manager-authenticated #more-cash [class*="cash"],
+  html body.manager-authenticated #more-cash [class*="cash"] * {
+    color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important;
+  }
+} }
+@layer ds { @media screen {
+  html body #cashHero, html body #cashHero * {
+    color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important;
+  }
+  html body #cashHero { background:var(--black-gloss) !important; background-image:none !important; }
+} }
+@media screen {
+  #cashHero, #cashHero .ch-label, #cashHero .ch-bal, #cashHero .ch-today span {
+    color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important; opacity:1 !important;
+  }
+}
