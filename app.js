@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.50';
+const APP_VERSION = '6.9.51';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
@@ -3203,7 +3203,7 @@ const APP_VERSION = '6.9.50';
     // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
     // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
     function paperSafeDom_(root) {
-      // v6.9.50: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
+      // v6.9.51: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
       (function walk(el) {
         el.style.setProperty('color', 'black', 'important');
         el.style.setProperty('-webkit-text-fill-color', 'black', 'important');

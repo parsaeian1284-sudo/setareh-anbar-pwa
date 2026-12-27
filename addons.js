@@ -3695,7 +3695,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.50';
+  const VER = '6.9.51';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -4035,7 +4035,7 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs(), b = document.body;
     ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
     ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
-    b.classList.remove('galaxy-spin'); /* v6.9.50: منظومه ثابت است، نمی‌چرخد */
+    b.classList.remove('galaxy-spin'); /* v6.9.51: منظومه ثابت است، نمی‌چرخد */
     return pr;
   }
   function ensureGalaxySettings() {
@@ -4151,17 +4151,24 @@ window.unitToCartons_ = unitToCartons_;
         return Math.hypot(tx - cx, ty - cy) < Math.max(84, cr.width * 0.62);
       };
       const reset = function (animate) {
-        tile.classList.remove('is-dragging');
+        tile.classList.remove('is-dragging', 'is-pressed');
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (animate && !reducedMotion) {
+          tile.classList.remove('is-returning'); void tile.offsetWidth;
+          tile.classList.add('is-returning');
+          setTimeout(function () { tile.classList.remove('is-returning'); }, 600);
+        }
         const c = centerEl(); if (c) c.classList.remove('is-drop-ready');
-        if (animate) tile.style.setProperty('transition', 'transform .38s cubic-bezier(.2,.85,.25,1)', 'important');
+        if (animate) tile.style.setProperty('transition', 'transform .52s cubic-bezier(.18,.9,.24,1.18)', 'important');
         tile.style.removeProperty('transform');
         tile.style.removeProperty('z-index');
-        if (animate) setTimeout(function () { tile.style.removeProperty('transition'); }, 400);
+        if (animate) setTimeout(function () { tile.style.removeProperty('transition'); }, 560);
         dragging = false; dx = 0; dy = 0;
       };
       tile.addEventListener('pointerdown', function (e) {
         if (e.button !== undefined && e.button !== 0) return;
         startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; dragging = false;
+        tile.classList.add('is-pressed');
         if (e.pointerId !== undefined && tile.setPointerCapture) { try { tile.setPointerCapture(e.pointerId); } catch (err) {} }
       });
       tile.addEventListener('pointermove', function (e) {
@@ -4170,14 +4177,23 @@ window.unitToCartons_ = unitToCartons_;
         if (!dragging && Math.hypot(dx, dy) < 9) return;
         dragging = true;
         tile.classList.add('is-dragging');
-        const depth = getComputedStyle(tile).getPropertyValue('--depth').trim() || '1';
+        const depth = parseFloat(getComputedStyle(tile).getPropertyValue('--depth')) || 1;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        /* قطره در جهت کشیدن کش می‌آید، ولی نوشته نمی‌چرخد */
+        const stretch = reducedMotion ? 0 : Math.min(.13, Math.hypot(dx, dy) / 900);
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        tile.classList.remove('is-pressed');
         tile.style.setProperty('transition', 'none', 'important');
-        tile.style.setProperty('transform', 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(' + depth + ')', 'important');
+        tile.style.setProperty('transform',
+          'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) rotate(' + angle + 'deg)' +
+          ' scale(' + (depth * (1 + stretch)) + ',' + (depth * (1 - stretch * .55)) + ')' +
+          ' rotate(' + (-angle) + 'deg)', 'important');
         tile.style.setProperty('z-index', '30', 'important');
         const c = centerEl(); if (c) c.classList.toggle('is-drop-ready', nearCenter());
         if (e.cancelable) e.preventDefault();
       });
       const finish = function (e) {
+        tile.classList.remove('is-pressed');
         if (!dragging) { startX = 0; startY = 0; return; }
         const open = nearCenter();
         suppressClick = true;
@@ -4187,7 +4203,7 @@ window.unitToCartons_ = unitToCartons_;
         setTimeout(function () { suppressClick = false; }, 450);
       };
       tile.addEventListener('pointerup', finish);
-      tile.addEventListener('pointercancel', function () { if (dragging) { suppressClick = true; reset(true); setTimeout(function () { suppressClick = false; }, 450); } startX = 0; startY = 0; });
+      tile.addEventListener('pointercancel', function () { tile.classList.remove('is-pressed'); if (dragging) { suppressClick = true; reset(true); setTimeout(function () { suppressClick = false; }, 450); } startX = 0; startY = 0; });
       tile.addEventListener('click', function (e) {
         if (!suppressClick) return;
         /* کلیک خودمان بعد از رهاکردن روی لوگو باید رد شود؛ کلیک واقعیِ
@@ -4456,3 +4472,112 @@ window.unitToCartons_ = unitToCartons_;
 })();
 
 /* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
+
+/* --- v6.9.51: حباب انتخاب liquid glass داخل برنامه ---
+   فیلترهای چیپی و واحد حواله یک حباب شیشه‌ای دارند که هنگام عوض‌شدن
+   انتخاب، با کش‌آمدن ملایم بین گزینه‌ها سر می‌خورد و به گزینه تازه
+   می‌چسبد؛ مثل حباب‌های تقویم عکس پارسا. انتخاب و ثبت داده عوض نمی‌شود. */
+(function () {
+  'use strict';
+  var GROUP_SELECTOR = '.filter-chips, .wb-units';
+  var OPTION_SELECTOR = ':scope > .chip.active, :scope > .chip.on, ' +
+    ':scope > .wb-unit-chip.active, :scope > .wb-unit-chip.on';
+  var scheduled = false;
+
+  function reducedMotion() {
+    return !!(window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function ensureBubble(group) {
+    if (!group.classList.contains('liquid-select')) group.classList.add('liquid-select');
+    var bubble = group.querySelector(':scope > .liquid-selection');
+    if (!bubble) {
+      bubble = document.createElement('span');
+      bubble.className = 'liquid-selection';
+      bubble.setAttribute('aria-hidden', 'true');
+      group.insertBefore(bubble, group.firstChild);
+    }
+    return bubble;
+  }
+  function moveBubble(group, animate) {
+    if (!group || !group.querySelector) return;
+    var bubble = ensureBubble(group);
+    var active = group.querySelector(OPTION_SELECTOR);
+    if (!active || !active.offsetWidth || !active.offsetHeight) {
+      if (bubble.classList.contains('is-visible')) bubble.classList.remove('is-visible');
+      return;
+    }
+    var x = active.offsetLeft;
+    var y = active.offsetTop;
+    var prevX = parseFloat(bubble.dataset.x);
+    var prevY = parseFloat(bubble.dataset.y);
+    var hasPrev = isFinite(prevX) && isFinite(prevY) &&
+      bubble.classList.contains('is-visible');
+    var distance = hasPrev ? Math.hypot(x - prevX, y - prevY) : 0;
+
+    bubble.style.width = active.offsetWidth + 'px';
+    bubble.style.height = active.offsetHeight + 'px';
+    bubble.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    bubble.dataset.x = String(x);
+    bubble.dataset.y = String(y);
+    if (!bubble.classList.contains('is-visible')) bubble.classList.add('is-visible');
+
+    if (animate && hasPrev && distance > 2 && !reducedMotion() && bubble.animate) {
+      /* وسط راه حباب در جهت حرکت کش می‌آید، بعد روی گزینه تازه جمع می‌شود */
+      var stretch = Math.min(.22, distance / 520);
+      var midX = prevX + (x - prevX) * .58;
+      var midY = prevY + (y - prevY) * .58;
+      var horizontal = Math.abs(x - prevX) >= Math.abs(y - prevY);
+      var sx = horizontal ? 1 + stretch : 1 - stretch * .45;
+      var sy = horizontal ? 1 - stretch * .45 : 1 + stretch;
+      bubble.animate([
+        { transform: 'translate(' + prevX + 'px,' + prevY + 'px) scale(1,1)' },
+        { transform: 'translate(' + midX + 'px,' + midY + 'px) scale(' + sx + ',' + sy + ')', offset: .55 },
+        { transform: 'translate(' + x + 'px,' + y + 'px) scale(1.035,.96)', offset: .82 },
+        { transform: 'translate(' + x + 'px,' + y + 'px) scale(1,1)' }
+      ], { duration: 430, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    }
+  }
+  function refreshAll(animate) {
+    document.querySelectorAll(GROUP_SELECTOR).forEach(function (group) {
+      moveBubble(group, !!animate);
+    });
+  }
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      refreshAll(false);
+    }, 16);
+  }
+
+  document.addEventListener('click', function (e) {
+    var option = e.target && e.target.closest &&
+      e.target.closest('.filter-chips > .chip, .wb-units > .wb-unit-chip');
+    if (!option) return;
+    var group = option.parentElement;
+    /* بعد از هندلر خود گزینه، حباب به انتخاب تازه سر بخورد */
+    setTimeout(function () { moveBubble(group, true); }, 0);
+  });
+  window.addEventListener('resize', schedule, { passive: true });
+  window.addEventListener('orientationchange', schedule, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+
+  function init() {
+    refreshAll(false);
+    setTimeout(schedule, 250);
+    if (typeof MutationObserver === 'function' && document.body) {
+      new MutationObserver(schedule).observe(document.body, {
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ['class']
+      });
+    }
+  }
+  window.__liquidSelectionRefresh = refreshAll;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();

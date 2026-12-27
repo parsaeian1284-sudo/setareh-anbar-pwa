@@ -1,5 +1,5 @@
 /* ============================================================
-   v6.9.50 — مرجع مرکزی رنگ ستاره: پالت ۴ «مشکیِ مشکیِ براق»
+   v6.9.51 — مرجع مرکزی رنگ ستاره: پالت ۴ «مشکیِ مشکیِ براق»
    تنها فایلی که رنگ خام دارد. همه‌جای برنامه از این توکن‌ها می‌خواند؛
    تست نگهبان (test/theme-tokens.test.js) رنگ پراکنده را خطا می‌گیرد.
    روز: عاجی روشن + مشکی براق + یاقوتی/زعفرانی محدود
@@ -799,5 +799,333 @@ body.theme-dark {
   html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home:not(.not-home) .header,
   html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home:not(.not-home) .header-inner {
     background:transparent !important; background-image:none !important;
+  }
+} }
+
+/* ---------- v6.9.51 — گوی‌های شیشه‌ای مایع (liquid glass) صفحه اول ----------
+   الهام از گوی‌های براق عکس پارسا، اما فقط با پالت ۴: مشکی براق، طلایی و
+   نقره‌ای؛ بنفش وارد نشده است. برق سفید بالا، شفافیت و عمق، لبه نورانی،
+   هلال بازتاب پایین و قطره کوچک چسبیده به گوی. دایره‌ها ثابت‌اند و فقط
+   حلقه‌های کهکشان حرکت می‌کنند. */
+@layer ds { @media screen {
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile {
+    isolation:isolate !important; overflow:visible !important;
+    border-radius:50% !important;
+    -webkit-backdrop-filter:blur(7px) saturate(1.35) !important;
+    backdrop-filter:blur(7px) saturate(1.35) !important;
+    background:
+      radial-gradient(ellipse 46% 24% at 34% 17%, color-mix(in srgb, var(--on-black) 92%, transparent) 0%, color-mix(in srgb, var(--on-black) 42%, transparent) 42%, transparent 72%),
+      radial-gradient(circle at 78% 88%, color-mix(in srgb, var(--gold-soft) 42%, transparent) 0%, transparent 46%),
+      radial-gradient(circle at 22% 82%, color-mix(in srgb, var(--silver) 30%, transparent) 0%, transparent 48%),
+      radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--silver) 20%, transparent) 0%, transparent 58%),
+      linear-gradient(155deg,
+        color-mix(in srgb, var(--surface-3) 82%, transparent) 0%,
+        color-mix(in srgb, var(--black-gloss) 88%, transparent) 52%,
+        color-mix(in srgb, var(--black-gloss) 96%, transparent) 100%) !important;
+    box-shadow:
+      inset 0 2px 3px color-mix(in srgb, var(--on-black) 88%, transparent),
+      inset 0 12px 20px color-mix(in srgb, var(--on-black) 24%, transparent),
+      inset 0 -18px 26px color-mix(in srgb, var(--shadow) 78%, transparent),
+      inset 12px 0 22px color-mix(in srgb, var(--silver) 16%, transparent),
+      inset -12px 0 22px color-mix(in srgb, var(--gold-soft) 15%, transparent),
+      0 22px 34px color-mix(in srgb, var(--shadow) 48%, transparent),
+      0 7px 14px color-mix(in srgb, var(--shadow) 34%, transparent) !important;
+  }
+  /* برق کشیده بالای گوی، مثل نور روی قطره */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::before {
+    content:"" !important; display:block !important; position:absolute !important;
+    left:19% !important; right:auto !important; top:8% !important; bottom:auto !important;
+    width:48% !important; height:19% !important; margin:0 !important;
+    border-radius:50% !important; transform:rotate(-9deg) !important;
+    background:linear-gradient(180deg,
+      color-mix(in srgb, var(--on-black) 96%, transparent),
+      color-mix(in srgb, var(--on-black) 38%, transparent) 58%,
+      transparent) !important;
+    filter:blur(1.2px) !important; opacity:.92 !important;
+    pointer-events:none !important; z-index:1 !important;
+  }
+  /* هلال نور پایین + قطره کوچک چسبیده به بدنه گوی */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after {
+    content:"" !important; display:block !important; position:absolute !important;
+    inset:0 !important; margin:0 !important; border-radius:50% !important;
+    background:
+      radial-gradient(circle at 91% 70%, color-mix(in srgb, var(--on-black) 88%, transparent) 0 7%, color-mix(in srgb, var(--silver) 58%, transparent) 11%, color-mix(in srgb, var(--black-gloss) 82%, transparent) 17%, transparent 19%),
+      radial-gradient(ellipse 62% 28% at 50% 96%, color-mix(in srgb, var(--gold-soft) 58%, transparent) 0%, color-mix(in srgb, var(--gold-soft) 20%, transparent) 48%, transparent 74%),
+      radial-gradient(circle at 50% 50%, transparent 61%, color-mix(in srgb, var(--on-black) 20%, transparent) 78%, transparent 88%) !important;
+    box-shadow:inset 0 -3px 5px color-mix(in srgb, var(--gold-soft) 52%, transparent) !important;
+    pointer-events:none !important; z-index:1 !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-main {
+    border:1.5px solid color-mix(in srgb, var(--gold-soft) 92%, transparent) !important;
+    box-shadow:
+      inset 0 2px 3px color-mix(in srgb, var(--on-black) 92%, transparent),
+      inset 0 14px 24px color-mix(in srgb, var(--gold-soft) 22%, transparent),
+      inset 0 -20px 28px color-mix(in srgb, var(--shadow) 80%, transparent),
+      0 24px 38px color-mix(in srgb, var(--shadow) 52%, transparent),
+      0 0 26px color-mix(in srgb, var(--gold-soft) 34%, transparent) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    border:1.5px solid color-mix(in srgb, var(--silver) 92%, transparent) !important;
+    box-shadow:
+      inset 0 2px 3px color-mix(in srgb, var(--on-black) 90%, transparent),
+      inset 0 12px 20px color-mix(in srgb, var(--silver) 24%, transparent),
+      inset 0 -17px 24px color-mix(in srgb, var(--shadow) 76%, transparent),
+      0 20px 30px color-mix(in srgb, var(--shadow) 46%, transparent),
+      0 0 20px color-mix(in srgb, var(--silver) 28%, transparent) !important;
+  }
+  /* روز: گوی کوچک نقره‌ایِ شفاف با نوشته تیره؛ گوی بزرگ مشکی طلایی می‌ماند */
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    background:
+      radial-gradient(ellipse 46% 24% at 34% 17%, color-mix(in srgb, var(--surface) 96%, transparent) 0%, color-mix(in srgb, var(--surface) 48%, transparent) 44%, transparent 72%),
+      radial-gradient(circle at 78% 88%, color-mix(in srgb, var(--gold-soft) 58%, transparent) 0%, transparent 48%),
+      radial-gradient(circle at 22% 82%, color-mix(in srgb, var(--silver) 72%, transparent) 0%, transparent 50%),
+      linear-gradient(155deg,
+        color-mix(in srgb, var(--surface) 78%, transparent) 0%,
+        color-mix(in srgb, var(--silver) 66%, transparent) 54%,
+        color-mix(in srgb, var(--surface-3) 82%, transparent) 100%) !important;
+    color:var(--text) !important;
+  }
+  html body:not(.theme-dark).manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home nav.nh .orbit-small .nh-t,
+  html body:not(.theme-dark).manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home nav.nh .orbit-small .nh-ico {
+    color:var(--text) !important; -webkit-text-fill-color:var(--text) !important;
+  }
+  /* نوشته و آیکون روی برق گوی، خوانا و جلوتر از بازتاب‌ها */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile > * {
+    position:relative !important; z-index:2 !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile .nh-t {
+    text-shadow:0 1px 3px color-mix(in srgb, var(--shadow) 72%, transparent),
+      0 0 10px color-mix(in srgb, var(--shadow) 42%, transparent) !important;
+  }
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small .nh-t {
+    text-shadow:0 1px 2px color-mix(in srgb, var(--surface) 88%, transparent) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile:active {
+    filter:brightness(1.14) saturate(1.08) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-dragging {
+    filter:brightness(1.18) saturate(1.1) !important;
+    box-shadow:
+      inset 0 2px 3px color-mix(in srgb, var(--on-black) 94%, transparent),
+      inset 0 -18px 26px color-mix(in srgb, var(--shadow) 72%, transparent),
+      0 30px 44px color-mix(in srgb, var(--shadow) 58%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--gold-soft) 58%, transparent),
+      0 0 42px color-mix(in srgb, var(--gold-soft) 52%, transparent) !important;
+  }
+} }
+
+
+/* حرکت مایع بامزه گوی‌ها: شناور خیلی کم، فشرده‌شدن هنگام لمس و برگشت فنری.
+   جای گوی روی مدار عوض نمی‌شود و مدار نمی‌چرخد؛ فقط خود قطره نفس می‌کشد. */
+@property --liquid-y { syntax:"<length>"; inherits:false; initial-value:0px; }
+@property --liquid-sx { syntax:"<number>"; inherits:false; initial-value:1; }
+@property --liquid-sy { syntax:"<number>"; inherits:false; initial-value:1; }
+@layer ds { @media screen {
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile {
+    --liquid-y:0px; --liquid-sx:1; --liquid-sy:1;
+    transform:translate(-50%,-50%) translateY(var(--liquid-y))
+      scale(calc(var(--depth,1) * var(--liquid-sx)), calc(var(--depth,1) * var(--liquid-sy))) !important;
+    animation:liquidOrbFloat var(--liquid-duration,5.6s) ease-in-out var(--liquid-delay,0s) infinite alternate !important;
+    transition:--liquid-y .22s ease, --liquid-sx .22s cubic-bezier(.2,.9,.3,1.4),
+      --liquid-sy .22s cubic-bezier(.2,.9,.3,1.4), filter .18s ease !important;
+    will-change:transform;
+  }
+  @keyframes liquidOrbFloat {
+    0%   { --liquid-y:2px;  --liquid-sx:.992; --liquid-sy:1.008; }
+    48%  { --liquid-y:-3px; --liquid-sx:1.012; --liquid-sy:.99; }
+    100% { --liquid-y:-5px; --liquid-sx:1.004; --liquid-sy:.996; }
+  }
+  /* هر گوی با ریتم خودش شناور است تا حرکت مصنوعی و هم‌زمان نشود */
+  html body.galaxy-home nav.nh [data-home-key="out"]   { --liquid-duration:5.4s; --liquid-delay:-.4s; }
+  html body.galaxy-home nav.nh [data-home-key="daily"] { --liquid-duration:4.7s; --liquid-delay:-1.7s; }
+  html body.galaxy-home nav.nh [data-home-key="in"]    { --liquid-duration:5.9s; --liquid-delay:-2.6s; }
+  html body.galaxy-home nav.nh [data-home-key="map"]   { --liquid-duration:4.9s; --liquid-delay:-.9s; }
+  html body.galaxy-home nav.nh [data-home-key="load"]  { --liquid-duration:5.7s; --liquid-delay:-3.1s; }
+  html body.galaxy-home nav.nh [data-home-key="menu"]  { --liquid-duration:4.6s; --liquid-delay:-2.1s; }
+  html body.galaxy-home nav.nh [data-home-key="list"]  { --liquid-duration:6.1s; --liquid-delay:-1.2s; }
+  html body.galaxy-home nav.nh [data-home-key="stock"] { --liquid-duration:5.1s; --liquid-delay:-3.8s; }
+  /* لمس: قطره کمی پهن و کوتاه می‌شود، بعد فنری برمی‌گردد */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-pressed,
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile:active {
+    --liquid-y:2px; --liquid-sx:1.07; --liquid-sy:.92;
+    animation-play-state:paused !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-dragging {
+    animation:none !important;
+  }
+  /* رها کردن دور از مرکز: برگشت با یک کش‌وقوس فنری بامزه */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning {
+    animation:liquidOrbSpring .58s cubic-bezier(.2,.9,.25,1) both !important;
+  }
+  @keyframes liquidOrbSpring {
+    0%   { --liquid-y:0px;  --liquid-sx:1.1;  --liquid-sy:.9; }
+    38%  { --liquid-y:-4px; --liquid-sx:.94;  --liquid-sy:1.07; }
+    66%  { --liquid-y:2px;  --liquid-sx:1.035; --liquid-sy:.972; }
+    84%  { --liquid-y:-1px; --liquid-sx:.988; --liquid-sy:1.014; }
+    100% { --liquid-y:0px;  --liquid-sx:1;    --liquid-sy:1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile,
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning {
+      --liquid-y:0px; --liquid-sx:1; --liquid-sy:1;
+      animation:none !important; transition:none !important;
+    }
+  }
+} }
+
+/* ---------- v6.9.51 — زبان حرکت liquid glass داخل برنامه ----------
+   همان حس قطره‌ای صفحه اول، ولی خیلی ملایم‌تر تا کار انبار کند نشود:
+   دکمه/تب/فیلتر هنگام لمس کمی کش می‌آید و فنری برمی‌گردد، برق روی آن
+   جاری می‌شود و حباب انتخاب فیلترها مثل تقویم عکس پارسا بین گزینه‌ها
+   سر می‌خورد و به گزینه تازه می‌چسبد. فقط توکن‌های پالت ۴. */
+@layer ds { @media screen {
+  html body .btn,
+  html body .chip,
+  html body .wb-unit-chip,
+  html body .bottom-nav .nav-btn,
+  html body #appNav .nav-btn {
+    -webkit-tap-highlight-color:transparent !important;
+    transform-origin:center !important;
+    transition:transform .34s cubic-bezier(.2,1.45,.3,1),
+      filter .2s ease, box-shadow .25s ease,
+      background-color .2s ease, color .2s ease, border-color .2s ease !important;
+  }
+  html body .btn:active,
+  html body .chip:active,
+  html body .wb-unit-chip:active {
+    transform:translateY(1px) scale(1.035,.94) !important;
+    filter:brightness(1.1) saturate(1.06) !important;
+  }
+  html body .bottom-nav .nav-btn:active,
+  html body #appNav .nav-btn:active {
+    transform:translateY(1px) scale(1.05,.93) !important;
+    filter:brightness(1.12) !important;
+  }
+  /* برق جاری روی دکمه هنگام لمس */
+  html body .btn::after {
+    background:linear-gradient(105deg,transparent,
+      color-mix(in srgb,var(--on-black) 42%,transparent),transparent) !important;
+    transition:transform .48s cubic-bezier(.2,.85,.25,1) !important;
+  }
+  html body .btn:active::after {
+    transform:translateX(430%) skewX(-18deg) !important;
+  }
+  /* برق بالای چیپ‌ها و تب‌ها، مثل نور روی سطح قطره */
+  html body .chip,
+  html body .wb-unit-chip,
+  html body .bottom-nav .nav-btn,
+  html body #appNav .nav-btn {
+    position:relative !important; isolation:isolate !important;
+  }
+  html body .chip::before,
+  html body .wb-unit-chip::before {
+    content:"" !important; position:absolute !important; pointer-events:none !important;
+    left:14% !important; right:14% !important; top:2px !important; height:42% !important;
+    border-radius:999px !important; z-index:0 !important;
+    background:linear-gradient(180deg,
+      color-mix(in srgb,var(--on-black) 34%,transparent),transparent) !important;
+    opacity:.55 !important; transition:opacity .2s ease, transform .3s ease !important;
+  }
+  html body .chip:active::before,
+  html body .wb-unit-chip:active::before {
+    opacity:.95 !important; transform:scaleX(1.18) !important;
+  }
+  /* تب فعال: حباب شیشه‌ای ثابت زیر آیکون و نوشته، با برق بالا */
+  html body .bottom-nav .nav-btn .nav-ico,
+  html body #appNav .nav-btn .nav-ico {
+    transition:transform .34s cubic-bezier(.2,1.5,.3,1) !important;
+  }
+  html body .bottom-nav .nav-btn.active .nav-ico,
+  html body #appNav .nav-btn.active .nav-ico {
+    transform:translateY(-1px) scale(1.08) !important;
+  }
+  html body .bottom-nav .nav-btn.active,
+  html body #appNav .nav-btn.active {
+    box-shadow:inset 0 1px 2px color-mix(in srgb,var(--on-black) 65%,transparent),
+      inset 0 -8px 14px color-mix(in srgb,var(--shadow) 22%,transparent),
+      0 5px 14px color-mix(in srgb,var(--shadow) 24%,transparent) !important;
+  }
+  /* کارت‌ها: فقط بلندشدن و برق خیلی کم؛ فرم و نوشته جابه‌جا نمی‌شوند */
+  html body .card,
+  html body .stat,
+  html body .tq-card {
+    transition:transform .32s cubic-bezier(.2,1.25,.3,1),
+      box-shadow .28s ease, border-color .25s ease, filter .25s ease !important;
+  }
+  html body .card:focus-within {
+    transform:translateY(-1px) scale(1.0015) !important;
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--on-black) 42%,transparent),
+      inset 0 0 0 1px color-mix(in srgb,var(--gold-soft) 34%,transparent),
+      0 10px 24px color-mix(in srgb,var(--shadow) 18%,transparent) !important;
+  }
+  html body .card[onclick]:active,
+  html body .tq-card:active,
+  html body .stat:active {
+    transform:translateY(1px) scale(1.006,.992) !important;
+    filter:brightness(1.05) !important;
+  }
+  /* حباب انتخاب سرخورنده فیلترها و واحد حواله */
+  html body .liquid-select {
+    position:relative !important; isolation:isolate !important;
+  }
+  html body .liquid-selection {
+    position:absolute !important; left:0 !important; top:0 !important;
+    z-index:0 !important; pointer-events:none !important;
+    border-radius:999px !important; opacity:0 !important;
+    background:
+      radial-gradient(ellipse 58% 42% at 34% 12%,
+        color-mix(in srgb,var(--on-black) 72%,transparent) 0%,
+        color-mix(in srgb,var(--on-black) 22%,transparent) 46%,transparent 74%),
+      radial-gradient(circle at 88% 82%,
+        color-mix(in srgb,var(--gold-soft) 48%,transparent) 0%,transparent 48%),
+      linear-gradient(155deg,
+        color-mix(in srgb,var(--primary) 82%,var(--surface)) 0%,
+        var(--primary) 54%,
+        color-mix(in srgb,var(--primary) 88%,var(--shadow)) 100%) !important;
+    border:1px solid color-mix(in srgb,var(--gold-soft) 78%,transparent) !important;
+    box-shadow:inset 0 1px 2px color-mix(in srgb,var(--on-black) 78%,transparent),
+      inset 0 -7px 12px color-mix(in srgb,var(--shadow) 30%,transparent),
+      0 6px 16px color-mix(in srgb,var(--shadow) 30%,transparent),
+      0 0 14px color-mix(in srgb,var(--gold-soft) 26%,transparent) !important;
+    transition:width .38s cubic-bezier(.2,1.25,.3,1),
+      height .38s cubic-bezier(.2,1.25,.3,1),opacity .18s ease !important;
+    will-change:transform,width,height;
+  }
+  html body .liquid-selection.is-visible { opacity:1 !important; }
+  html body .liquid-select > .chip,
+  html body .liquid-select > .wb-unit-chip {
+    position:relative !important; z-index:1 !important;
+  }
+  html body .liquid-select > .chip.active,
+  html body .liquid-select > .chip.on,
+  html body .liquid-select > .wb-unit-chip.active,
+  html body .liquid-select > .wb-unit-chip.on,
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home .liquid-select > .chip.active,
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home .liquid-select > .chip.on,
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home .liquid-select > .wb-unit-chip.active,
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home .liquid-select > .wb-unit-chip.on {
+    background:transparent !important; background-image:none !important;
+    border-color:transparent !important;
+    color:var(--on-primary) !important;
+    -webkit-text-fill-color:var(--on-primary) !important;
+    box-shadow:none !important;
+    text-shadow:0 1px 2px color-mix(in srgb,var(--shadow) 28%,transparent) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html body .btn, html body .btn::after,
+    html body .chip, html body .chip::before,
+    html body .wb-unit-chip, html body .wb-unit-chip::before,
+    html body .bottom-nav .nav-btn, html body #appNav .nav-btn,
+    html body .bottom-nav .nav-btn .nav-ico, html body #appNav .nav-btn .nav-ico,
+    html body .card, html body .stat, html body .tq-card,
+    html body .liquid-selection {
+      animation:none !important; transition:none !important;
+    }
+    html body .btn:active, html body .chip:active, html body .wb-unit-chip:active,
+    html body .bottom-nav .nav-btn:active, html body #appNav .nav-btn:active,
+    html body .card:focus-within, html body .card[onclick]:active,
+    html body .tq-card:active, html body .stat:active {
+      transform:none !important;
+    }
   }
 } }

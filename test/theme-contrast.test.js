@@ -119,7 +119,7 @@ test('کنترل منفی: تشخیص عنابی، عنبری را عنابی ن
   assert.strictEqual(isMaroonHex('#050505'), false, 'سیاه خنثی عنابی نیست');
 });
 
-test('v6.9.50 پالت ۴ مشکی براق فقط در theme.css مرکزی است', () => {
+test('v6.9.51 پالت ۴ مشکی براق فقط در theme.css مرکزی است', () => {
   const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
   assert.match(theme, /body\.theme-dark \{[\s\S]*?--bg:#000000/);
   assert.match(theme, /:root \{[\s\S]*?--bg:#FBF7EE/);
@@ -169,7 +169,7 @@ test('فایل لوگو خودش حاشیه/قاب مات ندارد', () => {
 const designCss = fs.readFileSync(path.join(ROOT, 'design.css'), 'utf8');
 const addonsJs = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
 
-test('v6.9.50 کهکشان کانسپت ۵: چهار بزرگ و چهار کوچک یکی‌درمیان، لوگوی مشکی براق وسط', () => {
+test('v6.9.51 کهکشان کانسپت ۵: چهار بزرگ و چهار کوچک یکی‌درمیان، لوگوی مشکی براق وسط', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
   const main = [...indexHtml.matchAll(/class="nh-tile orbit-main"[^>]*data-home-key="([^"]+)"/g)].map(m => m[1]);
@@ -208,6 +208,39 @@ test('v6.9.50 کهکشان کانسپت ۵: چهار بزرگ و چهار کوچ
     assert.ok(0.11*w - 36 >= -2, w + ' دایره چپ بیرون می‌زند');
     assert.ok(mainSize > 72, 'دایره بزرگ باید از کوچک بزرگ‌تر باشد');
   }
+});
+
+test('v6.9.51 گوی شیشه‌ای مایع: برق بالا، عمق شفاف و قطره، بدون بنفش', () => {
+  const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
+  const block = theme.slice(theme.lastIndexOf('v6.9.51 — گوی‌های شیشه‌ای مایع'));
+  assert.ok(block.length > 1000, 'بلوک گوی مایع نیست');
+  assert.match(block, /backdrop-filter:blur\(7px\) saturate\(1\.35\)/);
+  assert.match(block, /nh-tile::before/);
+  assert.match(block, /filter:blur\(1\.2px\)/);
+  assert.match(block, /nh-tile::after/);
+  assert.match(block, /radial-gradient\(circle at 91% 70%/);
+  assert.match(block, /inset 0 -18px 26px/);
+  assert.match(block, /orbit-small \.nh-t/);
+  assert.ok(!/violet|purple|بنفش.*#|#[0-9a-f]{6}/i.test(block.replace('بنفش وارد نشده است','')), 'رنگ خام یا بنفش در بلوک گوی هست');
+  assert.match(theme, /@keyframes liquidOrbFloat/);
+  assert.match(theme, /@keyframes liquidOrbSpring/);
+  assert.match(theme, /--liquid-y:-5px/);
+  assert.match(theme, /prefers-reduced-motion: reduce[\s\S]*liquidOrbSpring/);
+  assert.ok(addonsJs.includes('is-returning'), 'برگشت فنری گوی نیست');
+  assert.ok(addonsJs.includes('stretch'), 'کش‌آمدن قطره هنگام کشیدن نیست');
+  // زبان حرکت داخل برنامه: دکمه/تب/کارت/فیلتر و حباب انتخاب سرخورنده
+  assert.match(theme, /زبان حرکت liquid glass داخل برنامه/);
+  assert.match(theme, /\.btn:active,[\s\S]{0,220}scale\(1\.035,\.94\)/);
+  assert.match(theme, /\.btn:active::after/);
+  assert.match(theme, /\.bottom-nav \.nav-btn\.active \.nav-ico/);
+  assert.match(theme, /\.card:focus-within/);
+  assert.match(theme, /\.liquid-selection \{/);
+  assert.match(theme, /\.liquid-select > \.chip\.active/);
+  assert.match(theme, /prefers-reduced-motion: reduce[\s\S]*\.liquid-selection/);
+  assert.ok(addonsJs.includes('liquid-selection'), 'حباب انتخاب فیلتر نیست');
+  assert.ok(addonsJs.includes("GROUP_SELECTOR = '.filter-chips, .wb-units'"), 'گروه‌های فیلتر/واحد زیر حباب نیستند');
+  assert.ok(addonsJs.includes('bubble.animate'), 'سر خوردن حباب انتخاب نیست');
+  assert.ok(addonsJs.includes('__liquidSelectionRefresh'), 'تازه‌سازی حباب انتخاب نیست');
 });
 
 test('v6.9.47 زرشکی قدیمی در کل برنامه نیست (فقط مهاجرت رنگ ذخیره‌شده)', () => {
