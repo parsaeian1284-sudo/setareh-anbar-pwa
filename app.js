@@ -1,8 +1,8 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.53';
+const APP_VERSION = '6.9.54';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
-  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۵ دی ۱۴۰۵';
+  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۷ دی ۱۴۰۵';
 })();
     // ==================== STATE & STORAGE ====================
         async function ensureHeavyLibs() {
@@ -3203,7 +3203,7 @@ const APP_VERSION = '6.9.53';
     // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
     // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
     function paperSafeDom_(root) {
-      // v6.9.53: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
+      // v6.9.54: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
       (function walk(el) {
         el.style.setProperty('color', 'black', 'important');
         el.style.setProperty('-webkit-text-fill-color', 'black', 'important');
@@ -5596,7 +5596,7 @@ const APP_VERSION = '6.9.53';
     }
 
 
-    // ===== v6.9.53: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
+    // ===== v6.9.54: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
     let cloudLatestCounts_ = null; // {itemCount, waybillCount, at} آخرین پشتیبان ابری
     function localCounts_(){ return { itemCount:(state.items||[]).length, waybillCount:(state.waybills||[]).length }; }
     function countsText_(c){ return faNum(c.itemCount,0)+' کالا و '+faNum(c.waybillCount,0)+' حواله'; }

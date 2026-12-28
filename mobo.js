@@ -81,6 +81,7 @@
       '<button type="button" data-mobo-quick="موجودی کم‌ها">موجودی کم‌ها</button>' +
       '<button type="button" data-mobo-quick="راهنما">راهنما</button>' +
       '<button type="button" id="moboVoiceQuick">🎤 میکروفن پیوسته</button>' +
+      '<button type="button" id="moboOcrQuick">📷 عکس حواله کاغذی</button>' +
     '</div>' +
     '<form class="mobo-form" id="moboForm">' +
       '<label class="sr-only" for="moboInput">پیام به موبو</label>' +
@@ -1400,6 +1401,373 @@
     }
   }
 
+  /* ---------- خواندن حواله کاغذی از عکس (OCR) ----------
+     پارسا از حواله کاغذی عکس می‌گیرد/آپلود می‌کند؛ فقط همان عکس به
+     /api/waybill-ocr می‌رود (اول Gemini موجود، OpenRouter رایگان
+     فقط با فعال‌سازی صریح مدیر به‌خاطر هشدار حریم خصوصی‌اش، و
+     کلودفلر آخرین پشتیبان سقف‌دار تا سهمیه کاشی‌چین حفظ شود) و
+     فیلدهای خوانده‌شده جلوی
+     چشم در فرم می‌نشینند و قاب طلایی می‌گیرند. تطبیق کالا با موجودی
+     روی همین دستگاه انجام می‌شود و هیچ داده دیگری فرستاده نمی‌شود.
+     MOBO هرگز حواله را ثبت/ارسال نمی‌کند؛ خلاصه برای بررسی پارسا
+     است و ثبت نهایی با دکمه خودش. عکس جایی ذخیره نمی‌شود. */
+  var ocrBusy = false;
+  var ocrStatusFetched = false;
+
+  function faDigits(value) {
+    return String(value == null ? '' : value)
+      .replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[Number(d)]; });
+  }
+
+  function updateOcrCapUi(cap) {
+    if (!cap || cap.limit == null) return;
+    var text = 'پشتیبان کلودفلر امروز: ' + faDigits(cap.remaining) + ' از ' +
+      faDigits(cap.limit) + ' عکس مانده؛ خواندن اول با Gemini است تا سهمیه کاشی‌چین حفظ شود.';
+    document.querySelectorAll('.mobo-ocr-cap').forEach(function (el) {
+      el.textContent = text;
+    });
+  }
+
+  function updateOcrPrivacyUi(enabled) {
+    document.querySelectorAll('.mobo-ocr-privacy').forEach(function (el) {
+      el.classList.toggle('warn', !!enabled);
+      el.textContent = enabled
+        ? '⚠️ پشتیبان رایگان OpenRouter روی سرور فعال است؛ اگر Gemini پاسخ ندهد عکس حواله (با نام مشتری) به آن سرویس رایگان می‌رود که برای داده محرمانه/شخصی هشدار داده است. اگر نمی‌خواهی، در Vercel مقدار OPENROUTER_OCR_ENABLED را خاموش کن.'
+        : 'پشتیبان رایگان OpenRouter خاموش است، چون برای داده محرمانه/شخصی هشدار داده و حواله نام مشتری دارد؛ فقط با فعال‌سازی صریح مدیر در سرور روشن می‌شود.';
+    });
+  }
+
+  async function fetchOcrStatus() {
+    if (ocrStatusFetched || typeof fetch !== 'function') return;
+    ocrStatusFetched = true;
+    try {
+      var token = await accessToken();
+      if (!token) return;
+      var response = await fetch('/api/waybill-ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ kind: 'status' })
+      });
+      var data = null;
+      try { data = await response.json(); } catch (e) {}
+      if (data && data.ok) {
+        updateOcrCapUi(data.cloudflareCap);
+        updateOcrPrivacyUi(data.openRouterEnabled);
+      }
+    } catch (e) { /* نمایش سقف اختیاری است؛ خواندن عکس به آن وابسته نیست */ }
+  }
+
+  function ocrBarIds(type) {
+    return type === 'incoming'
+      ? { btn: 'inOcrBtn', file: 'inOcrFile', summary: 'inOcrSummary', tab: 'tab-incoming' }
+      : { btn: 'wbOcrBtn', file: 'wbOcrFile', summary: 'wbOcrSummary', tab: 'tab-newwaybill' };
+  }
+
+  function initOcrBars() {
+    ['outgoing', 'incoming'].forEach(function (type) {
+      var ids = ocrBarIds(type);
+      if (document.getElementById(ids.btn)) return;
+      var tab = document.getElementById(ids.tab);
+      var card = tab ? tab.querySelector('.card') : null;
+      if (!card) return;
+      var bar = document.createElement('div');
+      bar.className = 'mobo-ocr-bar';
+      bar.innerHTML =
+        '<button type="button" class="mobo-ocr-btn" id="' + ids.btn + '">📷 خواندن از عکس حواله کاغذی</button>' +
+        '<input type="file" id="' + ids.file + '" accept="image/*" capture="environment" hidden />' +
+        '<div class="mobo-ocr-hint">از حواله کاغذی عکس بگیر یا عکسش را انتخاب کن؛ شماره، مشتری/شرکت، مقصد، تاریخ و ردیف‌های کالا در همین فرم پر می‌شود و قاب طلایی می‌گیرد. چیزی خودکار ثبت نمی‌شود؛ بررسی و ثبت با خودت است.</div>' +
+        '<div class="mobo-ocr-cap">اول با Gemini خوانده می‌شود؛ پشتیبان کلودفلر سقف روزانه کم دارد (پیش‌فرض ۱۰ عکس) تا سهمیه کاشی‌چین حفظ شود.</div>' +
+        '<div class="mobo-ocr-privacy">پشتیبان رایگان OpenRouter خاموش است، چون برای داده محرمانه/شخصی هشدار داده و حواله نام مشتری دارد؛ فقط با فعال‌سازی صریح مدیر در سرور روشن می‌شود.</div>' +
+        '<div class="mobo-ocr-summary" id="' + ids.summary + '" hidden></div>';
+      var heading = card.querySelector('h3');
+      if (heading && heading.nextSibling) card.insertBefore(bar, heading.nextSibling);
+      else card.insertBefore(bar, card.firstChild);
+      var fileEl = bar.querySelector('#' + ids.file);
+      bar.querySelector('#' + ids.btn).addEventListener('click', function () {
+        if (!ocrBusy) fileEl.click();
+      });
+      fileEl.addEventListener('change', function () {
+        var file = fileEl.files && fileEl.files[0];
+        fileEl.value = '';
+        if (file) handleOcrFile(type, file);
+      });
+    });
+    var quick = panel.querySelector('#moboOcrQuick');
+    if (quick) {
+      quick.addEventListener('click', function () {
+        var type = currentTab() === 'incoming' ? 'incoming' : 'outgoing';
+        switchToTab(type === 'incoming' ? 'incoming' : 'newwaybill');
+        closePanel();
+        var fileEl = document.getElementById(ocrBarIds(type).file);
+        if (fileEl && !ocrBusy) fileEl.click();
+      });
+    }
+    fetchOcrStatus();
+  }
+
+  function renderOcrSummary(type, text, previewUrl, isError) {
+    var box = document.getElementById(ocrBarIds(type).summary);
+    if (!box) return;
+    box.hidden = false;
+    box.classList.toggle('error', !!isError);
+    box.innerHTML = '';
+    if (previewUrl) {
+      var img = document.createElement('img');
+      img.className = 'mobo-ocr-thumb';
+      img.alt = 'عکس حواله کاغذی که دادی';
+      img.src = previewUrl;
+      box.appendChild(img);
+    }
+    var body = document.createElement('div');
+    body.className = 'mobo-ocr-summary-text';
+    body.textContent = text;
+    box.appendChild(body);
+    try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+
+  // عکس گوشی بزرگ است؛ پیش از ارسال روی همان دستگاه کوچک می‌شود تا
+  // هم سریع برود هم سهمیه مدل کمتر مصرف شود. اصل عکس دست نمی‌خورد.
+  function readFileAsDataUri(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('خواندن فایل عکس انجام نشد.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function ocrImageDataUri(file) {
+    if (!file || !/^image\//.test(file.type || '')) {
+      throw new Error('این فایل عکس نیست عزیزم؛ از حواله کاغذی عکس بگیر یا عکسش را انتخاب کن.');
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error('عکس بیش از حد بزرگ است؛ یک عکس نزدیک‌تر و سبک‌تر بده.');
+    }
+    try {
+      var url = URL.createObjectURL(file);
+      try {
+        var img = await new Promise(function (resolve, reject) {
+          var image = new Image();
+          image.onload = function () { resolve(image); };
+          image.onerror = reject;
+          image.src = url;
+        });
+        var maxSide = 1600;
+        var scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUri = canvas.toDataURL('image/jpeg', 0.85);
+        if (dataUri.length > 3600000) dataUri = canvas.toDataURL('image/jpeg', 0.65);
+        if (dataUri.length > 4200000) {
+          throw new Error('عکس بعد از کوچک‌سازی هم بزرگ ماند؛ نزدیک‌تر عکس بگیر.');
+        }
+        return dataUri;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      if (err && /بزرگ/.test(err.message || '')) throw err;
+      // مرورگر نتوانست عکس را باز کند (مثلاً HEIC)؛ اگر سبک و قالبش
+      // مجاز است همان فایل فرستاده می‌شود، وگرنه پیام روشن داده می‌شود.
+      if (file.size <= 3 * 1024 * 1024 &&
+          ['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) !== -1) {
+        return readFileAsDataUri(file);
+      }
+      throw new Error('این عکس روی گوشی باز نشد؛ با دوربین خود برنامه عکس بگیر یا JPG/PNG بده.');
+    }
+  }
+
+  // تطبیق ردیف خوانده‌شده با موجودی همین دستگاه؛ کد دقیق مقدم است،
+  // وگرنه بهترین حدس نام می‌نشیند و ابهامش در خلاصه اعلام می‌شود.
+  function matchOcrLine(line, warnings) {
+    var core = window.MoboCore;
+    var label = line.name || line.code || 'ردیف بدون نام';
+    if (!core || typeof core.searchItems !== 'function') return null;
+    var state = appState();
+    if (line.code) {
+      var byCode = core.searchItems(state, line.code, 5).filter(function (item) {
+        return core.normalize(item.code) === core.normalize(line.code);
+      });
+      if (byCode.length === 1) return byCode[0];
+      if (byCode.length > 1) {
+        var sized = line.size ? byCode.filter(function (item) {
+          return core.normalize(item.size) === core.normalize(line.size);
+        }) : [];
+        if (sized.length === 1) return sized[0];
+        warnings.push('کد «' + line.code + '» برای چند کالا ثبت شده؛ بهترین حدس گذاشته شد، ردیف «' + label + '» را بررسی کن.');
+        return byCode[0];
+      }
+    }
+    if (!line.name) {
+      warnings.push('ردیف با کد «' + line.code + '» در موجودی پیدا نشد؛ همان کد در ردیف ماند تا خودت انتخابش کنی.');
+      return null;
+    }
+    var query = [line.name, line.size].filter(Boolean).join(' ');
+    var found = core.searchItems(state, query, 5);
+    if (!found.length) {
+      warnings.push('کالای «' + line.name + '» در موجودی پیدا نشد؛ همان اسم در ردیف ماند تا خودت انتخابش کنی.');
+      return null;
+    }
+    var sameName = found.filter(function (item) {
+      return core.normalize(item.name) === core.normalize(line.name);
+    });
+    if (sameName.length > 1 && !line.size) {
+      warnings.push('برای «' + line.name + '» چند کالا هم‌نام هست؛ بهترین حدس «' +
+        (found[0].name || '') + (found[0].size ? ' ' + found[0].size : '') +
+        '» گذاشته شد، بررسی‌اش کن.');
+    }
+    return found[0];
+  }
+
+  function markOcrFilled(el) {
+    if (!el) return;
+    el.classList.add('mobo-ocr-filled');
+    el.addEventListener('input', function () {
+      el.classList.remove('mobo-ocr-filled');
+    }, { once: true });
+  }
+
+  // نتیجه خواندن عکس را جلوی چشم در فرم می‌نشاند؛ ثبت/ارسال نمی‌کند.
+  function applyOcrResult(rawResult, previewUrl) {
+    var ocr = window.WaybillOcr;
+    var result = rawResult && rawResult.fields && rawResult.lines
+      ? rawResult
+      : (ocr ? ocr.normalizeOcrResult(rawResult) : null);
+    if (!result) throw new Error('از عکس چیزی خوانده نشد.');
+    var warnings = [];
+    var core = window.MoboCore;
+    var parsedLines = result.lines.map(function (line) {
+      var item = matchOcrLine(line, warnings);
+      var location = '';
+      if (result.type === 'outgoing' && item && core && core.itemLocationOptions) {
+        var available = core.itemLocationOptions(item).filter(function (o) { return o.available; });
+        if (available.length === 1) location = available[0].code;
+        else if (available.length > 1) {
+          warnings.push('«' + (item.name || line.name) + '» در چند جایگاه موجود است (' +
+            available.map(function (o) { return o.code; }).join('، ') +
+            ')؛ جایگاه ردیفش را خودت در فرم انتخاب کن.');
+        }
+      }
+      return {
+        item: item,
+        query: line.name || line.code || '',
+        code: line.code || '',
+        name: line.name || '',
+        size: line.size || '',
+        grade: line.grade || '',
+        cartons: line.cartons == null ? '' : line.cartons,
+        location: location
+      };
+    });
+    var f = result.fields;
+    var parsed = {
+      type: result.type,
+      fields: {
+        no: f.no, customer: f.customer, supplier: f.supplier, city: f.city,
+        phone: f.phone, colleague: f.colleague, driverName: f.driverName,
+        driverPhone: f.driverPhone, driver: f.driver, notes: f.notes
+      },
+      lines: parsedLines
+    };
+    var hadData = result.type === 'incoming' ? fillIncoming(parsed) : fillOutgoing(parsed);
+    if (hadData) {
+      warnings.push('فرم از قبل ردیف داشت؛ ردیف‌های عکس به آن اضافه شدند و چیزی پاک نشد، تکراری‌ها را بررسی کن.');
+    }
+    // تاریخ و هایلایت فیلدهای پرشده با قاب طلایی ماندگار تا اصلاح پارسا.
+    if (f.date) {
+      if (result.type === 'incoming') {
+        setFieldValue('inDate', f.date);
+        if (typeof window.updateInDateLabel === 'function') window.updateInDateLabel();
+      } else {
+        setFieldValue('wbDate', f.date);
+        if (typeof window.updateWbDateLabel === 'function') window.updateWbDateLabel();
+      }
+    }
+    var fieldIds = result.type === 'incoming'
+      ? ['inNo', 'inDate', 'inSupplier', 'inDriver', 'inNotes']
+      : ['wbNo', 'wbDate', 'wbCustomer', 'wbPhone', 'wbCity', 'wbColleague', 'wbDriverName', 'wbDriverPhone', 'wbDriver'];
+    fieldIds.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && String(el.value || '').trim() !== '') markOcrFilled(el);
+    });
+    var container = document.getElementById(result.type === 'incoming' ? 'inItems' : 'wbItems');
+    var rows = container ? container.querySelectorAll('.item-row') : [];
+    parsedLines.forEach(function (line, index) {
+      var row = rows[rows.length - parsedLines.length + index];
+      if (!row) return;
+      // تعداد خوانده‌نشده خالی می‌ماند، نه عدد پیش‌فرض فرم.
+      var cartonsEl = row.querySelector(result.type === 'incoming' ? '.in-cartons' : '.wb-item-cartons');
+      if (cartonsEl && line.cartons === '') {
+        cartonsEl.value = '';
+        cartonsEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      row.querySelectorAll('input, select').forEach(function (el) {
+        if (String(el.value || '').trim() !== '') markOcrFilled(el);
+      });
+    });
+    if (result.type === 'outgoing' && typeof window.updateWbTotals === 'function') {
+      window.updateWbTotals();
+    }
+    var summary = ocr ? ocr.ocrSummaryText(result, warnings) : 'فرم از روی عکس پر شد؛ بررسی کن.';
+    renderOcrSummary(result.type, summary, previewUrl, false);
+    addMessage(summary, 'bot', false, { silent: true });
+    // فقط جمله عمومی خوانده می‌شود؛ نام مشتری/راننده برای صدا فرستاده نمی‌شود.
+    speak('عزیزم از عکس حواله خواندم و فرم را پر کردم؛ فیلدهای طلایی را با عکس مقایسه کن، ثبت نهایی با خودت است.');
+    return summary;
+  }
+
+  async function handleOcrFile(type, file) {
+    if (ocrBusy) return;
+    ocrBusy = true;
+    var btn = document.getElementById(ocrBarIds(type).btn);
+    var oldText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ در حال خواندن عکس حواله…'; }
+    var previewUrl = '';
+    try { previewUrl = URL.createObjectURL(file); } catch (e) {}
+    try {
+      var token = await accessToken();
+      if (!token) {
+        throw new Error('برای خواندن عکس حواله اول با حساب مدیر وارد شو عزیزم.');
+      }
+      var dataUri = await ocrImageDataUri(file);
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 90000) : null;
+      var data = null;
+      try {
+        var response = await fetch('/api/waybill-ocr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ image: dataUri, type: type }),
+          signal: controller ? controller.signal : undefined
+        });
+        try { data = await response.json(); } catch (e) {}
+        if (!response.ok || !data || !data.ok) {
+          var err = new Error((data && data.message) || 'خواندن عکس حواله انجام نشد؛ کمی بعد دوباره تلاش کن.');
+          err.code = data && data.code;
+          throw err;
+        }
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      updateOcrCapUi(data.cloudflareCap);
+      applyOcrResult(data.result, previewUrl);
+    } catch (err) {
+      var message = err && err.name === 'AbortError'
+        ? 'خواندن عکس خیلی طول کشید؛ اینترنت را بررسی کن و دوباره عکس را بده.'
+        : (err && err.message ? err.message : 'خواندن عکس حواله انجام نشد.');
+      renderOcrSummary(type, '⚠️ ' + message + '\nفرم دست نخورده و چیزی ثبت نشده است.', previewUrl, true);
+      addMessage(message, 'bot', false, { silent: true });
+    } finally {
+      ocrBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = oldText; }
+    }
+  }
+
+  initOcrBars();
+
+
   /* ---------- شنیدن پیوسته ----------
      باز کردن MOBO میکروفن را شروع می‌کند و تا توقف دستی، «تمام شد» یا
      خطای اجازه، شنیدن ادامه دارد: continuous + interim و بازگشایی
@@ -1669,6 +2037,7 @@
     open: openPanel, close: closePanel, ask: ask,
     startVoice: startVoice, stopVoice: stopVoiceSession,
     dictate: function (text) { return handleDictationText(text, 'button'); },
+    applyOcrResult: applyOcrResult,
     getDictation: function () { return dictationSession; },
     isListening: function () { return voiceWanted; },
     speak: speak, stopSpeaking: stopSpeaking
