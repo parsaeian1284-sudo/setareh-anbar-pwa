@@ -587,7 +587,7 @@
       if (seq !== speakSeq || !speakOn) return;
       if (!token) { fallback('برای صدای اصلی با حساب مدیر وارد شو'); return; }
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 18000) : null;
       var res;
       try {
         res = await fetch('/api/mobo-chat', {
@@ -647,8 +647,14 @@
     unlockSpeakAudio();
     stopSpeaking();
     panel.classList.add('open');
-    // موتور آفلاین را در پس‌زمینه آماده کن تا تأیید پایانی منتظر بارگذاری نماند.
-    setTimeout(function () { try { loadOfflineTts().catch(function () {}); } catch (e) {} }, 600);
+    // موتور آفلاین (حدود ۱٫۳۵MB فایل + کامپایل WASM) فقط وقتی اینترنت نیست
+    // پیش‌بارگذاری می‌شود؛ آنلاین، صدای سرور اصلی است و این بارگذاری فقط
+    // پهنای باند و CPU را از میکروفن و پاسخ MOBO می‌گرفت و کندش می‌کرد.
+    // اگر وسط کار اینترنت قطع شد، رویداد offline پایین آن را آماده می‌کند و
+    // در هر حال speakOffline هنگام نیاز خودش لودش می‌کند.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setTimeout(function () { try { loadOfflineTts().catch(function () {}); } catch (e) {} }, 600);
+    }
     fab.setAttribute('aria-expanded', 'true');
     if (!hintShown) {
       hintShown = true;
@@ -747,8 +753,8 @@
   async function accessToken() {
     var b = bridge();
     var client = typeof b.getCloudClient === 'function' ? b.getCloudClient() : null;
-    if (!client && typeof window.loadHeavyLibs === 'function') {
-      await window.loadHeavyLibs();
+    if (!client && typeof window.loadCloudLib === 'function') {
+      await window.loadCloudLib();
       if (typeof b.initCloud === 'function') b.initCloud();
       client = typeof b.getCloudClient === 'function' ? b.getCloudClient() : null;
     }
@@ -1332,7 +1338,7 @@
     var core = window.MoboCore;
     var context = core ? core.buildAiContext(appState(), text, currentTab(), today()) : { currentTab: currentTab() };
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 25000) : null;
     try {
       var response = await fetch('/api/mobo-chat', {
         method: 'POST',
@@ -2008,6 +2014,9 @@
     stopVoiceSession();
     dictationBarMode = 'idle';
     closePanel();
+  });
+  window.addEventListener('offline', function () {
+    if (panel.classList.contains('open')) { try { loadOfflineTts().catch(function () {}); } catch (e) {} }
   });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && voiceWanted && !listening) scheduleVoiceRestart();

@@ -208,8 +208,8 @@
   // ---- برگه‌ی جدا برای هر بارگیری ----
   window.loadingReceiptHtml_ = function (wb, trip) {
     const idx = (wb.trips || []).indexOf(trip);
-    const td = 'border:1px solid var(--surface-2);padding:5px;text-align:center;font-size:12px';
-    const th = 'border:1px solid var(--accent-bright);padding:6px;background:var(--accent-bright);color:var(--surface);font-size:12px';
+    const td = 'border:1px solid #999999;padding:5px;text-align:center;font-size:12px;background:#ffffff !important;color:#111111 !important;-webkit-text-fill-color:#111111 !important';
+    const th = 'border:1px solid #999999;padding:6px;background:#eeeeee !important;color:#111111 !important;-webkit-text-fill-color:#111111 !important;font-size:12px';
     let missingTripRate = false;
     const rows = (trip.lines || []).map(l => {
       const it = (state.items || []).find(x => x.id === l.itemId) || {};
@@ -225,15 +225,15 @@
     const total = (wb.items || []).reduce((s, l) => s + (Number(l.cartons) || 0), 0);
     const loadedAll = (wb.items || []).reduce((s, l) => s + (Number(l.loaded) || 0), 0);
     const st = wbStatus(wb);
-    const info = (k, v) => '<div style="font-size:12px"><span style="color:var(--muted)">' + k + ':</span> <b>' + esc(v || '—') + '</b></div>';
-    return '<div style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:var(--surface);color:var(--black-gloss);padding:10px">' +
-      receiptHeaderHtml('برگه بارگیری', trip.date, 'تاریخ بارگیری', trip.time, false) +
-      (missingTripRate ? '<div style="color:var(--accent);background:var(--warn-bg);padding:7px">هشدار: نرخ تاریخی برخی ردیف‌ها مشخص نیست؛ متراژ با نرخ فعلی محاسبه شده است.</div>' : '') +
+    const info = (k, v) => '<div style="font-size:12px"><span style="color:#333333">' + k + ':</span> <b>' + esc(v || '—') + '</b></div>';
+    return '<div class="paper-receipt" style="font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#ffffff !important;color:#111111 !important;-webkit-text-fill-color:#111111 !important;padding:10px">' +
+      receiptHeaderHtml('برگه بارگیری', trip.date, 'تاریخ بارگیری', trip.time, false, true) +
+      (missingTripRate ? '<div style="color:#eeeeee;background:#f5f5f5;padding:7px">هشدار: نرخ تاریخی برخی ردیف‌ها مشخص نیست؛ متراژ با نرخ فعلی محاسبه شده است.</div>' : '') +
       '<div style="display:flex;justify-content:space-between;margin:10px 2px;font-size:13px"><span>شماره حواله اصلی: <b>' + esc(wb.no) + '</b></span><span>برگه بارگیری: <b>' + esc(wb.no) + '-B' + faNum(idx + 1, 0) + '</b></span></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:1px solid var(--surface);border-radius:10px;padding:8px;margin-bottom:8px">' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:1px solid #ffffff;border-radius:10px;padding:8px;margin-bottom:8px">' +
         info('مشتری', wb.customer) + info('تلفن مشتری', wb.phone) + info('شهر مقصد', wb.city) + info('همکار', wb.colleague) +
       '</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:1px solid var(--surface);border-radius:10px;padding:8px;margin-bottom:8px">' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:1px solid #ffffff;border-radius:10px;padding:8px;margin-bottom:8px">' +
         info('راننده', trip.driver) + info('تلفن راننده', trip.phone) + info('شهر', trip.city) + info('نوع ماشین', trip.vt ? (vIcon(trip.vt) + ' ' + trip.vt) : '') +
         info('پلاک', trip.plate) + info('تحویل‌گیرنده', trip.receiver) + info('تاریخ و ساعت بارگیری', (trip.date || '') + ' ' + (trip.time || '')) + info('وضعیت حواله', st.k) +
       '</div>' +
@@ -241,18 +241,20 @@
       '<tfoot><tr style="font-weight:700"><td colspan="4" style="' + td + '">جمع این بارگیری</td><td style="' + td + '">' + faNum(cnt, 0) + '</td><td style="' + td + '"></td><td style="' + td + '"></td></tr></tfoot></table>' +
       '<div style="margin-top:8px;font-size:12px;display:flex;gap:14px;flex-wrap:wrap"><span>جمع تا این ماشین: <b>' + faNum(cumul, 0) + '</b> از <b>' + faNum(total, 0) + '</b> کارتن</span><span>بارگیری‌شده کل: <b>' + faNum(loadedAll, 0) + '</b></span><span>باقی‌مانده: <b>' + faNum(Math.max(0, total - loadedAll), 0) + '</b> کارتن</span></div>' +
       '<div style="margin-top:22px;display:flex;justify-content:flex-start"><div style="width:260px;text-align:center"><div style="font-size:12px;font-weight:700">Driver / Receiver Signature</div>' +
-        (trip.sig ? '<img src="' + trip.sig + '" style="height:70px;max-width:240px;margin-top:4px">' + (trip.driver ? '<div style="font-size:12px;font-weight:700;margin-top:2px">' + esc(trip.driver) + '</div>' : '') : '<div style="height:70px"></div>') +
-        '<div style="border-top:1px solid var(--black-gloss);margin-top:4px;font-size:11px;padding-top:2px">امضای راننده / تحویل‌گیرنده</div></div></div>' +
+        (trip.sig ? '<img src="' + trip.sig + '" alt="امضای راننده" style="height:70px;max-width:240px;margin-top:4px;background:#ffffff;color:#111111;filter:none">' + (trip.driver ? '<div style="font-size:12px;font-weight:700;margin-top:2px">' + esc(trip.driver) + '</div>' : '') : '<div style="height:70px"></div>') +
+        '<div style="border-top:1px solid #111111;margin-top:4px;font-size:11px;padding-top:2px">امضای راننده / تحویل‌گیرنده</div></div></div>' +
       footLogoHtml() + '</div>';
   };
-  window.printLoadingReceipt = function (wbId, tripId) {
+  window.printLoadingReceipt = async function (wbId, tripId) {
     const wb = state.waybills.find(w => w.id === wbId), t = wb && (wb.trips || []).find(x => x.id === tripId); if (!t) return;
-    printHtmlNow(loadingReceiptHtml_(wb, t));
+    if (typeof loadLogoLib === 'function') await loadLogoLib();
+    printHtmlNow(loadingReceiptHtml_(wb, t), { paperWhite: true });
   };
-  window.pdfLoadingReceipt = function (wbId, tripId) {
+  window.pdfLoadingReceipt = async function (wbId, tripId) {
     const wb = state.waybills.find(w => w.id === wbId), t = wb && (wb.trips || []).find(x => x.id === tripId); if (!t) return;
+    if (typeof loadLogoLib === 'function') await loadLogoLib();
     const idx = wb.trips.indexOf(t);
-    sharePdfFromHtml_(loadingReceiptHtml_(wb, t), 'برگه-بارگیری-' + wb.no + '-B' + (idx + 1) + '.pdf', 'برگه بارگیری ' + wb.no);
+    sharePdfFromHtml_(loadingReceiptHtml_(wb, t), 'برگه-بارگیری-' + wb.no + '-B' + (idx + 1) + '.pdf', 'برگه بارگیری ' + wb.no, null, { paperWhite: true });
   };
 
   // ---- بلوک بارگیری‌ها در نمایش حواله: وضعیت، برگه‌ی جدا، و اطلاعات کامل‌تر ----
@@ -3609,6 +3611,7 @@ window.unitToCartons_ = unitToCartons_;
     setTimeout(refreshDays, 60);
   }
   function bind() {
+    if (document.hidden) return;
     const no = document.getElementById('wbNo');
     const dt = document.getElementById('wbDate');
     if (no && !no.dataset.pk) {
@@ -3633,6 +3636,7 @@ window.unitToCartons_ = unitToCartons_;
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const NEON = ['var(--accent-bright)', 'var(--accent-bright)', 'var(--gold-soft)', 'var(--accent-bright)', 'var(--accent-bright)', 'var(--gold-soft)'];
   function buildChips() {
+    if (document.hidden) return;
     const sel = document.getElementById('wbFilterColleague');
     if (!sel) return;
     const host = sel.closest('.row') || sel.parentElement;
@@ -3695,7 +3699,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.54';
+  const VER = '6.9.55';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3830,6 +3834,7 @@ window.unitToCartons_ = unitToCartons_;
     } catch (e) { return { out: 0, all: 0 }; }
   }
   function paintBadges() {
+    if (document.hidden) return;
     const grid = document.querySelector('nav.nh .nh-grid'); if (!grid) return;
     const c = countToday();
     [...grid.children].forEach(function (t, i) {
@@ -4035,7 +4040,7 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs(), b = document.body;
     ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
     ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
-    b.classList.remove('galaxy-spin'); /* v6.9.54: منظومه ثابت است، نمی‌چرخد */
+    b.classList.remove('galaxy-spin'); /* v6.9.55: منظومه ثابت است، نمی‌چرخد */
     return pr;
   }
   function ensureGalaxySettings() {
@@ -4480,7 +4485,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
 
-/* --- v6.9.54: حباب انتخاب liquid glass داخل برنامه ---
+/* --- v6.9.55: حباب انتخاب liquid glass داخل برنامه ---
    فیلترهای چیپی و واحد حواله یک حباب شیشه‌ای دارند که هنگام عوض‌شدن
    انتخاب، با کش‌آمدن ملایم بین گزینه‌ها سر می‌خورد و به گزینه تازه
    می‌چسبد؛ مثل حباب‌های تقویم عکس پارسا. انتخاب و ثبت داده عوض نمی‌شود. */

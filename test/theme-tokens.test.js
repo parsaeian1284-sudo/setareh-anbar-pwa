@@ -15,8 +15,11 @@ test('هیچ رنگ خام پراکنده‌ای بیرون از theme.css نی�
   for (const f of FILES) {
     fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((line, i) => {
       if (line.includes('name="theme-color"')) return; // متا مقدار خام می‌خواهد
-      const hits = line.match(RAW);
-      if (hits) bad.push(f + ':' + (i + 1) + ' ' + hits.join(','));
+      // رسید حواله کاغذ سفید/مشکی ثابت است و در رندر PDF متغیر CSS ندارد؛
+      // فقط خاکستری‌های کاغذ مجازند، رنگ تم پراکنده همچنان خطاست.
+      const PAPER = ['#ffffff', '#111111', '#eeeeee', '#999999', '#666666', '#333333', '#cccccc', '#f5f5f5'];
+      const hits = (line.match(RAW) || []).filter(h => !PAPER.includes(h.toLowerCase()));
+      if (hits.length) bad.push(f + ':' + (i + 1) + ' ' + hits.join(','));
     });
   }
   assert.deepStrictEqual(bad, [], 'رنگ پراکنده پیدا شد:\n' + bad.slice(0, 20).join('\n'));

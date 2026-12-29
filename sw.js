@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.54';
+const CACHE = 'setareh-anbar-v6.9.55';
 const FILES = [
   './',
   './index.html',
@@ -23,7 +23,8 @@ const FILES = [
   './lib/wh-map-core.js',
   './mobo.js',
   './scanner.js',
-  './html5-qrcode.min.js',
+  // html5-qrcode (۳۷۵KB) پیش‌کش نمی‌شود: اسکنر اول BarcodeDetector بومی را
+  // می‌خواهد و این پشتیبان فقط هنگام نیاز لود و همان‌جا کش می‌شود.
   './logo.js',
   './cloud-config.js',
   './manifest.json',
@@ -106,17 +107,42 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // درخواست دارای query (مثل ./index.html?share=…) در کش ذخیره نمی‌شود:
-  // هر نسخه یک کلید جدا می‌ساخت و کش پر می‌شد. برای ناوبری، پوسته‌ی کش‌شده
-  // در گام fallback جواب می‌دهد.
-  if (url.search) {
-    e.respondWith(fetch(e.request).catch(() => offlineResponse(e.request)));
+  const version = CACHE.replace(/^.*-v/, '');
+  const isNavigation = e.request.mode === 'navigate';
+  const isStatic = /\.(?:js|css|png|jpg|jpeg|svg|json|txt|woff2?)$/.test(url.pathname);
+  const queryVersion = url.searchParams.get('v');
+  // دارایی ثابتِ همین نسخه کش‌اول است: قبلاً همه‌چیز شبکه‌اول بود و هر بار
+  // باز شدن آنلاین، حدود ۱٫۹MB JS/CSS نسخه‌دار دوباره از شبکه می‌آمد؛
+  // روی اینترنت کند همین «کندی MOBO و برنامه» بود. جستجو فقط داخل کش
+  // همین نسخه انجام می‌شود تا نسخه‌ی قدیمی اشتباهی تحویل نشود و درخواست
+  // نسخه‌ی دیگر (?v= قدیمی) شبکه‌اول می‌ماند.
+  if (isStatic && (!url.search || queryVersion === version)) {
+    e.respondWith(
+      caches.open(CACHE).then((cache) =>
+        cache.match(e.request, { ignoreSearch: true }).then((cached) => {
+          if (cached) return cached;
+          return fetch(e.request).then((res) => {
+            if (res && res.ok && res.type === 'basic') {
+              const copy = res.clone();
+              // کلید بدون query ذخیره می‌شود تا با پیش‌کش یکی باشد
+              cache.put(url.origin + url.pathname, copy).catch((err) => {
+                console.warn('[sw] cache put failed:', url.pathname, err && err.message ? err.message : err);
+              });
+            }
+            return res;
+          });
+        })
+      ).catch(() => offlineResponse(e.request))
+    );
     return;
   }
 
+  // ناوبری و بقیه شبکه‌اول: نسخه‌ی تازه و لینک اشتراک باید دیده شوند؛
+  // آفلاین، پوسته‌ی کش‌شده جواب می‌دهد. درخواست دارای query در کش ذخیره
+  // نمی‌شود تا هر نسخه یک کلید جدا نسازد.
   e.respondWith(
     fetch(e.request).then((res) => {
-      if (res && res.ok && res.type === 'basic') {
+      if (!url.search && res && res.ok && res.type === 'basic') {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy)).catch((err) => {
           console.warn('[sw] cache put failed:', e.request.url, err && err.message ? err.message : err);

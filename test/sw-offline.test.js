@@ -37,7 +37,13 @@ function runSW(opts) {
       clients: { claim: () => Promise.resolve() }
     };
     const caches = {
-      open: () => Promise.resolve({ add: () => Promise.resolve(), put: () => Promise.resolve() }),
+      open: () => Promise.resolve({
+        add: () => Promise.resolve(), put: () => Promise.resolve(),
+        match: (req) => {
+          const href = typeof req === 'string' ? new URL(req, 'http://localhost').href : req.url.split('?')[0];
+          return Promise.resolve(store[href]);
+        }
+      }),
       keys: () => Promise.resolve([]),
       delete: () => Promise.resolve(),
       match: (req) => {
@@ -150,6 +156,7 @@ function runSWWithPuts(opts, puts) {
     const caches = {
       open: () => Promise.resolve({
         add: () => Promise.resolve(),
+        match: () => Promise.resolve(undefined),
         put: (req) => { puts.push(String(req.url || req)); return Promise.resolve(); }
       }),
       keys: () => Promise.resolve([]),
@@ -172,3 +179,16 @@ function runSWWithPuts(opts, puts) {
       .catch((e) => resolve({ rejected: true, error: e }));
   });
 }
+
+// ------------------------------------------------------------
+// ۸) دارایی ثابت کش‌اول (سرعت): نسخه‌دارِ همین نسخه نباید هر بار از شبکه بیاید
+// ------------------------------------------------------------
+test('JS نسخه‌دار کش‌شده بدون شبکه از کش می‌آید', async () => {
+  const version = fs.readFileSync(SW, 'utf8').match(/setareh-anbar-v([0-9.]+)/)[1];
+  const r = await runSW({
+    url: 'http://localhost/app.js?v=' + version,
+    mode: 'no-cors',
+    cacheRequest: 'http://localhost/app.js'
+  });
+  assert.strictEqual(r.kind, 'cached-asset', 'دارایی نسخه‌دار باید کش‌اول باشد، نه شبکه‌اول');
+});

@@ -17,6 +17,12 @@ const TTS_RATE_LIMIT = 120;
 const MAX_TTS_CHARS = 600;
 const MAX_TTS_AUDIO_BYTES = 2 * 1024 * 1024;
 const buckets = new Map();
+// کش کوتاه تأیید مدیر: هر پاسخ MOBO دو درخواست دارد (چت + صدا) و هرکدام
+// دو رفت‌وبرگشت Supabase می‌زد. نتیجه‌ی مثبت ۱۲۰ ثانیه با هش توکن نگه
+// داشته می‌شود (خود توکن ذخیره نمی‌شود)؛ لغو دسترسی حداکثر همین‌قدر دیر دیده می‌شود.
+const crypto = require('node:crypto');
+const verifyCache = new Map();
+const VERIFY_CACHE_MS = 120 * 1000;
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -149,7 +155,7 @@ async function callGeminiTts(cfg, text) {
               }
             }
           })
-        }, 18000);
+        }, 14000);
       if (!r.ok) {
         last = { status: r.status, code: 'gemini_tts_http_' + r.status };
         logTts({ provider: 'gemini', model, status: r.status });
@@ -191,6 +197,9 @@ async function callGeminiTts(cfg, text) {
     } catch (e) {
       last = { status: 504, code: (e && e.name === 'AbortError') ? 'gemini_tts_timeout' : 'gemini_tts_network' };
       logTts({ provider: 'gemini', model, status: last.status, code: last.code });
+      // تایم‌اوت/قطع شبکه با مدل بعدی همان ارائه‌دهنده حل نمی‌شود؛
+      // مستقیم سراغ پشتیبان بعدی برو تا کاربر بی‌صدا منتظر نماند.
+      break;
     }
   }
   return { ok: false, status: last.status, code: last.code };
@@ -211,7 +220,7 @@ async function callElevenLabsTts(cfg, text) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'xi-api-key': cfg.elevenLabsKey },
         body: JSON.stringify({ text, model_id: cfg.elevenLabsModel, language_code: 'fa' })
-      }, 20000);
+      }, 12000);
     if (!r.ok) {
       logTts({ provider: 'elevenlabs', model: cfg.elevenLabsModel, status: r.status });
       return { ok: false, status: r.status, code: 'elevenlabs_tts_http_' + r.status };
@@ -244,7 +253,7 @@ async function callAzureTts(cfg, text) {
           'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3'
         },
         body: ssml
-      }, 20000);
+      }, 12000);
     if (!r.ok) {
       logTts({ provider: 'azure', voice: cfg.azureTtsVoice, status: r.status });
       return { ok: false, status: r.status, code: 'azure_tts_http_' + r.status };
@@ -274,7 +283,7 @@ async function callOpenAiTts(cfg, text) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.aiKey },
         body: JSON.stringify(ttsBody({ ttsModel: attempt.model, ttsVoice: attempt.voice }, text))
-      }, 20000);
+      }, 12000);
       if (!r.ok) {
         let providerCode = '';
         try {
@@ -330,7 +339,7 @@ function rateLimited(key, now, limit) {
 
 async function fetchWithTimeout(url, options, timeoutMs) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs || 25000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 14000);
   try {
     return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
   } finally {
@@ -339,6 +348,20 @@ async function fetchWithTimeout(url, options, timeoutMs) {
 }
 
 async function verifyManager(cfg, token) {
+  const cacheKey = crypto.createHash('sha256').update(String(token)).digest('hex');
+  const hit = verifyCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < VERIFY_CACHE_MS) return hit.user;
+  const user = await verifyManagerRemote(cfg, token);
+  if (user) {
+    if (verifyCache.size > 100) verifyCache.clear();
+    verifyCache.set(cacheKey, { user, at: Date.now() });
+  } else {
+    verifyCache.delete(cacheKey);
+  }
+  return user;
+}
+
+async function verifyManagerRemote(cfg, token) {
   const authResponse = await fetchWithTimeout(cfg.supabaseUrl + '/auth/v1/user', {
     method: 'GET',
     headers: {
@@ -401,7 +424,7 @@ function providerBody(model, messages) {
   return {
     model,
     messages,
-    max_completion_tokens: 700,
+    max_completion_tokens: 400,
     reasoning_effort: 'low'
   };
 }
@@ -444,9 +467,9 @@ async function callGeminiChat(cfg, messages) {
           body: JSON.stringify({
             system_instruction: { parts: [{ text: system }] },
             contents,
-            generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+            generationConfig: { temperature: 0.4, maxOutputTokens: 400 }
           })
-        }, 20000);
+        }, 12000);
       if (!r.ok) {
         last = { status: r.status, code: 'gemini_chat_http_' + r.status };
         logChat({ provider: 'gemini', model, status: r.status });
@@ -463,6 +486,7 @@ async function callGeminiChat(cfg, messages) {
     } catch (e) {
       last = { status: 504, code: (e && e.name === 'AbortError') ? 'gemini_chat_timeout' : 'gemini_chat_network' };
       logChat({ provider: 'gemini', model, status: last.status, code: last.code });
+      break; // تایم‌اوت/شبکه: مدل بعدی همان ارائه‌دهنده را امتحان نکن
     }
   }
   return { ok: false, status: last.status, code: last.code };
@@ -475,8 +499,8 @@ async function callGroqChat(cfg, messages) {
       const r = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.groqKey },
-        body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 700 })
-      }, 20000);
+        body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 400 })
+      }, 12000);
       if (!r.ok) {
         last = { status: r.status, code: 'groq_chat_http_' + r.status };
         logChat({ provider: 'groq', model, status: r.status });
@@ -492,6 +516,7 @@ async function callGroqChat(cfg, messages) {
     } catch (e) {
       last = { status: 504, code: (e && e.name === 'AbortError') ? 'groq_chat_timeout' : 'groq_chat_network' };
       logChat({ provider: 'groq', model, status: last.status, code: last.code });
+      break; // تایم‌اوت/شبکه: مدل بعدی همان ارائه‌دهنده را امتحان نکن
     }
   }
   return { ok: false, status: last.status, code: last.code };
@@ -503,7 +528,7 @@ async function callOpenAiChat(cfg, messages) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.aiKey },
       body: JSON.stringify(providerBody(cfg.aiModel, messages))
-    }, 25000);
+    }, 15000);
     const data = await r.json().catch(() => null);
     const reply = data && data.choices && data.choices[0] && data.choices[0].message
       ? cleanText(data.choices[0].message.content, 6000) : '';
@@ -658,5 +683,6 @@ module.exports._test = {
   ttsProviderChain,
   MAX_TTS_CHARS,
   rateLimited,
-  buckets
+  buckets,
+  verifyCache
 };

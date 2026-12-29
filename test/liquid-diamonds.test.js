@@ -6,7 +6,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
 const addons = fs.readFileSync(path.join(ROOT, 'addons.js'), 'utf8');
-const block = theme.slice(theme.lastIndexOf('v6.9.52 — لوزی‌های مایع'));
+const block = theme.slice(theme.lastIndexOf('v6.9.52 — لوزی‌های مایع'), theme.indexOf('رسید حواله همیشه کاغذ سفید'));
 
 test('v6.9.52 صفحه اول یکدست و تمیز است؛ فقط صفحه اول', () => {
   assert.ok(block.includes('.px-layer'), 'لایه‌های پارالاکس صفحه اول پنهان‌اند');

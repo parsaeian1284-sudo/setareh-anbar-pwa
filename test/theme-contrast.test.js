@@ -212,7 +212,7 @@ test('v6.9.51 کهکشان کانسپت ۵: چهار بزرگ و چهار کوچ
 
 test('v6.9.51 گوی شیشه‌ای مایع: برق بالا، عمق شفاف و قطره، بدون بنفش', () => {
   const theme = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
-  const block = theme.slice(theme.lastIndexOf('v6.9.51 — گوی‌های شیشه‌ای مایع'));
+  const block = theme.slice(theme.lastIndexOf('v6.9.51 — گوی‌های شیشه‌ای مایع'), theme.indexOf('رسید حواله همیشه کاغذ سفید'));
   assert.ok(block.length > 1000, 'بلوک گوی مایع نیست');
   assert.match(block, /backdrop-filter:blur\(7px\) saturate\(1\.35\)/);
   assert.match(block, /nh-tile::before/);

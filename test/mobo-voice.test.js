@@ -56,7 +56,7 @@ test('اجازه پخش صدا با لمس کاربر روی عنصر صوتی �
   // خطای نهایی پخش بی‌صدا نمی‌ماند و موتور آفلاین پیش‌بارگذاری می‌شود.
   assert.match(moboJs, /if \(!speakPhoneVoice\(clean, seq, null\)\) speakError\(seq\);/);
   assert.match(moboJs, /loadOfflineTts\(\)\.catch/);
-  assert.match(moboJs, /controller\.abort\(\); \}, 30000\)/);
+  assert.match(moboJs, /controller\.abort\(\); \}, 18000\)/);
 });
 
 test('فایل‌های صدای آفلاین فارسی روی دیسک‌اند و سرویس‌ورکر پیش‌کششان می‌کند', () => {

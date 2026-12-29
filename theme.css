@@ -1531,3 +1531,13 @@ body.theme-dark {
     color:var(--gold-soft) !important; -webkit-text-fill-color:var(--gold-soft) !important; opacity:1 !important;
   }
 }
+
+/* رسید حواله همیشه کاغذ سفید/مشکی است؛ تم شب نباید رویش بنشیند.
+   فقط .paper-receipt (حواله خروجی/ورودی و برگه بارگیری)، نه موجودی. */
+html body .paper-receipt, html body .paper-receipt * { color:#111111 !important; -webkit-text-fill-color:#111111 !important; }
+html body .paper-receipt { background:#ffffff !important; }
+html body .paper-receipt table { background:#ffffff !important; }
+html body .paper-receipt thead th { background:#eeeeee !important; color:#111111 !important; border-color:#999999 !important; }
+html body .paper-receipt tbody td, html body .paper-receipt tfoot td { background:#ffffff !important; color:#111111 !important; border-color:#999999 !important; }
+html body .paper-receipt img { background:#ffffff !important; filter:none !important; -webkit-filter:none !important; }
+html body .paper-receipt tfoot tr, html body .paper-receipt tbody tr { background:#ffffff !important; }
