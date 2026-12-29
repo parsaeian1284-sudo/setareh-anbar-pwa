@@ -121,8 +121,8 @@ test('نسخهٔ ۶.۷.۷: اسپلش و فوتر از هویت برند جدی�
   assert.ok(splash, 'تصویر خوش‌آمد ساخته نشد');
   const splashImg = splash.querySelector('.bs-logo img');
   assert.ok(splashImg, 'لوگوی خوش‌آمد پیدا نشد');
-  assert.strictEqual(splashImg.getAttribute('src'), 'brand-mfs.png', 'اسپلش باید لوگوی جدید را به‌کار ببرد');
-  assert.strictEqual(pngColorType('brand-mfs.png'), 6, 'لوگوی جدید باید کانال شفافیت داشته باشد');
+  assert.strictEqual(splashImg.getAttribute('src'), 'setareh-emblem-clear-512.png', 'اسپلش باید لوگوی شفاف ستاره را به‌کار ببرد');
+  assert.strictEqual(pngColorType('setareh-emblem-clear-512.png'), 6, 'لوگوی ستاره باید کانال شفافیت داشته باشد');
   assert.ok(window.document.querySelector('.app-footer .fbrand'), 'نام برند در فوتر نیست');
   assert.match(window.document.querySelector('.app-footer .fbrand').textContent, /امپارس/);
   const headerImg = window.document.querySelector('.logo-area img').getAttribute('src');

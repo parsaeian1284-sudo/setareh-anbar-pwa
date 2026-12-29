@@ -24,7 +24,7 @@ test('کتابخانه‌های سنگین جدا و تنبل‌اند؛ فون�
   assert.match(html, /window\.loadExportLibs/);
   assert.match(html, /requestIdleCallback\(function \(\) \{ window\.loadCloudLib\(\); window\.loadLogoLib\(\); \}/);
   assert.doesNotMatch(html, /requestIdleCallback\(function \(\) \{ window\.loadHeavyLibs/);
-  assert.match(html, /Vazirmatn-font-face\.css"[^>]*media="print" onload=/);
+  assert.match(html, /fonts\/vazirmatn\.css\?v=6\.9\.56/); assert.doesNotMatch(html, /Vazirmatn-font-face\.css/);
   assert.doesNotMatch(html, /<script src="\.\/logo\.js[^>]*defer/);
 });
 
@@ -54,4 +54,33 @@ test('تایم‌اوت‌های سرور MOBO کوتاه و بدون تکرار
   assert.doesNotMatch(api, /\}, 20000\);/);
   assert.match(api, /verifyCache/);
   assert.match(api, /break; \/\/ تایم‌اوت\/شبکه/);
+});
+
+test('موجودی تکه‌تکه و با کش رندر می‌شود؛ ظاهر جدول دست نخورده', () => {
+  const app = read('app.js');
+  assert.match(app, /const INV_CHUNK_ = 64;/);
+  assert.match(app, /_invHayCache_/);
+  assert.match(app, /_invRowCache_/);
+  assert.match(app, /inv-more-sentinel/);
+  assert.match(app, /IntersectionObserver/);
+  const addons = read('addons.js');
+  assert.match(addons, /new Map\(\(state\.items \|\| \[\]\)\.map/);
+  assert.doesNotMatch(addons, /items\.find\(i => String\(i\.code\) === code\)/);
+});
+
+test('خط وسط لوزی نیست و وزیرمتن محلی چهار وزن دارد', () => {
+  const theme = read('theme.css');
+  assert.match(theme, /nh-tile::after \{\s*\n\s*border-top:none !important;/);
+  // فونت‌ها بایت‌به‌بایت داخل fonts/vazirmatn.css هستند (مسیر انتشار متنی
+  // است و فایل باینری جدا نمی‌رود)؛ هر چهار وزن باید داده‌ی واقعی woff2 داشته باشد.
+  const fontCss = read('fonts/vazirmatn.css');
+  const faces = [...fontCss.matchAll(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/g)];
+  assert.equal(faces.length, 4);
+  for (const [, b64] of faces) {
+    const buf = Buffer.from(b64, 'base64');
+    assert.equal(buf.subarray(0, 4).toString('latin1'), 'wOF2');
+    assert.ok(buf.length > 40000);
+  }
+  for (const w of ['Regular', 'Medium', 'Bold', 'ExtraBold']) assert.match(fontCss, new RegExp('Vazirmatn-' + w + '\\.woff2'));
+  assert.match(read('sw.js'), /fonts\/vazirmatn\.css/);
 });

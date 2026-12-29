@@ -519,7 +519,7 @@ test('منابع CDN با referrerpolicy="no-referrer" بارگذاری می‌�
       /<script[^>]+src="https:\/\//.test(l) ||
       (/<link[^>]+href="https:\/\//.test(l) && !/rel="(preconnect|dns-prefetch)"/.test(l))
     );
-    assert.ok(cdn.length > 0, f + ' منبع CDN ندارد');
+    // v6.9.56: فونت محلی شد؛ index.html دیگر منبع CDN مستقیم ندارد (تنبل با JS می‌آید)
     cdn.forEach(line => {
       assert.ok(/referrerpolicy="no-referrer"/.test(line), f + ' بدون referrerpolicy: ' + line.slice(0, 90));
     });

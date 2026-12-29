@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.55';
+const CACHE = 'setareh-anbar-v6.9.56';
 const FILES = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const FILES = [
   './logo.js',
   './cloud-config.js',
   './manifest.json',
+  './fonts/vazirmatn.css',
   './viewer.html',
   './share.html',
   './icon-192.png',

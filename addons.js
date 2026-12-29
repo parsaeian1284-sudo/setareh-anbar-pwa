@@ -1395,24 +1395,19 @@
   function highlightLowStockRows() {
     const tbody = $('invBody');
     if (!tbody) return;
-    const items = state.items || [];
-    tbody.querySelectorAll('tr').forEach(tr => {
-      const codeCell = tr.querySelector('td');
-      if (!codeCell) return;
-      const code = (codeCell.textContent || '').trim();
-      const it = items.find(i => String(i.code) === code);
-      if (it && isLowStock(it)) tr.classList.add('low-stock');
-      else tr.classList.remove('low-stock');
+    /* v6.9.56: قبلاً برای هر ردیف کل موجودی جستجو می‌شد (۲۲۵×۲۲۵)
+       و display همه ردیف‌ها هر بار نوشته می‌شد؛ حالا نقشه بر اساس
+       شناسه و فقط تغییر واقعی نوشته می‌شود. */
+    const byId = new Map((state.items || []).map(i => [String(i.id), i]));
+    tbody.querySelectorAll('tr[data-item-id]').forEach(tr => {
+      const it = byId.get(tr.getAttribute('data-item-id'));
+      const low = !!(it && isLowStock(it));
+      if (tr.classList.contains('low-stock') !== low) tr.classList.toggle('low-stock', low);
+      const disp = (lowOnly && !low) ? 'none' : '';
+      if (tr.style.display !== disp) tr.style.display = disp;
     });
-    if (lowOnly) {
-      tbody.querySelectorAll('tr').forEach(tr => {
-        if (!tr.classList.contains('low-stock') && !tr.querySelector('.empty')) tr.style.display = 'none';
-        else tr.style.display = '';
-      });
-    } else {
-      tbody.querySelectorAll('tr').forEach(tr => { tr.style.display = ''; });
-    }
   }
+  window.__invAfterAppend_ = highlightLowStockRows;
 
   // wrap renderInventory
   function wrapInventory() {
@@ -1946,7 +1941,11 @@
     decorateCardTitles();
     // observe dynamic cards
     const main = document.getElementById('main') || document.body;
-    new MutationObserver(() => decorateCardTitles(main)).observe(main, { childList: true, subtree: true });
+    let decoSch = false;
+    new MutationObserver(() => {
+      if (decoSch) return; decoSch = true;
+      requestAnimationFrame(() => { decoSch = false; decorateCardTitles(main); });
+    }).observe(main, { childList: true, subtree: true });
   });
 })();
 
@@ -2193,7 +2192,7 @@
     document.documentElement.style.setProperty('--brand-deep', b.deep);
     document.documentElement.style.setProperty('--brand-mid', b.mid);
     // نشان شفاف (همان تصویر سرصفحه) تا لوگو بدون کادر و زمینه دیده شود
-    const logo = 'brand-mfs.png';
+    const logo = 'setareh-emblem-clear-512.png'; /* v6.9.56: لوگوی شفاف ستاره روی مشکی */
     const el = document.createElement('div');
     el.id = 'brandSplash';
     el.className = 'brand-splash';
@@ -2992,7 +2991,7 @@ document.addEventListener('click', function (e) {
     root.querySelectorAll('.dash-section').forEach(s => { const h = (s.querySelector('h3') || {}).textContent || ''; if (h.indexOf('کمبود') >= 0) s.remove(); });
   }
   let pending = false;
-  const obs = new MutationObserver(() => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; pruneDashboard(document.body); }); });
+  const obs = new MutationObserver((muts) => { if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return; if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; pruneDashboard(document.body); }); });
   document.addEventListener('DOMContentLoaded', () => { pruneDashboard(document.body); obs.observe(document.body, { childList: true, subtree: true }); });
   if (document.readyState !== 'loading') { pruneDashboard(document.body); obs.observe(document.body, { childList: true, subtree: true }); }
 })();
@@ -3088,7 +3087,7 @@ document.addEventListener('click', function (e) {
   }
   let scheduled = false;
   const run = () => { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; try { tidy(); } catch (e) {} }); };
-  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver((muts) => { if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return; run(); }).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', run);
   run();
 })();
@@ -3115,7 +3114,7 @@ document.addEventListener('click', function (e) {
     panel.hidden = true; done = true; return true;
   }
   const tryBuild = () => { try { build(); } catch (e) {} };
-  new MutationObserver(() => { if (!done) tryBuild(); }).observe(document.body, { childList: true, subtree: true });
+  const entryObs = new MutationObserver(() => { if (!done) tryBuild(); if (done) entryObs.disconnect(); }); entryObs.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', tryBuild);
   tryBuild();
 })();
@@ -3130,8 +3129,9 @@ document.addEventListener('click', function (e) {
     });
   }
   let sch = false;
-  new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; iconize(); }); })
-    .observe(document.body, { childList: true, subtree: true });
+  const invHost = document.getElementById('tab-inventory') || document.body;
+  new MutationObserver((muts) => { if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return; if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; iconize(); }); })
+    .observe(invHost, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', iconize);
   iconize();
 })();
@@ -3180,7 +3180,7 @@ document.addEventListener('click', function (e) {
     label();
   }
   let sch = false;
-  new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; sfxCard(); }); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver((muts) => { if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return; if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; sfxCard(); }); }).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', sfxCard); sfxCard();
 })();
 
@@ -3221,7 +3221,7 @@ window.unitToCartons_ = unitToCartons_;
     };
   }
   let sch = false;
-  new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; addUnits(); }); })
+  new MutationObserver((muts) => { if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return; if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; addUnits(); }); })
     .observe(document.body, { childList: true, subtree: true });
 })();
 
@@ -3699,7 +3699,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.55';
+  const VER = '6.9.56';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3844,8 +3844,10 @@ window.unitToCartons_ = unitToCartons_;
       let n = null;
       if (lbl === 'حواله خروجی') n = c.out;
       else if (lbl === 'حواله‌های ثبت‌شده') n = c.all;
-      if (n === null) { b.style.display = 'none'; return; }
-      b.style.display = ''; b.textContent = n > 99 ? '99+' : String(n);
+      if (n === null) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
+      const txt = n > 99 ? '99+' : String(n);
+      if (b.style.display !== '') b.style.display = '';
+      if (b.textContent !== txt) b.textContent = txt;
       t.style.setProperty('--i', i);
     });
   }
@@ -3995,14 +3997,12 @@ window.unitToCartons_ = unitToCartons_;
       tile.appendChild(b);
     }
     tile.classList.toggle('is-urgent', n > 0 && !!hot);
-    if (n > 0) {
-      b.textContent = n > 99 ? '99+' : String(n);
-      b.classList.add('on');
-      b.classList.toggle('hot', !!hot);
-    } else {
-      b.textContent = '';
-      b.classList.remove('on', 'hot');
-    }
+    /* v6.9.56: فقط هنگام تغییر بنویس؛ نوشتن تکراری هر رندر، همه
+       ناظرهای صفحه را بیدار و گوشی را کند می‌کرد */
+    const txt = n > 0 ? (n > 99 ? '99+' : String(n)) : '';
+    if (b.textContent !== txt) b.textContent = txt;
+    b.classList.toggle('on', n > 0);
+    b.classList.toggle('hot', n > 0 && !!hot);
   }
 
   function setSub(tile, text) {
@@ -4015,7 +4015,7 @@ window.unitToCartons_ = unitToCartons_;
       if (t) t.insertAdjacentElement('afterend', s);
       else tile.appendChild(s);
     }
-    s.textContent = text;
+    if (s.textContent !== text) s.textContent = text;
   }
 
   function tileByKey(key) {
@@ -4040,7 +4040,7 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs(), b = document.body;
     ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
     ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
-    b.classList.remove('galaxy-spin'); /* v6.9.55: منظومه ثابت است، نمی‌چرخد */
+    b.classList.remove('galaxy-spin'); /* v6.9.56: منظومه ثابت است، نمی‌چرخد */
     return pr;
   }
   function ensureGalaxySettings() {
@@ -4239,7 +4239,8 @@ window.unitToCartons_ = unitToCartons_;
       c.setAttribute('aria-label', 'ستاره');
       nav.appendChild(c);
     }
-    c.innerHTML = '<img class="mfs-logo" src="./brand-mfs.png" alt="MFS" draggable="false">'; ensureGalaxyMenu(); ensureOrbitDrag();
+    if (!c.querySelector('.mfs-logo')) c.innerHTML = '<img class="mfs-logo" src="./brand-mfs.png" alt="MFS" draggable="false">';
+    ensureGalaxyMenu(); ensureOrbitDrag();
     c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0');
     c.setAttribute('aria-label', 'لوگوی MFS؛ انگشت را نگه دار تا جستجو باز شود');
     c.title = 'نگه دار: جستجو';
@@ -4270,7 +4271,7 @@ window.unitToCartons_ = unitToCartons_;
   function refreshHomeLuxury() {
     const s = collectStats();
     const pulse = ensurePulse();
-    pulse.innerHTML =
+    const pulseHtml =
       '<div class="hp-cell' + (s.loads ? ' warn' : '') + '" data-go="loading">' +
         '<div class="hp-n">' + fa0(s.loads) + '</div><div class="hp-l">مانده بارگیری</div></div>' +
       '<div class="hp-cell" data-go="waybills">' +
@@ -4279,6 +4280,10 @@ window.unitToCartons_ = unitToCartons_;
         '<div class="hp-n">' + fa0(s.ins) + '</div><div class="hp-l">ورودی امروز</div></div>' +
       '<div class="hp-cell' + (s.lows ? ' danger' : '') + '" data-go="stock">' +
         '<div class="hp-n">' + fa0(s.lows || s.items) + '</div><div class="hp-l">' + (s.lows ? 'کمبود موجودی' : 'تعداد طرح') + '</div></div>';
+    if (pulse.dataset.html !== pulseHtml) {
+      pulse.dataset.html = pulseHtml;
+      pulse.innerHTML = pulseHtml;
+    }
 
     pulse.querySelectorAll('.hp-cell').forEach(function (cell) {
       cell.onclick = function () {
@@ -4393,9 +4398,14 @@ window.unitToCartons_ = unitToCartons_;
       if (Math.abs(tgtY - curY) < 0.001) curY = tgtY;
       if (Math.abs(tgtS - curS) < 0.001) curS = tgtS;
 
-      body.style.setProperty('--px-x', curX.toFixed(4));
-      body.style.setProperty('--px-y', curY.toFixed(4));
-      body.style.setProperty('--px-s', curS.toFixed(4));
+      /* v6.9.56: متغیرها فقط روی خود لایه‌ها نوشته می‌شوند، نه بدنه؛
+         نوشتن روی بدنه هر فریم استایل همه صفحه را بازحساب می‌کرد */
+      const px = curX.toFixed(4), py = curY.toFixed(4), ps = curS.toFixed(4);
+      document.querySelectorAll('.px-layer, .home-mps').forEach(function (el) {
+        el.style.setProperty('--px-x', px);
+        el.style.setProperty('--px-y', py);
+        el.style.setProperty('--px-s', ps);
+      });
 
       const moving =
         Math.abs(tgtX - curX) > 0.001 ||
@@ -4434,7 +4444,9 @@ window.unitToCartons_ = unitToCartons_;
     function onCarouselScroll() {
       const grid = document.querySelector('nav.nh .nh-grid');
       if (!grid || !isHome()) return;
-      const max = Math.max(1, grid.scrollWidth - grid.clientWidth);
+      const range = grid.scrollWidth - grid.clientWidth;
+      if (range <= 1) { tgtS = 0; return; } /* کاروسلی نیست؛ بی‌حرکت */
+      const max = range;
       // وسط کاروسل = 0
       const mid = max / 2;
       const s = (grid.scrollLeft - mid) / mid; // حدوداً -1 تا 1
@@ -4485,7 +4497,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
 
-/* --- v6.9.55: حباب انتخاب liquid glass داخل برنامه ---
+/* --- v6.9.56: حباب انتخاب liquid glass داخل برنامه ---
    فیلترهای چیپی و واحد حواله یک حباب شیشه‌ای دارند که هنگام عوض‌شدن
    انتخاب، با کش‌آمدن ملایم بین گزینه‌ها سر می‌خورد و به گزینه تازه
    می‌چسبد؛ مثل حباب‌های تقویم عکس پارسا. انتخاب و ثبت داده عوض نمی‌شود. */
@@ -4513,6 +4525,7 @@ window.unitToCartons_ = unitToCartons_;
   }
   function moveBubble(group, animate) {
     if (!group || !group.querySelector) return;
+    if (!group.offsetWidth) return; /* v6.9.56: گروه پنهان را دست نزن */
     var bubble = ensureBubble(group);
     var active = group.querySelector(OPTION_SELECTOR);
     if (!active || !active.offsetWidth || !active.offsetHeight) {
@@ -4527,11 +4540,19 @@ window.unitToCartons_ = unitToCartons_;
       bubble.classList.contains('is-visible');
     var distance = hasPrev ? Math.hypot(x - prevX, y - prevY) : 0;
 
-    bubble.style.width = active.offsetWidth + 'px';
-    bubble.style.height = active.offsetHeight + 'px';
-    bubble.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-    bubble.dataset.x = String(x);
-    bubble.dataset.y = String(y);
+    /* v6.9.56: اگر جا و اندازه همان است، دوباره ننویس؛ نوشتن تکراری
+       روی هر تغییر صفحه، بازحساب استایل راه می‌انداخت */
+    var w = active.offsetWidth, h = active.offsetHeight;
+    if (bubble.dataset.x !== String(x) || bubble.dataset.y !== String(y) ||
+        bubble.dataset.w !== String(w) || bubble.dataset.h !== String(h)) {
+      bubble.style.width = w + 'px';
+      bubble.style.height = h + 'px';
+      bubble.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      bubble.dataset.x = String(x);
+      bubble.dataset.y = String(y);
+      bubble.dataset.w = String(w);
+      bubble.dataset.h = String(h);
+    }
     if (!bubble.classList.contains('is-visible')) bubble.classList.add('is-visible');
 
     if (animate && hasPrev && distance > 2 && !reducedMotion() && bubble.animate) {
@@ -4580,7 +4601,10 @@ window.unitToCartons_ = unitToCartons_;
     refreshAll(false);
     setTimeout(schedule, 250);
     if (typeof MutationObserver === 'function' && document.body) {
-      new MutationObserver(schedule).observe(document.body, {
+      new MutationObserver(function (muts) {
+        if (muts && muts.length && muts.every(function (m) { return m.target && m.target.closest && m.target.closest('#invBody'); })) return;
+        schedule();
+      }).observe(document.body, {
         childList: true, subtree: true,
         attributes: true, attributeFilter: ['class']
       });

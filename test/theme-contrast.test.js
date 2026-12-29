@@ -183,7 +183,10 @@ test('v6.9.51 کهکشان کانسپت ۵: چهار بزرگ و چهار کوچ
   assert.match(theme, /galaxyRingA/);
   assert.match(theme, /galaxyRingB/);
   assert.match(theme, /galaxyRingC/);
-  assert.match(theme, /grayscale\(1\) brightness\(\.30\)/);
+  // v6.9.56: MFS وسط دیگر خاکستری/تیره نیست؛ رنگ اصلی خودش زنده است
+  const finalBlock = theme.slice(theme.indexOf('MFS وسط با رنگ اصلی'));
+  assert.ok(finalBlock.includes('saturate(1.3) contrast(1.1) brightness(1.14)'), 'MFS زنده نیست');
+  assert.ok(!finalBlock.includes('grayscale'), 'MFS هنوز خاکستری است');
   assert.ok(addonsJs.includes('ensureOrbitDrag'), 'کشیدن دایره به مرکز نیست');
   assert.ok(addonsJs.includes('is-drop-ready'), 'برجسته‌شدن لوگو هنگام نزدیک‌شدن دایره نیست');
   assert.match(theme, /perspective:900px/);

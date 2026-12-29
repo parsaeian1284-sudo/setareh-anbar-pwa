@@ -1541,3 +1541,205 @@ html body .paper-receipt thead th { background:#eeeeee !important; color:#111111
 html body .paper-receipt tbody td, html body .paper-receipt tfoot td { background:#ffffff !important; color:#111111 !important; border-color:#999999 !important; }
 html body .paper-receipt img { background:#ffffff !important; filter:none !important; -webkit-filter:none !important; }
 html body .paper-receipt tfoot tr, html body .paper-receipt tbody tr { background:#ffffff !important; }
+
+/* ---------- v6.9.56 — لوزی نزدیک‌تر و شیشه‌ای مثل امین، MFS زنده، اسپلش ستاره روی مشکی، حرکت سبک ----------
+   کندی باقی‌مانده پیدا شد: شناور لوزی‌ها با متغیر سفارشی (--liquid-y)
+   و موج مایع با border-radius هر فریم کل استایل صفحه را بازحساب
+   می‌کرد (با ۲۲۵ کالا حدود ۸۵٪ زمان بی‌کاری). حالا شناور/موج با
+   translate و scale حرکت می‌کنند که مرورگر روی compositor اجرا
+   می‌کند و بازحساب استایل نمی‌خواهد؛ ظاهر و ریتم همان است.
+   بدنه لوزی هم مثل امین عمق شیشه‌ای دارد: برق کشیده بالا، برق
+   طلایی پایین، لبه نورانی و سایه داخلی؛ بدون backdrop-filter که
+   روی پس‌زمینه یکدست دیده نمی‌شود و فقط گوشی را سنگین می‌کند. */
+@keyframes liquidFloatGlass {
+  0%   { translate:0 2px;  scale:.992 1.008; }
+  48%  { translate:0 -3px; scale:1.012 .99; }
+  100% { translate:0 -5px; scale:1.004 .996; }
+}
+@keyframes liquidWaveGlass {
+  from { translate:-4px 0; }
+  to   { translate:4px 0; }
+}
+@keyframes liquidSpringGlass {
+  0%   { translate:0 0;    scale:1.1 .9; }
+  38%  { translate:0 -4px; scale:.94 1.07; }
+  66%  { translate:0 2px;  scale:1.035 .972; }
+  84%  { translate:0 -1px; scale:.988 1.014; }
+  100% { translate:0 0;    scale:1 1; }
+}
+@layer ds { @media screen {
+  /* لوزی‌ها کمی نزدیک‌تر به مرکز (حدود ۱۰٪)؛ بردار چرخش هم هماهنگ است */
+  html body.galaxy-home nav.nh [data-home-key="daily"] { --vx:0;    --vy:-37; }
+  html body.galaxy-home nav.nh [data-home-key="in"]    { --vx:25.5; --vy:-26.5; }
+  html body.galaxy-home nav.nh [data-home-key="map"]   { --vx:33.5; --vy:0; }
+  html body.galaxy-home nav.nh [data-home-key="load"]  { --vx:23.5; --vy:27.5; }
+  html body.galaxy-home nav.nh [data-home-key="menu"]  { --vx:0;    --vy:37; }
+  html body.galaxy-home nav.nh [data-home-key="list"]  { --vx:-23.5; --vy:27.5; }
+  html body.galaxy-home nav.nh [data-home-key="stock"] { --vx:-33.5; --vy:0; }
+  html body.galaxy-home nav.nh [data-home-key="out"]   { --vx:-25.5; --vy:-26.5; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="daily"] { left:50% !important; top:13% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="in"]    { left:75.5% !important; top:23.5% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="map"]   { left:83.5% !important; top:50% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="load"]  { left:73.5% !important; top:77.5% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="menu"]  { left:50% !important; top:87% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="list"]  { left:26.5% !important; top:77.5% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="stock"] { left:16.5% !important; top:50% !important; }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > [data-home-key="out"]   { left:24.5% !important; top:23.5% !important; }
+
+  /* بدنه شیشه‌ای مایع مثل امین، با توکن‌های پالت ۴ */
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile {
+    background:
+      radial-gradient(ellipse 62% 34% at 30% 8%, color-mix(in srgb, var(--on-black) 62%, transparent) 0%, color-mix(in srgb, var(--on-black) 16%, transparent) 46%, transparent 72%),
+      radial-gradient(circle at 84% 88%, color-mix(in srgb, var(--gold-soft) 38%, transparent) 0%, transparent 54%),
+      radial-gradient(circle at 16% 84%, color-mix(in srgb, var(--silver) 20%, transparent) 0%, transparent 50%),
+      linear-gradient(145deg, color-mix(in srgb, var(--silver) 22%, transparent) 0%, transparent 42%, color-mix(in srgb, var(--shadow) 46%, transparent) 100%),
+      var(--black-gloss) !important;
+    box-shadow:
+      0 16px 30px color-mix(in srgb, var(--shadow) 42%, transparent),
+      inset 0 2px 3px color-mix(in srgb, var(--on-black) 58%, transparent),
+      inset 0 -14px 22px color-mix(in srgb, var(--shadow) 62%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--gold-soft) 26%, transparent) !important;
+    transform:translate(-50%,-50%)
+      translate(
+        calc(var(--vx) * (cos(var(--orbit-angle)) - 1) * 1cqw - var(--vy) * sin(var(--orbit-angle)) * 1cqh),
+        calc(var(--vx) * sin(var(--orbit-angle)) * 1cqw + var(--vy) * (cos(var(--orbit-angle)) - 1) * 1cqh))
+      rotate(45deg) scale(var(--depth,1)) !important;
+    animation:liquidFloatGlass var(--liquid-duration,5.6s) ease-in-out var(--liquid-delay,0s) infinite alternate,
+      orbitSettle 2.9s cubic-bezier(.22,.9,.26,1) .12s 1 backwards !important;
+    transition:filter .18s ease, box-shadow .3s ease !important;
+    will-change:translate, scale;
+  }
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-main {
+    border:1.5px solid color-mix(in srgb, var(--gold-soft) 88%, transparent) !important;
+  }
+  html body.manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    border:1.5px solid color-mix(in srgb, var(--silver) 78%, transparent) !important;
+    background:
+      radial-gradient(ellipse 62% 34% at 30% 8%, color-mix(in srgb, var(--on-black) 52%, transparent) 0%, color-mix(in srgb, var(--on-black) 12%, transparent) 46%, transparent 72%),
+      radial-gradient(circle at 84% 88%, color-mix(in srgb, var(--silver) 34%, transparent) 0%, transparent 54%),
+      linear-gradient(145deg, color-mix(in srgb, var(--silver) 18%, transparent) 0%, transparent 42%, color-mix(in srgb, var(--shadow) 52%, transparent) 100%),
+      var(--black-gloss) !important;
+  }
+  /* روز: لوزی کوچک نقره‌ای شیشه‌ای با نوشته تیره، بزرگ مشکی طلایی */
+  html body:not(.theme-dark).manager-authenticated.galaxy-home.galaxy-home.galaxy-home.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small {
+    background:
+      radial-gradient(ellipse 62% 34% at 30% 8%, color-mix(in srgb, var(--surface) 88%, transparent) 0%, color-mix(in srgb, var(--surface) 30%, transparent) 46%, transparent 72%),
+      radial-gradient(circle at 84% 88%, color-mix(in srgb, var(--gold-soft) 46%, transparent) 0%, transparent 54%),
+      linear-gradient(145deg, color-mix(in srgb, var(--surface) 55%, transparent) 0%, transparent 45%, color-mix(in srgb, var(--gold) 22%, transparent) 100%),
+      var(--silver) !important;
+    box-shadow:
+      0 14px 26px color-mix(in srgb, var(--shadow) 22%, transparent),
+      inset 0 2px 3px color-mix(in srgb, var(--surface) 85%, transparent),
+      inset 0 -12px 20px color-mix(in srgb, var(--gold) 26%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--gold) 34%, transparent) !important;
+  }
+  /* برق کشیده بالای قطره، بدون فیلتر بلور */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::before {
+    left:14% !important; top:5% !important; width:62% !important; height:30% !important;
+    transform:rotate(-45deg) !important; border-radius:999px !important;
+    background:linear-gradient(180deg,
+      color-mix(in srgb, var(--on-black) 72%, transparent),
+      color-mix(in srgb, var(--on-black) 18%, transparent) 55%, transparent) !important;
+    filter:none !important; opacity:.8 !important;
+  }
+  /* مایع داخل لوزی: موج با translate حرکت می‌کند، نه border-radius */
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after {
+    animation:liquidSloshSettle 2.9s cubic-bezier(.22,.9,.26,1) .12s 1 backwards,
+      liquidWaveGlass 3.8s ease-in-out infinite alternate !important;
+    will-change:translate;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-pressed {
+    --liquid-tilt:-6deg; animation-play-state:paused, running !important;
+    filter:brightness(1.12) saturate(1.06) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-dragging {
+    animation:none !important; translate:none !important; scale:none !important;
+    filter:brightness(1.14) saturate(1.08) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning {
+    animation:liquidSpringGlass .58s cubic-bezier(.2,.9,.25,1) both !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning::after {
+    animation:liquidSloshSpring .58s cubic-bezier(.2,.9,.25,1) both,
+      liquidWaveGlass 3.8s ease-in-out infinite alternate !important;
+  }
+
+  /* MFS وسط با رنگ اصلی خودش، زنده و خوانا؛ دیگر خاکستری و تیره نیست */
+  html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center .mfs-logo {
+    filter:saturate(1.3) contrast(1.1) brightness(1.14)
+      drop-shadow(0 0 14px color-mix(in srgb, var(--gold-soft) 45%, transparent))
+      drop-shadow(0 8px 16px color-mix(in srgb, var(--shadow) 55%, transparent)) !important;
+  }
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) .galaxy-center .mfs-logo {
+    filter:saturate(1.25) contrast(1.14) brightness(1.02)
+      drop-shadow(0 2px 5px color-mix(in srgb, var(--shadow) 42%, transparent))
+      drop-shadow(0 0 12px color-mix(in srgb, var(--gold) 30%, transparent)) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center.is-pressing .mfs-logo,
+  html body.galaxy-home:not(.not-home):not(.inv-open) .galaxy-center.is-drop-ready .mfs-logo {
+    filter:saturate(1.4) contrast(1.12) brightness(1.22)
+      drop-shadow(0 0 20px var(--gold-soft))
+      drop-shadow(0 0 44px color-mix(in srgb, var(--gold-soft) 55%, transparent)) !important;
+  }
+
+  /* اسپلش آغازین: لوگوی شفاف ستاره روی مشکی خالص، بدون کادر */
+  html body .brand-splash {
+    background:var(--overlay) !important; background-image:none !important;
+    color:var(--on-black) !important;
+  }
+  html body .brand-splash .bs-logo {
+    width:min(84vw, 360px) !important; height:auto !important;
+    background:transparent !important; background-image:none !important;
+    border:none !important; border-radius:0 !important; padding:0 !important;
+    box-shadow:none !important; filter:none !important; margin-bottom:2px !important;
+  }
+  html body .brand-splash .bs-logo img {
+    width:100% !important; height:auto !important; object-fit:contain !important;
+    background:transparent !important; border:none !important; border-radius:0 !important;
+    filter:drop-shadow(0 0 22px color-mix(in srgb, var(--gold-soft) 38%, transparent)) !important;
+  }
+  html body .brand-splash .bs-title { color:var(--on-black) !important; }
+  html body .brand-splash .bs-sub { color:var(--gold-soft) !important; }
+  html body .brand-splash .bs-hint { color:color-mix(in srgb, var(--on-black) 68%, transparent) !important; opacity:1 !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile,
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning {
+      animation:none !important; translate:none !important; scale:none !important;
+    }
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after,
+    html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile.is-returning::after {
+      animation:none !important; translate:none !important;
+    }
+  }
+} }
+
+/* v6.9.56 — خط وسط لوزی حذف شد: سطح مایع دیگر خط ندارد و با محو
+   تدریجی شروع می‌شود، مثل لوزی‌های امین؛ عمق شیشه‌ای می‌ماند. */
+@layer ds { @media screen {
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .nh-tile::after {
+    border-top:none !important;
+    background:linear-gradient(180deg, transparent 0%,
+      color-mix(in srgb, var(--silver) 10%, transparent) 34%,
+      color-mix(in srgb, var(--silver) 20%, transparent) 100%) !important;
+  }
+  html body.galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-main::after {
+    background:linear-gradient(180deg, transparent 0%,
+      color-mix(in srgb, var(--gold-soft) 12%, transparent) 34%,
+      color-mix(in srgb, var(--gold-soft) 24%, transparent) 100%) !important;
+  }
+  html body:not(.theme-dark).galaxy-home:not(.not-home):not(.inv-open) nav.nh .nh-grid > .orbit-small::after {
+    background:linear-gradient(180deg, transparent 0%,
+      color-mix(in srgb, var(--gold-soft) 14%, transparent) 34%,
+      color-mix(in srgb, var(--gold-soft) 30%, transparent) 100%) !important;
+  }
+} }
+
+/* v6.9.56 — وزیرمتن چهار وزن داخل fonts/vazirmatn.css (داده‌ی خود فونت
+   داخل برنامه) به جای CDN؛ آفلاین هم هست. متن با وزن متوسط خواناتر
+   است؛ تیترها و دکمه‌ها پررنگ‌تر. */
+@layer ds { @media screen {
+  html body { font-weight:500; letter-spacing:0; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; }
+  html body button, html body .btn, html body input, html body select, html body textarea { font-weight:600; }
+  html body h1, html body h2, html body h3, html body .card h3 { font-weight:800; }
+} }

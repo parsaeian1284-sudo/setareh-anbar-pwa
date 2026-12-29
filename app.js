@@ -1,5 +1,5 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.55';
+const APP_VERSION = '6.9.56';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
   if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۸ دی ۱۴۰۵';
@@ -863,60 +863,130 @@ const APP_VERSION = '6.9.55';
     let _invTimer = null;
     function renderInventoryDebounced() {
       clearTimeout(_invTimer);
-      _invTimer = setTimeout(function () { if (typeof renderInventory === 'function') renderInventory(); }, 140);
+      _invTimer = setTimeout(function () { if (typeof renderInventory === 'function') renderInventory(); }, 130);
     }
     window.renderInventoryDebounced = renderInventoryDebounced;
+
+    /* v6.9.56 — موجودی سریع: با ۲۲۵ کالا هر حرف جستجو کل جدول و چیپ‌ها
+       از نو ساخته می‌شد و اسکرول روی ۲۲۵ ردیف سنگین بود. حالا:
+       متن جستجو و HTML هر ردیف کش می‌شود، چیپ/آمار فقط وقتی عوض
+       شده‌اند نوشته می‌شوند و ردیف‌ها تکه‌تکه (۶۴ تا) با اسکرول
+       می‌آیند. ظاهر، ترتیب و داده دقیقاً همان قبلی است. */
+    const INV_CHUNK_ = 64;
+    const _invHayCache_ = new Map();
+    const _invRowCache_ = new Map();
+    let _invList_ = [], _invShown_ = 0, _invChipsSig_ = '', _invStatsSig_ = '', _invObs_ = null;
+    function invItemSig_(i) {
+      return [i.code, i.name, i.size, i.grade, i.stockM2, i.m2PerCarton, i.cartonsPerPallet, i.location, i.archived ? 1 : 0].join('|');
+    }
+    function invHay_(i) {
+      const sig = [i.code, i.name, i.size, i.location, i.description || ''].join('|');
+      const hit = _invHayCache_.get(i.id);
+      if (hit && hit.sig === sig) return hit.s;
+      const s = sig.replace(/\|/g, ' ').toLowerCase();
+      _invHayCache_.set(i.id, { sig, s });
+      return s;
+    }
+    function invRowHtml_(i) {
+      const sig = invItemSig_(i);
+      const hit = _invRowCache_.get(i.id);
+      if (hit && hit.sig === sig) return hit.html;
+      const cartons = calcCartons(i.stockM2, i.m2PerCarton);
+      const { pallets, remain } = calcPallets(cartons, i.cartonsPerPallet);
+      const palletStr = pallets ? (faNum(pallets, 0) + (remain ? ' + ' + faNum(remain, 0) + ' ک' : '')) : faNum(cartons, 0) + ' ک';
+      const html = '<tr data-item-id="' + esc(i.id) + '" data-archived="' + (i.archived ? '1' : '0') + '">' +
+        '<td>' + esc(i.code) + '</td>' +
+        '<td class="inv-name">' + esc(i.name) + '</td>' +
+        '<td>' + esc(i.size) + '</td>' +
+        '<td>' + esc(i.grade) + '</td>' +
+        '<td>' + faNum(i.stockM2) + '</td>' +
+        '<td>' + faNum(cartons, 0) + '</td>' +
+        '<td>' + palletStr + '</td>' +
+        '<td>' + esc(i.location) + '</td>' +
+        '</tr>';
+      _invRowCache_.set(i.id, { sig, html });
+      return html;
+    }
+    function invAppendChunk_() {
+      const tbody = document.getElementById('invBody');
+      if (!tbody || _invShown_ >= _invList_.length) return;
+      const next = _invList_.slice(_invShown_, _invShown_ + INV_CHUNK_);
+      _invShown_ += next.length;
+      const sentinel = tbody.querySelector('.inv-more-sentinel');
+      const html = next.map(invRowHtml_).join('');
+      if (sentinel) sentinel.insertAdjacentHTML('beforebegin', html);
+      else tbody.insertAdjacentHTML('beforeend', html);
+      if (_invShown_ >= _invList_.length && sentinel) sentinel.remove();
+      if (typeof window.__invAfterAppend_ === 'function') { try { window.__invAfterAppend_(); } catch (e) {} }
+    }
+    function invWatchSentinel_() {
+      const tbody = document.getElementById('invBody');
+      const sentinel = tbody && tbody.querySelector('.inv-more-sentinel');
+      if (!sentinel) return;
+      if (typeof IntersectionObserver !== 'function') { while (_invShown_ < _invList_.length) invAppendChunk_(); return; }
+      if (!_invObs_) {
+        _invObs_ = new IntersectionObserver(function (entries) {
+          if (!entries.some(en => en.isIntersecting)) return;
+          // تا وقتی نشانه هنوز نزدیک دید است تکه بعدی هم بیاید
+          // (اسکرول تند نباید به تهِ ردیف‌های آمده بخورد)
+          const fill = function () {
+            const tb = document.getElementById('invBody');
+            const sen = tb && tb.querySelector('.inv-more-sentinel');
+            if (!sen || _invShown_ >= _invList_.length) return;
+            const root = document.querySelector('.main');
+            const limit = (root ? root.getBoundingClientRect().bottom : window.innerHeight) + 700;
+            if (sen.getBoundingClientRect().top <= limit) { invAppendChunk_(); requestAnimationFrame(fill); }
+          };
+          fill();
+        }, { root: document.querySelector('.main'), rootMargin: '700px 0px' });
+      }
+      _invObs_.disconnect();
+      _invObs_.observe(sentinel);
+    }
+    window.__invShownCount_ = function () { return _invShown_; };
     function renderInventory() {
       const q = (document.getElementById('invSearch')?.value || '').trim().toLowerCase();
       const brandFilters = document.getElementById('brandFilters');
       const viewItems = state.items.filter(i => !!i.archived === inventoryArchiveView_);
       const brands = [...new Set(viewItems.map(i => i.brand || 'سایر'))].sort();
-      // brand chips
-      if (brandFilters) {
-        const activeBrand = brandFilters.dataset.active || '';
+      const activeBrand = brandFilters?.dataset.active || '';
+      const archivedCount = state.items.reduce((n, i) => n + (i.archived ? 1 : 0), 0);
+      const chipsSig = brands.join('|') + '#' + activeBrand + '#' + (inventoryArchiveView_ ? 1 : 0) + '#' + archivedCount;
+      if (brandFilters && chipsSig !== _invChipsSig_) {
+        _invChipsSig_ = chipsSig;
         brandFilters.innerHTML = '<button class="chip ' + (!activeBrand ? 'active' : '') + '" onclick="setBrandFilter(\'\',this)">همه</button>' +
           brands.map(b => '<button class="chip ' + (activeBrand === b ? 'active' : '') + '" onclick="setBrandFilter(\'' + escJsAttr(b) + '\',this)">' + esc(b) + '</button>').join('');
+        const archiveFilters = document.getElementById('invArchiveFilters');
+        if (archiveFilters) {
+          archiveFilters.innerHTML = '<button class="chip ' + (!inventoryArchiveView_ ? 'active' : '') + '" onclick="setInventoryArchiveView_(false)">فعال</button>' +
+            '<button class="chip ' + (inventoryArchiveView_ ? 'active' : '') + '" onclick="setInventoryArchiveView_(true)">بایگانی (' + faNum(archivedCount, 0) + ')</button>';
+        }
       }
-      const activeBrand = brandFilters?.dataset.active || '';
-      const archiveFilters = document.getElementById('invArchiveFilters');
-      if (archiveFilters) {
-        const archivedCount = state.items.filter(i => i.archived).length;
-        archiveFilters.innerHTML = '<button class="chip ' + (!inventoryArchiveView_ ? 'active' : '') + '" onclick="setInventoryArchiveView_(false)">فعال</button>' +
-          '<button class="chip ' + (inventoryArchiveView_ ? 'active' : '') + '" onclick="setInventoryArchiveView_(true)">بایگانی (' + faNum(archivedCount, 0) + ')</button>';
-      }
-      let list = viewItems.filter(i => {
-        if (activeBrand && (i.brand || 'سایر') !== activeBrand) return false;
-
+      const list = viewItems.filter(i => {
         if (activeBrand && (i.brand || 'سایر') !== activeBrand) return false;
         if (!q) return true;
-        const s = (i.code + ' ' + i.name + ' ' + i.size + ' ' + i.location + ' ' + (i.description || '')).toLowerCase();
-        return s.includes(q);
+        return invHay_(i).includes(q);
       });
       const totalM2 = list.reduce((s, i) => s + (i.stockM2 || 0), 0);
-      document.getElementById('invStats').innerHTML =
-        '<div class="stat"><div class="val">' + faNum(list.length, 0) + '</div><div class="lbl">کالا</div></div>' +
-        '<div class="stat"><div class="val">' + faNum(totalM2) + '</div><div class="lbl">متر مربع</div></div>';
-
+      const statsSig = list.length + '|' + totalM2;
+      if (statsSig !== _invStatsSig_) {
+        _invStatsSig_ = statsSig;
+        document.getElementById('invStats').innerHTML =
+          '<div class="stat"><div class="val">' + faNum(list.length, 0) + '</div><div class="lbl">کالا</div></div>' +
+          '<div class="stat"><div class="val">' + faNum(totalM2) + '</div><div class="lbl">متر مربع</div></div>';
+      }
+      _invList_ = list;
+      _invShown_ = 0;
       const tbody = document.getElementById('invBody');
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="8" class="empty">کالایی یافت نشد</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map(i => {
-        const cartons = calcCartons(i.stockM2, i.m2PerCarton);
-        const { pallets, remain } = calcPallets(cartons, i.cartonsPerPallet);
-        const palletStr = pallets ? (faNum(pallets, 0) + (remain ? ' + ' + faNum(remain, 0) + ' ک' : '')) : faNum(cartons, 0) + ' ک';
-        return '<tr data-item-id="' + esc(i.id) + '" data-archived="' + (i.archived ? '1' : '0') + '">' +
-          '<td>' + esc(i.code) + '</td>' +
-          '<td class="inv-name">' + esc(i.name) + '</td>' +
-          '<td>' + esc(i.size) + '</td>' +
-          '<td>' + esc(i.grade) + '</td>' +
-          '<td>' + faNum(i.stockM2) + '</td>' +
-          '<td>' + faNum(cartons, 0) + '</td>' +
-          '<td>' + palletStr + '</td>' +
-          '<td>' + esc(i.location) + '</td>' +
-          '</tr>';
-      }).join('');
+      tbody.innerHTML = (list.length > INV_CHUNK_
+        ? '<tr class="inv-more-sentinel" aria-hidden="true"><td colspan="8" style="height:1px;padding:0;border:none;background:transparent"></td></tr>'
+        : '');
+      invAppendChunk_();
+      invWatchSentinel_();
     }
 
     function setBrandFilter(b, el) {
@@ -3218,7 +3288,7 @@ const APP_VERSION = '6.9.55';
     // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
     // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
     function paperSafeDom_(root) {
-      // v6.9.55: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
+      // v6.9.56: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
       (function walk(el) {
         el.style.setProperty('color', 'black', 'important');
         el.style.setProperty('-webkit-text-fill-color', 'black', 'important');
@@ -5647,7 +5717,7 @@ const APP_VERSION = '6.9.55';
     }
 
 
-    // ===== v6.9.55: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
+    // ===== v6.9.56: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
     let cloudLatestCounts_ = null; // {itemCount, waybillCount, at} آخرین پشتیبان ابری
     function localCounts_(){ return { itemCount:(state.items||[]).length, waybillCount:(state.waybills||[]).length }; }
     function countsText_(c){ return faNum(c.itemCount,0)+' کالا و '+faNum(c.waybillCount,0)+' حواله'; }
@@ -6042,10 +6112,14 @@ const APP_VERSION = '6.9.55';
     // هر تغییری در صفحه (مودال، لیست تازه، رندر مجدد) ارقام را با تنظیم هماهنگ می‌کند
     if (typeof MutationObserver === 'function' && document.body) {
       let queued_ = false;
-      const obs_ = new MutationObserver(() => {
+      const obs_ = new MutationObserver((muts) => {
         if (queued_ || !digitsAreLatin_()) return;
+        // ردیف‌های موجودی با faNum درست رندر می‌شوند؛ اسکن کل صفحه لازم نیست
+        if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return;
         queued_ = true;
-        setTimeout(() => { queued_ = false; try { digitsLatin_(); } catch (e) {} }, 0);
+        // تغییر داخل یک بخش فقط همان بخش اسکن می‌شود، نه کل صفحه
+        const invOnly_ = muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#tab-inventory'));
+        setTimeout(() => { queued_ = false; try { digitsLatin_(invOnly_ ? document.getElementById('tab-inventory') : undefined); } catch (e) {} }, 0);
       });
       try { obs_.observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
     }
@@ -6163,7 +6237,10 @@ const APP_VERSION = '6.9.55';
       function start() {
         countUpStats_();
         var t = null;
-        new MutationObserver(function () { clearTimeout(t); t = setTimeout(countUpStats_, 120); })
+        new MutationObserver(function (muts) {
+          if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return;
+          clearTimeout(t); t = setTimeout(countUpStats_, 120);
+        })
           .observe(document.body, { childList: true, subtree: true });
       }
       if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
@@ -6454,12 +6531,13 @@ const APP_VERSION = '6.9.55';
     const lows = lowItems_();
     const badge = tools.querySelector('#lowToolBadge');
     const lowBtn = tools.querySelector('#lowToolBtn');
-    lowBtn.style.display = (lows.length || hasAnyThreshold_()) ? 'inline-flex' : 'none';
+    const lowDisp = (lows.length || hasAnyThreshold_()) ? 'inline-flex' : 'none';
+    if (lowBtn.style.display !== lowDisp) lowBtn.style.display = lowDisp;
     if (lows.length) {
-      badge.style.display = 'inline-flex';
+      if (badge.style.display !== 'inline-flex') badge.style.display = 'inline-flex';
       const txt = fa0_(lows.length);
       if (badge.textContent !== txt) badge.textContent = txt;  // فقط در تغییر، تا حلقه‌ی observer نشود
-    } else { badge.style.display = 'none'; }
+    } else if (badge.style.display !== 'none') { badge.style.display = 'none'; }
   }
 
   /* ---------- مودال هدف ماه ---------- */
@@ -6588,8 +6666,17 @@ const APP_VERSION = '6.9.55';
   setTimeout(renderGoalTools_, 100);
   setTimeout(renderGoalTools_, 800);
   try {
-    new MutationObserver(function () { try { ensureTools_(); } catch (e) {} })
-      .observe(document.body, { childList: true, subtree: true });
+    /* v6.9.56: ناظر بدون مهار روی هر تغییر صفحه کل موجودی را اسکن
+       می‌کرد؛ حالا در هر فریم حداکثر یک بار */
+    let toolsSch_ = false;
+    new MutationObserver(function (muts) {
+      if (muts && muts.length && muts.every(m => m.target && m.target.closest && m.target.closest('#invBody'))) return;
+      if (toolsSch_) return; toolsSch_ = true;
+      requestAnimationFrame(function () {
+        toolsSch_ = false;
+        try { ensureTools_(); } catch (e) {}
+      });
+    }).observe(document.body, { childList: true, subtree: true });
   } catch (e) { /* بی‌صدا */ }
 })();
 /* ===== v5.6.8 — تم خودکار + صفحه پیام مشتری + دفترچه گروهی + پیشنهاد شماره + کمکی نقشه ===== */
