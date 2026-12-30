@@ -24,7 +24,7 @@ test('کتابخانه‌های سنگین جدا و تنبل‌اند؛ فون�
   assert.match(html, /window\.loadExportLibs/);
   assert.match(html, /requestIdleCallback\(function \(\) \{ window\.loadCloudLib\(\); window\.loadLogoLib\(\); \}/);
   assert.doesNotMatch(html, /requestIdleCallback\(function \(\) \{ window\.loadHeavyLibs/);
-  assert.match(html, /fonts\/vazirmatn\.css\?v=6\.9\.56/); assert.doesNotMatch(html, /Vazirmatn-font-face\.css/);
+  assert.match(html, /fonts\/vazirmatn\.css\?v=6\.9\.57/); assert.doesNotMatch(html, /Vazirmatn-font-face\.css/);
   assert.doesNotMatch(html, /<script src="\.\/logo\.js[^>]*defer/);
 });
 

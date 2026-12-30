@@ -609,3 +609,128 @@ body.theme-dark .mobo-ocr-summary.error {
 @media print {
   .mobo-ocr-bar { display: none !important; }
 }
+
+/* v6.9.57: کارت دانلود صدای آفلاین tiny-ava در پنل MOBO */
+.mobo-tinyava {
+  margin: 10px 12px 2px;
+  padding: 12px 13px;
+  border: 1.5px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gold) 10%, var(--surface));
+  color: var(--text);
+}
+body.theme-dark .mobo-tinyava {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.mobo-tinyava-head {
+  display: flex;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.mobo-tinyava-head span {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  font-weight: 800;
+}
+.mobo-tinyava p {
+  margin: 8px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.9;
+}
+.mobo-tinyava-voice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.mobo-tinyava-voice select {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 9px;
+  border: 1.5px solid color-mix(in srgb, var(--gold) 75%, transparent);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.mobo-tinyava-progress { margin-top: 11px; }
+.mobo-tinyava-progress[hidden] { display: none; }
+.mobo-tinyava-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+#moboTinyAvaBarFill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--accent-bright));
+  transition: width .25s ease;
+}
+.mobo-tinyava-progress span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mobo-tinyava-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+}
+.mobo-tinyava-actions button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mobo-tinyava-actions button[hidden] { display: none; }
+.mobo-tinyava-actions #moboTinyAvaDelete,
+.mobo-tinyava-actions #moboTinyAvaCancel {
+  flex: 0 1 auto;
+  background: transparent;
+  color: inherit;
+  border: 1.5px solid color-mix(in srgb, var(--gold) 80%, transparent);
+}
+.mobo-tinyava-status {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.9;
+}
+.mobo-tinyava-status:not(:empty) { margin-top: 9px; }
+.mobo-tinyava-credit {
+  margin-top: 8px;
+  font-size: 10px;
+  opacity: .75;
+  text-align: left;
+}
+#moboPanel.mini .mobo-tinyava { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #moboTinyAvaBarFill { transition: none; }
+}
+@media print {
+  .mobo-tinyava { display: none !important; }
+}
+.mobo-tinyava-head::-webkit-details-marker { display: none; }

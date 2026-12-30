@@ -1,8 +1,8 @@
 // نسخه‌ی برنامه: فقط اینجا و در package.json تغییر کند (برچسب بالای صفحه از این می‌آید)
-const APP_VERSION = '6.9.56';
+const APP_VERSION = '6.9.57';
 (function setVersionLabel() {
   const el = document.getElementById('appVersionLabel');
-  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۸ دی ۱۴۰۵';
+  if (el) el.textContent = 'نسخه ' + APP_VERSION + ' · ۹ دی ۱۴۰۵';
 })();
     // ==================== STATE & STORAGE ====================
         async function ensureHeavyLibs() {
@@ -867,7 +867,7 @@ const APP_VERSION = '6.9.56';
     }
     window.renderInventoryDebounced = renderInventoryDebounced;
 
-    /* v6.9.56 — موجودی سریع: با ۲۲۵ کالا هر حرف جستجو کل جدول و چیپ‌ها
+    /* v6.9.57 — موجودی سریع: با ۲۲۵ کالا هر حرف جستجو کل جدول و چیپ‌ها
        از نو ساخته می‌شد و اسکرول روی ۲۲۵ ردیف سنگین بود. حالا:
        متن جستجو و HTML هر ردیف کش می‌شود، چیپ/آمار فقط وقتی عوض
        شده‌اند نوشته می‌شوند و ردیف‌ها تکه‌تکه (۶۴ تا) با اسکرول
@@ -3288,7 +3288,7 @@ const APP_VERSION = '6.9.56';
     // محتوای چاپ را برای کاغذ آماده می‌کند: پس‌زمینه‌ی هر عنصر را می‌شناسد و رنگ متن را
     // با آن هماهنگ می‌کند (رنگ‌های وابسته به تم شب/روز به کاغذ راه ندارند)
     function paperSafeDom_(root) {
-      // v6.9.56: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
+      // v6.9.57: چاپ فقط سفید و مشکی و خاکستری چاپی — توکن‌های چاپ در theme.css
       (function walk(el) {
         el.style.setProperty('color', 'black', 'important');
         el.style.setProperty('-webkit-text-fill-color', 'black', 'important');
@@ -5717,7 +5717,7 @@ const APP_VERSION = '6.9.56';
     }
 
 
-    // ===== v6.9.56: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
+    // ===== v6.9.57: نگهبان همگام‌سازی — ارسال از دستگاه خالی/کوچک بسته است =====
     let cloudLatestCounts_ = null; // {itemCount, waybillCount, at} آخرین پشتیبان ابری
     function localCounts_(){ return { itemCount:(state.items||[]).length, waybillCount:(state.waybills||[]).length }; }
     function countsText_(c){ return faNum(c.itemCount,0)+' کالا و '+faNum(c.waybillCount,0)+' حواله'; }
@@ -6666,7 +6666,7 @@ const APP_VERSION = '6.9.56';
   setTimeout(renderGoalTools_, 100);
   setTimeout(renderGoalTools_, 800);
   try {
-    /* v6.9.56: ناظر بدون مهار روی هر تغییر صفحه کل موجودی را اسکن
+    /* v6.9.57: ناظر بدون مهار روی هر تغییر صفحه کل موجودی را اسکن
        می‌کرد؛ حالا در هر فریم حداکثر یک بار */
     let toolsSch_ = false;
     new MutationObserver(function (muts) {

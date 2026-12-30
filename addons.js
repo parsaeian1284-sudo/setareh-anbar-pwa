@@ -1395,7 +1395,7 @@
   function highlightLowStockRows() {
     const tbody = $('invBody');
     if (!tbody) return;
-    /* v6.9.56: قبلاً برای هر ردیف کل موجودی جستجو می‌شد (۲۲۵×۲۲۵)
+    /* v6.9.57: قبلاً برای هر ردیف کل موجودی جستجو می‌شد (۲۲۵×۲۲۵)
        و display همه ردیف‌ها هر بار نوشته می‌شد؛ حالا نقشه بر اساس
        شناسه و فقط تغییر واقعی نوشته می‌شود. */
     const byId = new Map((state.items || []).map(i => [String(i.id), i]));
@@ -2192,7 +2192,7 @@
     document.documentElement.style.setProperty('--brand-deep', b.deep);
     document.documentElement.style.setProperty('--brand-mid', b.mid);
     // نشان شفاف (همان تصویر سرصفحه) تا لوگو بدون کادر و زمینه دیده شود
-    const logo = 'setareh-emblem-clear-512.png'; /* v6.9.56: لوگوی شفاف ستاره روی مشکی */
+    const logo = 'setareh-emblem-clear-512.png'; /* v6.9.57: لوگوی شفاف ستاره روی مشکی */
     const el = document.createElement('div');
     el.id = 'brandSplash';
     el.className = 'brand-splash';
@@ -3699,7 +3699,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- addon: درباره ما + ذره‌بین جستجو در هدر + فوتر جدید (v6.7.2) --- */
 (function () {
-  const VER = '6.9.56';
+  const VER = '6.9.57';
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true }); else fn(); }
   const ABOUT = `
     <h2>امپارس | طراحی و توسعه وب و اپلیکیشن</h2>
@@ -3997,7 +3997,7 @@ window.unitToCartons_ = unitToCartons_;
       tile.appendChild(b);
     }
     tile.classList.toggle('is-urgent', n > 0 && !!hot);
-    /* v6.9.56: فقط هنگام تغییر بنویس؛ نوشتن تکراری هر رندر، همه
+    /* v6.9.57: فقط هنگام تغییر بنویس؛ نوشتن تکراری هر رندر، همه
        ناظرهای صفحه را بیدار و گوشی را کند می‌کرد */
     const txt = n > 0 ? (n > 99 ? '99+' : String(n)) : '';
     if (b.textContent !== txt) b.textContent = txt;
@@ -4040,7 +4040,7 @@ window.unitToCartons_ = unitToCartons_;
     const pr = galaxyPrefs(), b = document.body;
     ['ruby','gold','cream','night'].forEach(x => b.classList.toggle('galaxy-style-' + x, pr.style === x));
     ['s','m','l'].forEach(x => b.classList.toggle('galaxy-size-' + x, pr.size === x));
-    b.classList.remove('galaxy-spin'); /* v6.9.56: منظومه ثابت است، نمی‌چرخد */
+    b.classList.remove('galaxy-spin'); /* v6.9.57: منظومه ثابت است، نمی‌چرخد */
     return pr;
   }
   function ensureGalaxySettings() {
@@ -4398,7 +4398,7 @@ window.unitToCartons_ = unitToCartons_;
       if (Math.abs(tgtY - curY) < 0.001) curY = tgtY;
       if (Math.abs(tgtS - curS) < 0.001) curS = tgtS;
 
-      /* v6.9.56: متغیرها فقط روی خود لایه‌ها نوشته می‌شوند، نه بدنه؛
+      /* v6.9.57: متغیرها فقط روی خود لایه‌ها نوشته می‌شوند، نه بدنه؛
          نوشتن روی بدنه هر فریم استایل همه صفحه را بازحساب می‌کرد */
       const px = curX.toFixed(4), py = curY.toFixed(4), ps = curS.toFixed(4);
       document.querySelectorAll('.px-layer, .home-mps').forEach(function (el) {
@@ -4497,7 +4497,7 @@ window.unitToCartons_ = unitToCartons_;
 
 /* --- v6.9.47: ورود دستی شماره‌ی حواله (شماره‌های قدیمی/جاافتاده) --- */
 
-/* --- v6.9.56: حباب انتخاب liquid glass داخل برنامه ---
+/* --- v6.9.57: حباب انتخاب liquid glass داخل برنامه ---
    فیلترهای چیپی و واحد حواله یک حباب شیشه‌ای دارند که هنگام عوض‌شدن
    انتخاب، با کش‌آمدن ملایم بین گزینه‌ها سر می‌خورد و به گزینه تازه
    می‌چسبد؛ مثل حباب‌های تقویم عکس پارسا. انتخاب و ثبت داده عوض نمی‌شود. */
@@ -4525,7 +4525,7 @@ window.unitToCartons_ = unitToCartons_;
   }
   function moveBubble(group, animate) {
     if (!group || !group.querySelector) return;
-    if (!group.offsetWidth) return; /* v6.9.56: گروه پنهان را دست نزن */
+    if (!group.offsetWidth) return; /* v6.9.57: گروه پنهان را دست نزن */
     var bubble = ensureBubble(group);
     var active = group.querySelector(OPTION_SELECTOR);
     if (!active || !active.offsetWidth || !active.offsetHeight) {
@@ -4540,7 +4540,7 @@ window.unitToCartons_ = unitToCartons_;
       bubble.classList.contains('is-visible');
     var distance = hasPrev ? Math.hypot(x - prevX, y - prevY) : 0;
 
-    /* v6.9.56: اگر جا و اندازه همان است، دوباره ننویس؛ نوشتن تکراری
+    /* v6.9.57: اگر جا و اندازه همان است، دوباره ننویس؛ نوشتن تکراری
        روی هر تغییر صفحه، بازحساب استایل راه می‌انداخت */
     var w = active.offsetWidth, h = active.offsetHeight;
     if (bubble.dataset.x !== String(x) || bubble.dataset.y !== String(y) ||

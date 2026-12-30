@@ -1,5 +1,5 @@
 // هنگام هر انتشار این رشته را عوض کنید؛ نسخه‌ی کش باید با نسخه‌ی برنامه یکی باشد
-const CACHE = 'setareh-anbar-v6.9.56';
+const CACHE = 'setareh-anbar-v6.9.57';
 const FILES = [
   './',
   './index.html',
@@ -20,6 +20,10 @@ const FILES = [
   './lib/mobo-core.js',
   './lib/waybill-ocr.js',
   './lib/mobo-drag.js',
+  // فقط کد کوچک tiny-ava پیش‌کش می‌شود؛ دانلود ۵۷ مگابایتی مدل هرگز اینجا
+  // نیست و فقط با دکمه دانلود در پنل MOBO در کش جدا می‌نشیند.
+  './lib/tiny-ava-core.js',
+  './lib/tiny-ava-worker.js',
   './lib/wh-map-core.js',
   './mobo.js',
   './scanner.js',
@@ -69,7 +73,9 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k).catch((err) => {
+      // کش صدای آفلاین tiny-ava (دانلود اختیاری حدود ۵۷ مگابایتی کاربر)
+      // با به‌روزرسانی برنامه پاک نمی‌شود.
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== 'setareh-tiny-ava-v1').map((k) => caches.delete(k).catch((err) => {
         console.warn('[sw] cache delete failed:', k, err && err.message ? err.message : err);
         return false;
       }))))

@@ -62,6 +62,29 @@
       '<button type="button" data-mobo-mode="ai">هوشمند</button>' +
     '</div>' +
     '<div class="mobo-mode-note" id="moboModeNote"></div>' +
+    '<details class="mobo-tinyava" id="moboTinyAva" open>' +
+      '<summary class="mobo-tinyava-head"><strong>🎙️ صدای آفلاین قشنگ‌تر</strong>' +
+      '<span id="moboTinyAvaBadge">دانلود نشده</span></summary>' +
+      '<p id="moboTinyAvaDesc">بدون اینترنت هم MOBO با صدای زنانهٔ طبیعی «مانا» حرف می‌زند. ' +
+      'دانلود یک‌باره حدود ۵۷ مگابایت است (مدل‌ها و موتور اجرا) و فقط با زدن دکمهٔ زیر شروع می‌شود؛ ' +
+      'هنگام باز شدن برنامه هیچ دانلودی نیست. آنلاین، صدای اصلی سرور مقدم است.</p>' +
+      '<label class="mobo-tinyava-voice">صدا ' +
+        '<select id="moboTinyAvaVoice" aria-label="انتخاب صدای آفلاین">' +
+          '<option value="mana">مانا — صدای واقعی استودیویی (پیشنهادی)</option>' +
+          '<option value="parisa">پریسا — صدای گرم فارسی</option>' +
+        '</select></label>' +
+      '<div class="mobo-tinyava-progress" id="moboTinyAvaProgress" hidden>' +
+        '<div class="mobo-tinyava-bar"><div id="moboTinyAvaBarFill"></div></div>' +
+        '<span id="moboTinyAvaProgressText" aria-live="polite"></span></div>' +
+      '<div class="mobo-tinyava-actions">' +
+        '<button type="button" id="moboTinyAvaDownload">⬇️ دانلود صدای آفلاین (حدود ۵۷ مگابایت)</button>' +
+        '<button type="button" id="moboTinyAvaTest" hidden>▶️ شنیدن نمونهٔ آفلاین</button>' +
+        '<button type="button" id="moboTinyAvaDelete" hidden>حذف از گوشی</button>' +
+        '<button type="button" id="moboTinyAvaCancel" hidden>لغو دانلود</button>' +
+      '</div>' +
+      '<div class="mobo-tinyava-status" id="moboTinyAvaStatus" aria-live="polite"></div>' +
+      '<div class="mobo-tinyava-credit" dir="ltr">Powered by tiny-ava (Mehdi Allahyari / OncillaAI), CC BY 4.0</div>' +
+    '</details>' +
     '<div class="mobo-messages" id="moboMessages" aria-live="polite"></div>' +
     '<div class="mobo-quick" aria-label="بخش‌ها و پرسش‌های سریع">' +
       '<button type="button" data-mobo-section="inventory">موجودی</button>' +
@@ -102,6 +125,17 @@
   var micEl = panel.querySelector('#moboMic');
   var voiceStatusEl = panel.querySelector('#moboVoiceStatus');
   var speakEl = panel.querySelector('#moboSpeak');
+  var tinyAvaCardEl = panel.querySelector('#moboTinyAva');
+  var tinyAvaBadgeEl = panel.querySelector('#moboTinyAvaBadge');
+  var tinyAvaVoiceEl = panel.querySelector('#moboTinyAvaVoice');
+  var tinyAvaProgressEl = panel.querySelector('#moboTinyAvaProgress');
+  var tinyAvaBarFillEl = panel.querySelector('#moboTinyAvaBarFill');
+  var tinyAvaProgressTextEl = panel.querySelector('#moboTinyAvaProgressText');
+  var tinyAvaDownloadEl = panel.querySelector('#moboTinyAvaDownload');
+  var tinyAvaTestEl = panel.querySelector('#moboTinyAvaTest');
+  var tinyAvaDeleteEl = panel.querySelector('#moboTinyAvaDelete');
+  var tinyAvaCancelEl = panel.querySelector('#moboTinyAvaCancel');
+  var tinyAvaStatusEl = panel.querySelector('#moboTinyAvaStatus');
   var recognition = null;
   var listening = false;
   var voiceWanted = false;
@@ -563,15 +597,228 @@
     }
   }
 
-  // آفلاین: اگر گوشی صدای فارسی آماده دارد همان، وگرنه موتور فارسی داخل خود اپ.
+  /* ---------- صدای آفلاین قشنگ‌تر tiny-ava (اختیاری) ----------
+     دانلود مدل و موتور اجرا روی هم حدود ۵۷ مگابایت است و فقط با زدن دکمه دانلود در پنل MOBO
+     گرفته می‌شود؛ هنگام باز شدن برنامه و پنل هیچ دانلودی نیست
+     (فقط بودنِ کش بررسی می‌شود). آنلاین صدای سرور مقدم است؛
+     آفلاین، اگر دانلود شده باشد مانا/پریسا و در نبود یا خطایش
+     همان مسیر قبلی (صدای گوشی و eSpeak) پشتیبان می‌ماند. */
+  var tinyAvaCore = window.TinyAvaCore || null;
+  var tinyAvaDownloaded = false;
+  var tinyAvaDownloading = false;
+  var tinyAvaChecked = false;
+  var tinyAvaWorker = null;
+  var tinyAvaReqSeq = 0;
+  var tinyAvaPending = {};
+  var tinyAvaVoice = 'mana';
+  try {
+    tinyAvaDownloaded = localStorage.getItem('setareh_tinyava_v1') === '1';
+    var savedVoice = localStorage.getItem('setareh_tinyava_voice_v1');
+    if (savedVoice === 'parisa' || savedVoice === 'mana') tinyAvaVoice = savedVoice;
+  } catch (e) {}
+  if (tinyAvaVoiceEl) tinyAvaVoiceEl.value = tinyAvaVoice;
+
+  function tinyAvaSetDownloaded(on) {
+    tinyAvaDownloaded = !!on;
+    try { localStorage.setItem('setareh_tinyava_v1', on ? '1' : '0'); } catch (e) {}
+    syncTinyAvaUi();
+  }
+
+  function syncTinyAvaUi(statusText) {
+    if (tinyAvaBadgeEl) {
+      tinyAvaBadgeEl.textContent = tinyAvaDownloading ? 'در حال دانلود…'
+        : (tinyAvaDownloaded ? '✅ دانلود شده و آمادهٔ آفلاین' : 'دانلود نشده');
+    }
+    if (tinyAvaDownloadEl) tinyAvaDownloadEl.hidden = tinyAvaDownloaded || tinyAvaDownloading;
+    if (tinyAvaTestEl) tinyAvaTestEl.hidden = !tinyAvaDownloaded || tinyAvaDownloading;
+    if (tinyAvaDeleteEl) tinyAvaDeleteEl.hidden = !tinyAvaDownloaded || tinyAvaDownloading;
+    if (tinyAvaCancelEl) tinyAvaCancelEl.hidden = !tinyAvaDownloading;
+    if (tinyAvaProgressEl) tinyAvaProgressEl.hidden = !tinyAvaDownloading;
+    if (statusText != null && tinyAvaStatusEl) tinyAvaStatusEl.textContent = statusText;
+  }
+
+  /* فقط بررسی کش محلی؛ هیچ درخواست شبکه‌ای ندارد و فقط با باز شدن
+     پنل صدا زده می‌شود، نه هنگام شروع برنامه. */
+  function checkTinyAvaCache() {
+    if (tinyAvaChecked || !tinyAvaCore || typeof caches === 'undefined') {
+      syncTinyAvaUi();
+      return;
+    }
+    tinyAvaChecked = true;
+    caches.open(tinyAvaCore.CACHE_NAME).then(function (cache) {
+      return Promise.all(tinyAvaCore.ASSETS.map(function (a) { return cache.match(a.url); }));
+    }).then(function (hits) {
+      var all = hits.every(Boolean);
+      if (all !== tinyAvaDownloaded) tinyAvaSetDownloaded(all);
+      else syncTinyAvaUi();
+    }).catch(function () { syncTinyAvaUi(); });
+  }
+
+  function tinyAvaOrtBlobUrl() {
+    /* موتور اجرا آفلاین از کش خوانده می‌شود؛ آنلاینِ اول از CDN می‌آید */
+    if (!tinyAvaCore || typeof caches === 'undefined') return Promise.resolve('');
+    return caches.open(tinyAvaCore.CACHE_NAME).then(function (cache) {
+      return cache.match(tinyAvaCore.ORT_BASE + 'ort.wasm.min.js');
+    }).then(function (hit) {
+      if (!hit) return '';
+      return hit.blob().then(function (blob) { return URL.createObjectURL(blob); });
+    }).catch(function () { return ''; });
+  }
+
+  function ensureTinyAvaWorker() {
+    if (tinyAvaWorker) return tinyAvaWorker;
+    var workerUrl = new URL('lib/tiny-ava-worker.js', window.location.href).href;
+    tinyAvaWorker = new Worker(workerUrl);
+    tinyAvaWorker.onmessage = function (ev) {
+      var msg = ev.data || {};
+      if (msg.type === 'progress') {
+        var pct = tinyAvaCore ? tinyAvaCore.progressPercent(msg.doneBytes, msg.totalBytes) : 0;
+        if (tinyAvaBarFillEl) tinyAvaBarFillEl.style.width = pct + '%';
+        if (tinyAvaProgressTextEl && tinyAvaCore) {
+          tinyAvaProgressTextEl.textContent = msg.stage === 'ort'
+            ? 'مدل‌ها آمدند؛ موتور اجرا هم دارد آماده می‌شود…'
+            : tinyAvaCore.formatMB(msg.doneBytes) + ' از ' + tinyAvaCore.formatMB(msg.totalBytes) +
+              ' (' + tinyAvaCore.faNum(pct) + '٪)';
+        }
+      } else if (msg.type === 'downloaded') {
+        tinyAvaDownloading = false;
+        tinyAvaSetDownloaded(true);
+        syncTinyAvaUi('تمام شد عزیزم ✅ از این به بعد بدون اینترنت هم با صدای «' +
+          (tinyAvaVoice === 'parisa' ? 'پریسا' : 'مانا') + '» حرف می‌زنم. نمونه‌اش را بشنو.');
+      } else if (msg.type === 'audio') {
+        var pending = tinyAvaPending[msg.id];
+        delete tinyAvaPending[msg.id];
+        if (pending) pending.resolve(msg);
+      } else if (msg.type === 'error') {
+        if (msg.stage === 'download') {
+          tinyAvaDownloading = false;
+          syncTinyAvaUi('دانلود کامل نشد؛ اینترنت را بررسی کن و دوباره بزن. تا آن موقع صدای آفلاین قبلی سر جایش است.');
+        }
+        var p = tinyAvaPending[msg.id];
+        delete tinyAvaPending[msg.id];
+        if (p) p.reject(new Error(msg.message || 'tiny-ava error'));
+      }
+    };
+    tinyAvaWorker.onerror = function () {
+      Object.keys(tinyAvaPending).forEach(function (id) {
+        tinyAvaPending[id].reject(new Error('tiny-ava worker error'));
+        delete tinyAvaPending[id];
+      });
+      if (tinyAvaDownloading) {
+        tinyAvaDownloading = false;
+        syncTinyAvaUi('دانلود کامل نشد؛ دوباره تلاش کن عزیزم.');
+      }
+    };
+    return tinyAvaWorker;
+  }
+
+  function tinyAvaSynthesize(text) {
+    return tinyAvaOrtBlobUrl().then(function (ortBlobUrl) {
+      return new Promise(function (resolve, reject) {
+        var id = ++tinyAvaReqSeq;
+        var timer = setTimeout(function () {
+          delete tinyAvaPending[id];
+          reject(new Error('tiny-ava timeout'));
+        }, 30000);
+        tinyAvaPending[id] = {
+          resolve: function (msg) { clearTimeout(timer); resolve(msg); },
+          reject: function (err) { clearTimeout(timer); reject(err); }
+        };
+        var voice = tinyAvaCore ? tinyAvaCore.voiceById(tinyAvaVoice) : { modelId: 2 };
+        ensureTinyAvaWorker().postMessage({
+          type: 'speak', id: id, text: text,
+          voiceModelId: voice.modelId, ortBlobUrl: ortBlobUrl
+        });
+      });
+    });
+  }
+
+  function speakTinyAva(clean, seq, onFail) {
+    tinyAvaSynthesize(offlineTtsText(clean)).then(function (msg) {
+      if (seq !== speakSeq || !speakOn) return;
+      if (!msg.audio || !msg.audio.length || !tinyAvaCore) { onFail(); return; }
+      var wav = tinyAvaCore.encodeWav(msg.audio, msg.sampleRate || 24000);
+      playSpeakBlob(new Blob([wav], { type: 'audio/wav' }), seq, onFail);
+    }).catch(function () {
+      if (seq === speakSeq && speakOn) onFail();
+    });
+  }
+
+  if (tinyAvaVoiceEl) {
+    tinyAvaVoiceEl.addEventListener('change', function () {
+      tinyAvaVoice = tinyAvaVoiceEl.value === 'parisa' ? 'parisa' : 'mana';
+      try { localStorage.setItem('setareh_tinyava_voice_v1', tinyAvaVoice); } catch (e) {}
+    });
+  }
+  if (tinyAvaDownloadEl) {
+    tinyAvaDownloadEl.addEventListener('click', function () {
+      if (tinyAvaDownloading) return;
+      if (typeof Worker === 'undefined' || typeof caches === 'undefined') {
+        syncTinyAvaUi('این مرورگر دانلود صدای آفلاین را پشتیبانی نمی‌کند؛ صدای قبلی سر جایش است.');
+        return;
+      }
+      tinyAvaDownloading = true;
+      syncTinyAvaUi('دارم دانلود می‌کنم عزیزم؛ برنامه را نبند تا تمام شود.');
+      if (tinyAvaBarFillEl) tinyAvaBarFillEl.style.width = '0%';
+      if (tinyAvaProgressTextEl) tinyAvaProgressTextEl.textContent = 'شروع دانلود…';
+      tinyAvaOrtBlobUrl().then(function (ortBlobUrl) {
+        ensureTinyAvaWorker().postMessage({ type: 'download', ortBlobUrl: ortBlobUrl });
+      });
+    });
+  }
+  if (tinyAvaCancelEl) {
+    tinyAvaCancelEl.addEventListener('click', function () {
+      if (tinyAvaWorker) { tinyAvaWorker.terminate(); tinyAvaWorker = null; }
+      tinyAvaDownloading = false;
+      tinyAvaChecked = false;
+      syncTinyAvaUi('دانلود لغو شد؛ هر وقت خواستی دوباره بزن.');
+      checkTinyAvaCache();
+    });
+  }
+  if (tinyAvaDeleteEl) {
+    tinyAvaDeleteEl.addEventListener('click', function () {
+      if (tinyAvaWorker) { tinyAvaWorker.terminate(); tinyAvaWorker = null; }
+      var done = function () {
+        tinyAvaSetDownloaded(false);
+        syncTinyAvaUi('صدای دانلودشده از گوشی حذف شد؛ آفلاین با صدای قبلی حرف می‌زنم.');
+      };
+      if (tinyAvaCore && typeof caches !== 'undefined') {
+        caches.delete(tinyAvaCore.CACHE_NAME).then(done).catch(done);
+      } else done();
+    });
+  }
+  if (tinyAvaTestEl) {
+    tinyAvaTestEl.addEventListener('click', function () {
+      unlockSpeakAudio();
+      stopSpeaking();
+      var seq = speakSeq;
+      speakDone = null;
+      syncTinyAvaUi('دارم نمونهٔ آفلاین را می‌خوانم…');
+      speakTinyAva('سلام پارسا عزیزم، من موبو هستم و کنارت در انبار ستاره‌ام. ' +
+        'این صدای آفلاین من است و بدون اینترنت هم همین‌طور حرف می‌زنم.', seq, function () {
+        syncTinyAvaUi('نمونه پخش نشد؛ یک بار دیگر بزن عزیزم.');
+      });
+    });
+  }
+  syncTinyAvaUi();
+
+  // آفلاین: اول tiny-ava دانلودشده، وگرنه صدای گوشی یا eSpeak داخل اپ.
   function speakOffline(clean, seq) {
     if (seq !== speakSeq || !speakOn) return;
-    var wasmFail = function () {
+    var legacyOffline = function () {
       if (seq !== speakSeq || !speakOn) return;
-      if (!speakPhoneVoice(clean, seq, null)) speakError(seq);
+      var wasmFail = function () {
+        if (seq !== speakSeq || !speakOn) return;
+        if (!speakPhoneVoice(clean, seq, null)) speakError(seq);
+      };
+      if (speakPhoneVoice(clean, seq, function () { speakWasm(clean, seq, wasmFail); })) return;
+      speakWasm(clean, seq, wasmFail);
     };
-    if (speakPhoneVoice(clean, seq, function () { speakWasm(clean, seq, wasmFail); })) return;
-    speakWasm(clean, seq, wasmFail);
+    if (tinyAvaDownloaded && tinyAvaCore && typeof Worker !== 'undefined') {
+      speakTinyAva(clean, seq, legacyOffline);
+      return;
+    }
+    legacyOffline();
   }
 
   async function speakServer(clean, seq) {
@@ -646,6 +893,10 @@
   function openPanel() {
     unlockSpeakAudio();
     stopSpeaking();
+    /* فقط بودن کش صدای آفلاین بررسی می‌شود؛ دانلودی در کار نیست.
+       بعد از دانلود کارت جمع می‌ماند تا پنل برای کار روزانه جا داشته باشد. */
+    checkTinyAvaCache();
+    if (tinyAvaCardEl && tinyAvaDownloaded && !tinyAvaDownloading) tinyAvaCardEl.open = false;
     panel.classList.add('open');
     // موتور آفلاین (حدود ۱٫۳۵MB فایل + کامپایل WASM) فقط وقتی اینترنت نیست
     // پیش‌بارگذاری می‌شود؛ آنلاین، صدای سرور اصلی است و این بارگذاری فقط
